@@ -51,7 +51,17 @@ async function main() {
   if (cmd === 'prepay') {
     if (!args[0]) return usage();
     const { prepayCheck, prepayText } = await import('../src/prepay.js');
-    const call = async (p, init) => { const r = await fetch(`${api}${p}`, init); const j = await r.json(); if (!r.ok) throw new Error(`${j.code ? `${j.code}: ` : ''}${j.error?.message || j.error || `HTTP ${r.status}`}`); return j; };
+    // the public API allows about 10 checks a minute per address: wait and retry instead of failing
+    const call = async (p, init) => {
+      for (let attempt = 0; ; attempt++) {
+        const r = await fetch(`${api}${p}`, init);
+        if ((r.status === 429 || r.status === 503) && attempt < 8) { await new Promise((ok) => setTimeout(ok, 7000)); continue; }
+        const text = await r.text();
+        let j; try { j = JSON.parse(text); } catch { throw new Error(`HTTP ${r.status}`); }
+        if (!r.ok) throw new Error(`${j.code ? `${j.code}: ` : ''}${j.error?.message || j.error || `HTTP ${r.status}`}`);
+        return j;
+      }
+    };
     const io = { getJson: (p) => call(p), postJson: (p, b) => call(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }) };
     const r = await prepayCheck({ vendor: args[0], plan: flags.plan, amount: flags.amount != null ? Number(flags.amount) : undefined, regions: flags.region ? flags.region.split(',') : [] }, io);
     if (flags.json) console.log(JSON.stringify(r, null, 1)); else console.log(prepayText(r, { watching: Boolean(flags.watch) }));

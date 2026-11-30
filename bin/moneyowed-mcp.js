@@ -6,8 +6,19 @@ import { draftClaim } from '../src/claim.js';
 import { prepayCheck } from '../src/prepay.js';
 
 const API = process.env.MONEYOWED_API || 'https://moneyowed.38-49-216-59.sslip.io';
-const get = async (p) => { const r = await fetch(`${API}${p}`); const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || j.error || `HTTP ${r.status}`); return j; };
-const post = async (p, body) => { const r = await fetch(`${API}${p}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); const j = await r.json(); if (!r.ok) throw new Error(j.error || `HTTP ${r.status}`); return j; };
+// the public API allows about 10 checks a minute per address: wait and retry instead of failing
+const call = async (p, init) => {
+  for (let attempt = 0; ; attempt++) {
+    const r = await fetch(`${API}${p}`, init);
+    if ((r.status === 429 || r.status === 503) && attempt < 8) { await new Promise((ok) => setTimeout(ok, 7000)); continue; }
+    const text = await r.text();
+    let j; try { j = JSON.parse(text); } catch { throw new Error(`HTTP ${r.status}`); }
+    if (!r.ok) throw new Error(`${j.code ? `${j.code}: ` : ''}${j.error?.message || j.error || `HTTP ${r.status}`}`);
+    return j;
+  }
+};
+const get = (p) => call(p);
+const post = (p, body) => call(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 const str = (description) => ({ type: 'string', description });
 
 const TOOLS = [
