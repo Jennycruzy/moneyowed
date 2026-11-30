@@ -220,6 +220,17 @@ Spending is capped per user and per day. A fresh answer to the same question is 
 
 **Tested against hand-checked truth.** For each vendor-period in a sample drawn with a fixed seed, every incident was read by hand against the card before the engine ran. The first run scored 93.7%. The one cause was degraded time counted as down. The fix and a fresh sample were logged in advance, and the second run matched **57 of 57** service-periods on verdict, credit tier and minutes. Details: [/evidence](https://moneyowed.vercel.app/evidence).
 
+**Against NVIDIA models.** The same 120 hand-counted service-periods were given to three NVIDIA-hosted Nemotron models, each with the vendor's incident records, the rule card and the counting rules ([full write-up, prompt and every answer](evidence/nvidia)):
+
+| | All three marks right (verdict, tier, minutes) | Owed credits caught | Said owed when not | Median time per question |
+|---|---|---|---|---|
+| MONEY OWED rules engine | **120 / 120** | **10 of 10** | **0** | no model call |
+| Nemotron 3 Ultra 550B | 116 / 120 | 8 of 10 | 1 | 42 s |
+| Nemotron 3.5 Lightning 30B | 110 / 120 | 6 of 10 | 1 | 50 s |
+| Nemotron 3.5 Bolt E4B | 61 / 120 | 9 of 10 | 4 | 0.6 s |
+
+A missed credit loses the money and a false one sends a claim the vendor refuses, so the decision stays in plain code that reads the vendor's own records.
+
 ## Vendors covered
 
 GitHub Enterprise Cloud, Jira, Confluence, Jira Service Management, Bitbucket, Vercel, DigitalOcean, Twilio, Linode (Akamai), Mailgun, Sanity, Prisma, Mapbox, Buildkite, AWS, Google Cloud and Microsoft Azure (per service and region). Vendors left out, and why (no credit SLA, or no incident history a program can read), are listed on [/evidence](https://moneyowed.vercel.app/evidence#not-covered).

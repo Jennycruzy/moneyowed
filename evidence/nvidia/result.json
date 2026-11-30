@@ -1,0 +1,106 @@
+[
+ {
+  "name": "MONEY OWED rules engine",
+  "n": 120,
+  "verdict": 120,
+  "tier": 120,
+  "minutes": 120,
+  "all3": 120,
+  "sample1": [
+   63,
+   63,
+   63
+  ],
+  "sample2": [
+   57,
+   57,
+   57
+  ],
+  "owed_caught": 10,
+  "owed_total": 10,
+  "false_owed": 0
+ },
+ {
+  "name": "nvidia/nemotron-3-ultra-550b-a55b",
+  "n": 120,
+  "verdict": 116,
+  "tier": 116,
+  "minutes": 116,
+  "all3": 116,
+  "sample1": [
+   59,
+   59,
+   59
+  ],
+  "sample2": [
+   57,
+   57,
+   57
+  ],
+  "owed_caught": 8,
+  "owed_total": 10,
+  "false_owed": 1,
+  "latency_median_s": 41.9,
+  "latency_p90_s": 99.2,
+  "tokens_in": 96699,
+  "tokens_out": 82995,
+  "usd_per_question": 0.00567,
+  "questions_answered": 39,
+  "questions": 40
+ },
+ {
+  "name": "nvidia/nemotron-3.5-bolt-e4b",
+  "n": 120,
+  "verdict": 75,
+  "tier": 70,
+  "minutes": 61,
+  "all3": 61,
+  "sample1": [
+   39,
+   36,
+   30
+  ],
+  "sample2": [
+   36,
+   34,
+   31
+  ],
+  "owed_caught": 9,
+  "owed_total": 10,
+  "false_owed": 4,
+  "latency_median_s": 0.6,
+  "latency_p90_s": 2.5,
+  "tokens_in": 105838,
+  "tokens_out": 3217,
+  "questions_answered": 40,
+  "questions": 40
+ },
+ {
+  "name": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "n": 120,
+  "verdict": 111,
+  "tier": 110,
+  "minutes": 111,
+  "all3": 110,
+  "sample1": [
+   55,
+   55,
+   55
+  ],
+  "sample2": [
+   56,
+   55,
+   56
+  ],
+  "owed_caught": 6,
+  "owed_total": 10,
+  "false_owed": 1,
+  "latency_median_s": 50.2,
+  "latency_p90_s": 135.9,
+  "tokens_in": 112370,
+  "tokens_out": 310838,
+  "usd_per_question": 0.00175,
+  "questions_answered": 35,
+  "questions": 40
+ }
+]
