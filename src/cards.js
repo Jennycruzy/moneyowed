@@ -20,6 +20,8 @@ export function listCards() {
 
 export function getPlan(card, planId) {
   const p = card.plans.find((x) => x.plan === planId);
+  const none = (card.no_sla_plans || []).find((x) => x.plan === planId);
+  if (!p && none) throw Object.assign(new Error(`${none.label} has no SLA. The SLA text: "${none.quote}". Plans with an SLA: ${card.plans.map((x) => x.plan).join(', ')}`), { code: 'PLAN_NOT_COVERED', no_sla: true });
   if (!p) throw Object.assign(new Error(`${card.name} has no SLA for plan "${planId}". Plans with an SLA: ${card.plans.map((x) => x.plan).join(', ')}`), { code: 'PLAN_NOT_COVERED' });
   return p;
 }
@@ -51,6 +53,10 @@ export function checkCard(card, slaDir, { withWarnings = false } = {}) {
   }
   const all = Object.values(texts).join('\n');
   const inText = (q) => q && all.includes(q);
+  for (const n of card.no_sla_plans || []) {
+    if (!inText(n.quote)) problems.push(`${n.plan}: no-SLA quote not found in SLA text`);
+    if (card.plans.some((p) => p.plan === n.plan)) problems.push(`${n.plan}: listed both with and without an SLA`);
+  }
   for (const p of card.plans) {
     const c = p.claim || {};
     if (!c.deadline_unstated) {

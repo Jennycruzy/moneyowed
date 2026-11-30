@@ -90,5 +90,17 @@
  ],
  "notes": [
   "Months start at midnight Central European Time, as the SLA states."
+ ],
+ "no_sla_plans": [
+  {
+   "plan": "free",
+   "label": "Sanity Free",
+   "quote": "at least 99.9% of the time for Subscribers under an Enterprise E1, and 99.95% for Enterprise E2 plans"
+  },
+  {
+   "plan": "growth",
+   "label": "Sanity Growth",
+   "quote": "at least 99.9% of the time for Subscribers under an Enterprise E1, and 99.95% for Enterprise E2 plans"
+  }
  ]
 }

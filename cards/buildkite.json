@@ -95,5 +95,12 @@
  ],
  "notes": [
   "Claim window is short: five calendar days after the month."
+ ],
+ "no_sla_plans": [
+  {
+   "plan": "tier-1",
+   "label": "Buildkite Tier 1 (Core Support)",
+   "quote": "Service Credits ❌ ✅ ✅"
+  }
  ]
 }

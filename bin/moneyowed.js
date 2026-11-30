@@ -5,12 +5,13 @@
 //   moneyowed vendors [--api https://...]
 //   moneyowed claim <check id> [--customer "Acme Ltd"] [--account org-123]
 //   moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region us-east-1]   (also: remove, list, budget, run)
+//   moneyowed prepay <vendor> --plan p [--amount 2000] [--region us-east-1] [--watch]   pay, block or hold before paying
 import fs from 'node:fs';
 
 const API = 'https://moneyowed.38-49-216-59.sslip.io';
 const [cmd, ...rest] = process.argv.slice(2);
 const flags = {}; const args = [];
-for (let i = 0; i < rest.length; i++) { if (rest[i].startsWith('--')) flags[rest[i].slice(2)] = rest[++i]; else args.push(rest[i]); }
+for (let i = 0; i < rest.length; i++) { if (rest[i].startsWith('--')) flags[rest[i].slice(2)] = rest[i + 1] === undefined || rest[i + 1].startsWith('--') ? '1' : rest[++i]; else args.push(rest[i]); }
 const api = flags.api || process.env.MONEYOWED_API || API;
 const mark = (ok) => (ok ? '  ok ' : ' FAIL');
 
@@ -47,6 +48,22 @@ async function main() {
     return;
   }
   if (cmd === 'watch') return watch();
+  if (cmd === 'prepay') {
+    if (!args[0]) return usage();
+    const { prepayCheck, prepayText } = await import('../src/prepay.js');
+    const call = async (p, init) => { const r = await fetch(`${api}${p}`, init); const j = await r.json(); if (!r.ok) throw new Error(`${j.code ? `${j.code}: ` : ''}${j.error?.message || j.error || `HTTP ${r.status}`}`); return j; };
+    const io = { getJson: (p) => call(p), postJson: (p, b) => call(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }) };
+    const r = await prepayCheck({ vendor: args[0], plan: flags.plan, amount: flags.amount != null ? Number(flags.amount) : undefined, regions: flags.region ? flags.region.split(',') : [] }, io);
+    if (flags.json) console.log(JSON.stringify(r, null, 1)); else console.log(prepayText(r, { watching: Boolean(flags.watch) }));
+    if (r.decision === 'ALLOW' && flags.watch) {
+      const W = await import('../src/watch.js');
+      const cfg = W.loadConfig();
+      cfg.vendors = cfg.vendors.filter((x) => W.entryKey(x) !== W.entryKey(r.watch)).concat(r.watch);
+      W.saveConfig(cfg);
+      console.log(`  Now watching ${W.entryLabel(r.watch)} every month for the uptime it promised.`);
+    }
+    process.exit({ ALLOW: 0, BLOCK: 3, HOLD: 4 }[r.decision]);
+  }
   if (cmd === 'vendors') {
     const v = await (await fetch(`${api}/api/vendors`)).json();
     for (const c of v) console.log(`${c.vendor.padEnd(26)} ${c.plans.map((p) => `${p.plan} (per ${p.period})`).join(', ')}`);
@@ -117,7 +134,7 @@ async function watch() {
   usage();
 }
 function usage() {
-  console.log('usage:\n  moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--region us-east-1]\n  moneyowed verify <proof.json>\n  moneyowed vendors\n  moneyowed claim <check id> [--customer name] [--account id]\n  moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region r]\n  moneyowed watch remove <vendor> | list | budget --run 0.05 --month 0.20\n  moneyowed watch run [--silent-token NO_REPLY] [--dry-run 1]   (buys Telegraph evidence only when TELEGRAPH_PRIVATE_KEY is set)');
+  console.log('usage:\n  moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--region us-east-1]\n  moneyowed verify <proof.json>\n  moneyowed vendors\n  moneyowed claim <check id> [--customer name] [--account id]\n  moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region r]\n  moneyowed watch remove <vendor> | list | budget --run 0.05 --month 0.20\n  moneyowed watch run [--silent-token NO_REPLY] [--dry-run 1]\n  moneyowed prepay <vendor> --plan p [--amount 2000] [--region r] [--watch] [--json]   (exit 0 pay, 3 block, 4 hold)   (buys Telegraph evidence only when TELEGRAPH_PRIVATE_KEY is set)');
   process.exit(cmd ? 2 : 0);
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });

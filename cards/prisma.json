@@ -61,5 +61,17 @@
   ],
   "notes": [
     "Starter and Free plans have no SLA. Services still in preview are not covered."
+  ],
+  "no_sla_plans": [
+    {
+      "plan": "free",
+      "label": "Prisma Free",
+      "quote": "Free Tier and Starter Plan participants are excluded from service credits and uptime assurances"
+    },
+    {
+      "plan": "starter",
+      "label": "Prisma Starter",
+      "quote": "Free Tier and Starter Plan participants are excluded from service credits and uptime assurances"
+    }
   ]
 }

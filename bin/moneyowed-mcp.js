@@ -3,6 +3,7 @@
 // Add to an MCP client:  { "command": "node", "args": ["/path/to/moneyowed/bin/moneyowed-mcp.js"] }
 import readline from 'node:readline';
 import { draftClaim } from '../src/claim.js';
+import { prepayCheck } from '../src/prepay.js';
 
 const API = process.env.MONEYOWED_API || 'https://moneyowed.38-49-216-59.sslip.io';
 const get = async (p) => { const r = await fetch(`${API}${p}`); const j = await r.json(); if (!r.ok) throw new Error(j.error?.message || j.error || `HTTP ${r.status}`); return j; };
@@ -25,6 +26,9 @@ const TOOLS = [
   { name: 'sla_compliance', description: 'Uptime of a vendor service over any past window ("last 30 days", "2026-10", "2026-Q3") against its SLA target, counting only vendor-marked outages on covered services.',
     inputSchema: { type: 'object', required: ['service', 'period'], properties: { service: str('Vendor and optional service/region, e.g. "GitHub Actions", "Amazon EC2 us-east-1"'), period: str('Past period') } },
     run: async ({ service, period }) => get(`/miner/sla?service=${encodeURIComponent(service)}&period=${encodeURIComponent(period)}&detail=full`) },
+  { name: 'prepay_check', description: 'Before paying a software vendor: does this plan come with an SLA, and has the vendor kept it? Returns ALLOW, BLOCK (plan has no SLA, or the promise was missed in 3+ of the last 6 months) or HOLD (terms cannot be checked), with the SLA quote and month-by-month record. Nothing is paid.',
+    inputSchema: { type: 'object', required: ['vendor'], properties: { vendor: str('Vendor id'), plan: str('Plan id being bought, e.g. standard, premium, starter'), amount: { type: 'number', description: 'Amount about to be paid in USD (optional)' }, regions: str('Comma-separated regions, required for aws, gcp, azure') } },
+    run: async ({ vendor, plan, amount, regions }) => prepayCheck({ vendor, plan, amount, regions: regions ? regions.split(',') : [] }, { getJson: get, postJson: post }) },
   { name: 'list_vendors', description: 'Covered vendors, their plans with an SLA, and the billing period each uses.',
     inputSchema: { type: 'object', properties: {} }, run: async () => get('/api/vendors') },
 ];

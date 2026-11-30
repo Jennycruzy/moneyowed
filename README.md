@@ -128,6 +128,29 @@ GitHub Enterprise Cloud: the promise for 2026-Q4 is already missed, and the peri
 - **Budget:** put a Telegraph testnet key in `~/.moneyowed/.env` (`TELEGRAPH_PRIVATE_KEY=0x...`) and each newly owed credit buys SLA and contract answers from other sellers on Telegraph. Spending stops at `moneyowed watch budget --run 0.05 --month 0.20` (the defaults). Without a key it buys nothing.
 - **Claim:** `moneyowed claim <check id> --customer "Acme Ltd" --account team-acme` prints the email. You send it.
 
+## Before you pay a vendor
+
+An agent about to pay for a software plan asks MONEY OWED first. A plan with no SLA is blocked with the vendor's own words. A vendor that missed its promise in 3 or more of the last 6 months (4 quarters for quarterly SLAs) is blocked with the record. Terms that cannot be checked are held. When the payment goes ahead, `--watch` puts the plan on the monthly check, so the uptime you paid for is checked and any credit is claimed.
+
+```
+$ moneyowed prepay jira --plan standard --amount 900
+DO NOT PAY: Jira Standard, $900
+  Jira Standard has no SLA: no uptime promise and no credit if it goes down.
+  The SLA text: "Jira (Premium and Enterprise)"
+  Plans with an SLA: Jira Premium, Jira Enterprise.
+
+$ moneyowed prepay sanity --plan e1 --amount 3000 --watch
+PAY: Sanity Enterprise E1, $3,000
+  Sanity missed its promise in 2 of the last 6 months (2026-10, 2026-07); a credit was owed each time.
+  Promise: Sanity Service 99.9%.
+  2026-10: Sanity Service 99.2417% (338.5 min down)
+  2026-07: Sanity Service 99.6581% (152.6 min down)
+  Payment: not made (no payment method connected).
+  Now watching sanity e1 every month for the uptime it promised.
+```
+
+Exit code 0 = pay, 3 = block, 4 = hold, so a script or agent can gate the payment on it. The same check is the `prepay_check` tool in the MCP server. Plans with no SLA are listed on each rule card (`no_sla_plans`), each with the sentence from the vendor's SLA text that leaves it out, and the card check fails if that sentence is no longer in the text.
+
 ## How Telegraph is used
 
 MONEY OWED is both a buyer and a seller on Telegraph.

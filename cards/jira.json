@@ -108,5 +108,17 @@
  "notes": [
   "Covered Experiences are browser-based only (except Bitbucket Git and JSM alerts); API, mobile and integrations are not covered.",
   "Atlassian states its own monitoring is the sole source of truth for the claim."
+ ],
+ "no_sla_plans": [
+  {
+   "plan": "free",
+   "label": "Jira Free",
+   "quote": "Jira (Premium and Enterprise)"
+  },
+  {
+   "plan": "standard",
+   "label": "Jira Standard",
+   "quote": "Jira (Premium and Enterprise)"
+  }
  ]
 }

@@ -24,6 +24,7 @@ to claim, and keeps a proof file that anyone can recompute offline.
 - The user says which vendors they pay ("we pay Vercel $2,000 a month", "add GitHub, about $6k a quarter").
 - The user asks whether a vendor owes them anything, or wants to be told when one does.
 - A scheduled MONEY OWED message arrives and the user asks what to do next.
+- The user (or another agent step) is about to pay for a software or cloud plan: run `moneyowed prepay <vendor> --plan <plan> --amount <usd>` first. PAY = go ahead and add `--watch`; DO NOT PAY = show the reason and the plans with an SLA; HOLD = ask the user for what is missing (plan, regions).
 
 ## Procedure
 
