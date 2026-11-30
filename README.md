@@ -259,7 +259,7 @@ node scripts/sla-sync.js --check   # re-read the SLA pages the cards quote and c
 npm start                          # http://127.0.0.1:8787
 ```
 
-The repo ships the SLA texts (`data/sla`) and the test fixtures, not the incident history, so run `npm run collect` once before `npm start`: it reads the vendors' public status histories into `data/`. The full run fetches every incident of all 17 vendors over 13 months, one by one, and takes about an hour the first time. To try it in a minute, collect a few vendors by id: `node scripts/collect.js jira sanity` (about 30 s per vendor), then `npm start` and check Jira 2026-06 on http://127.0.0.1:8787/check. Settings (all optional, in `.env` or the environment):
+The repo ships the SLA texts (`data/sla`) and the test fixtures, not the incident history, so run `npm run collect` once before `npm start`: it reads the vendors' public status histories into `data/`. The full run fetches every incident of all 17 vendors over 13 months, one by one, so the first run is long (7 of the 17 vendors took 30 minutes on a small server). To try it in a minute, collect a few vendors by id: `node scripts/collect.js jira sanity` (about 30 s per vendor), then `npm start` and check Jira 2026-06 on http://127.0.0.1:8787/check. Settings (all optional, in `.env` or the environment):
 
 | Setting | Default | What it does |
 |---|---|---|
