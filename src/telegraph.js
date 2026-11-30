@@ -77,10 +77,16 @@ export function slaQuestion({ vendorName, serviceName, threshold, periodStart, p
 }
 
 // Read the common answer shapes into {uptime_pct, compliant, period_label} without trusting them.
+// Reads the uptime and verdict from fields when a miner gives them, otherwise from its plain-language answer
+// ("99.5% uptime ... so the SLA was missed"). Only an explicit figure or verdict counts; nothing is inferred.
 export function readSlaAnswer(answer) {
+  if (typeof answer === 'string') answer = { answer };
   if (!answer || typeof answer !== 'object') return { usable: false, why: 'no answer' };
-  const up = Number(answer.uptime_pct ?? answer.uptime ?? answer.availability_pct ?? NaN);
-  const compliant = typeof answer.compliant === 'boolean' ? answer.compliant : (typeof answer.met === 'boolean' ? answer.met : null);
+  const text = typeof answer.answer === 'string' ? answer.answer : '';
+  const textUp = (text.match(/(\d{1,3}(?:\.\d+)?)% uptime/) || [])[1];
+  const textVerdict = /\bSLA was (met|kept)\b/i.test(text) ? true : /\bSLA was (missed|breached)\b/i.test(text) ? false : null;
+  const up = Number(answer.uptime_pct ?? answer.uptime ?? answer.availability_pct ?? textUp ?? NaN);
+  const compliant = typeof answer.compliant === 'boolean' ? answer.compliant : (typeof answer.met === 'boolean' ? answer.met : textVerdict);
   const period = answer.period ?? answer.window ?? null;
   return { usable: Number.isFinite(up) || compliant !== null, uptime_pct: Number.isFinite(up) ? up : null, compliant, period_label: period, incidents_listed: Array.isArray(answer.incidents) ? answer.incidents.length : 0 };
 }
