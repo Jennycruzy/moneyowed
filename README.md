@@ -160,6 +160,7 @@ GitHub Enterprise Cloud, Jira, Confluence, Jira Service Management, Bitbucket, V
 - 21 Nov 2026: the GitHub and Jira numbers ([X](https://x.com/jennyoliver57/status/2124184069105705459))
 - 23 Nov 2026: the app, the miner and the evaluation pairs, with three findings for other SLA builders ([Telegraph Discord](https://discord.com/channels/1438396125609463881/1574417365095948360/1574417365095948360))
 - 25 Nov 2026: Sanity's October miss and its closing claim window, plus live uptime and API health answers ([X](https://x.com/jennyoliver57/status/2125708225823556027), [Telegraph Discord](https://discord.com/channels/1438396125609463881/1574417365095948360/1575267771506360472))
+- 27 Nov 2026: two builders checked the maths by hand, the last day to claim, and months still in progress ([X](https://x.com/jennyoliver57/status/2126298275871420621))
 
 **Checked by other builders.** Two Telegraph builders tested MONEY OWED from a fresh clone and the live miner:
 - [Issue #2](https://github.com/Jennycruzy/moneyowed/issues/2): `npm test` failed on a fresh clone because the test data was not in the repo. Fixed in [38e0749](https://github.com/Jennycruzy/moneyowed/commit/38e0749); a fresh clone now passes every test.
