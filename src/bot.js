@@ -75,8 +75,8 @@ async function onCheck(chat, args) {
     const later = r.deadline_later && new Date() > new Date(r.deadline);
     lines.push(!r.deadline ? esc(r.deadline_rule)
       : r.code === 'WINDOW_CLOSED' ? `Last day to claim was ${r.last_day_later || r.last_day}. ${esc(r.deadline_rule)}.`
-      : later ? `Claim now: the earliest reading of the window ended ${r.last_day}; counted from the end of the period the last day is <b>${r.last_day_later}</b> (${r.days_left} days left).`
-      : `Last day to claim: <b>${r.last_day}</b> (${r.days_left} days left). ${esc(r.deadline_rule)}.`);
+      : later ? `Claim now: the earliest reading of the window ended ${r.last_day}; counted from the end of the period the last day is <b>${r.last_day_later}</b> (${r.days_left} ${r.days_left === 1 ? "day" : "days"} left).`
+      : `Last day to claim: <b>${r.last_day}</b> (${r.days_left} ${r.days_left === 1 ? "day" : "days"} left). ${esc(r.deadline_rule)}.`);
   }
   if (owed.length && !r.credit_usd_total && spend == null) lines.push('Add your bill to see dollars: /check ' + `${card.vendor} ${period} 2000`);
   if (PUBLIC_URL) lines.push(`${PUBLIC_URL}/check/${id}${['OWED', 'PERIOD_OPEN'].includes(r.code) && owed.length ? `  ·  claim draft: ${PUBLIC_URL}/claim/${id}` : ''}`);

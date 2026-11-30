@@ -15,7 +15,12 @@ node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 22 ? 0 : 1)
 if ! command -v moneyowed >/dev/null 2>&1; then
   src="${MONEYOWED_SRC:-}"
   if [ -z "$src" ] && [ -f "$here/../package.json" ]; then src="$(cd "$here/.." && pwd)"; fi   # run from a clone: install that clone
-  npm install -g "${src:-github:Jennycruzy/moneyowed#build}"
+  if ! npm install -g "${src:-github:Jennycruzy/moneyowed#build}"; then
+    # no write access to npm's global folder (common on Linux without sudo): install under ~/.moneyowed/npm instead
+    npm install -g --prefix "$HOME/.moneyowed/npm" "${src:-github:Jennycruzy/moneyowed#build}"
+    export PATH="$HOME/.moneyowed/npm/bin:$PATH"
+    echo "installed to ~/.moneyowed/npm/bin. Add it to your PATH: echo 'export PATH=\"\$HOME/.moneyowed/npm/bin:\$PATH\"' >> ~/.bashrc  (or ~/.zshrc on a Mac)"
+  fi
 fi
 bin="$(command -v moneyowed)"
 echo "moneyowed CLI: $bin"

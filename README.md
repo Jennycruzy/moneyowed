@@ -72,8 +72,8 @@ A team that pays for developer and cloud tools. Each month, MONEY OWED tells the
 | **Telegram** | `/check github 2026-Q3 6000`, `/owed` (claim windows open now), `/watch jira` (a message when a watched vendor misses in a way that owes a credit). |
 | **Browser extension** | Open a vendor invoice in Gmail and click the icon: *"This invoice is $2,000. You are owed $200 (10%) for 2026-10. Claim before paying."* [Download](https://moneyowed.vercel.app/extension.zip) (unzip, then "Load unpacked" in `chrome://extensions`), try it on the [sample invoice](https://moneyowed.vercel.app/sample-invoice). |
 | **OpenClaw and Hermes** | `agents/install.sh openclaw` or `agents/install.sh hermes` adds the skill and a weekly job. Your agent messages you only when money is owed, a promise is already missed this period, or your SLA terms change. [Set-up below](#inside-your-agent-openclaw-and-hermes). |
-| **AI agents (MCP)** | `node bin/moneyowed-mcp.js` gives Claude, Cursor or any MCP client the tools `check_credit`, `list_incidents`, `get_rule_card`, `draft_claim`, `sla_compliance`, `list_vendors`. |
-| **Command line** | `node bin/moneyowed.js check jira 2026-06 --spend 1000`, `verify <proof.json>`, `vendors`, `claim <check id>`, `watch add / run / list`. |
+| **AI agents (MCP)** | `node bin/moneyowed-mcp.js` gives Claude, Cursor or any MCP client the tools `check_credit`, `list_incidents`, `get_rule_card`, `draft_claim`, `sla_compliance`, `prepay_check`, `list_vendors`. [Set-up below](#from-claude-cursor-or-any-mcp-client). |
+| **Command line** | `node bin/moneyowed.js check jira 2026-06 --spend 1000`, `verify <proof.json>`, `vendors`, `claim <check id>`, `prepay <vendor>`, `watch add / run / list`. [Every command below](#command-reference). |
 | **HTTP API** | `POST /api/check`, `GET /check/<id>.json`, `GET /check/<id>/proof.json`, `GET /api/cards/<vendor>`, `GET /api/vendors`. |
 
 ## In your own repo, every month
@@ -111,7 +111,9 @@ moneyowed watch add github --spend 6000
 moneyowed watch run                 # once now; after that, every Monday 09:00
 ```
 
-The installer puts the CLI on your path, copies the skill (`agents/moneyowed/SKILL.md`) and schedules a weekly job that runs the check itself, with no model call. On OpenClaw it is a command automation; on Hermes it is a no-agent cron script. Nothing new means no message. A first run looks like this:
+The installer needs Node 22 or newer. It puts the `moneyowed` command on your path with `npm install -g`; if npm's global folder is not writable (common on Linux without sudo), it installs to `~/.moneyowed/npm/bin` instead and prints the line to add to your `~/.bashrc` or `~/.zshrc`. Without the installer, every command below also works from the clone as `node bin/moneyowed.js ...`.
+
+It also copies the skill (`agents/moneyowed/SKILL.md`) and schedules a weekly job that runs the check itself, with no model call. On OpenClaw it is a command automation; on Hermes it is a no-agent cron script. Nothing new means no message. A first run looks like this:
 
 ```
 Vercel owes you $200 for 2026-10 (Vercel Enterprise).
@@ -150,6 +152,50 @@ PAY: Sanity Enterprise E1, $3,000
 ```
 
 Exit code 0 = pay, 3 = block, 4 = hold, so a script or agent can gate the payment on it. The same check is the `prepay_check` tool in the MCP server. Plans with no SLA are listed on each rule card (`no_sla_plans`), each with the sentence from the vendor's SLA text that leaves it out, and the card check fails if that sentence is no longer in the text.
+
+## From Claude, Cursor or any MCP client
+
+From a clone (after `npm install`), add the server to your client's MCP config. For Claude Desktop that is `claude_desktop_config.json`; for Cursor, `.cursor/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "moneyowed": { "command": "node", "args": ["/full/path/to/moneyowed/bin/moneyowed-mcp.js"] }
+  }
+}
+```
+
+For Claude Code: `claude mcp add moneyowed -- node /full/path/to/moneyowed/bin/moneyowed-mcp.js`.
+
+Then ask, for example, *"Did GitHub owe us a credit for 2026-Q3 on a $6,000 bill?"* or *"Should we buy Jira Standard for $900?"*. The tools:
+
+| Tool | What it returns |
+|---|---|
+| `check_credit` | verdict, uptime, minutes counted, credit and last day to claim for one vendor and period, with the proof link |
+| `list_incidents` | every incident in the period, each marked counted or not, with the reason |
+| `get_rule_card` | the vendor's promise, credit tiers, cap and claim rules, each with the SLA sentence it comes from |
+| `draft_claim` | the claim email for a check, ready to send |
+| `sla_compliance` | the answer our Telegraph miner gives for `SLA_COMPLIANCE_GENERAL` |
+| `prepay_check` | PAY, DO NOT PAY or HOLD for a plan you are about to buy, with the reason |
+| `list_vendors` | vendor ids and plans |
+
+## Command reference
+
+Run from a clone as `node bin/moneyowed.js <command>`, or as `moneyowed <command>` after `agents/install.sh` (or `npm install -g .`). Vendor ids and plans come from `moneyowed vendors`. Periods are `YYYY-MM` for monthly SLAs and `YYYY-Qn` for quarterly ones.
+
+| Command | What it does |
+|---|---|
+| `check <vendor> <period> [--plan p] [--spend 6000] [--region us-east-1]` | checks one vendor-period and prints the verdict, credit, last day to claim and the links to the page and proof file |
+| `verify <proof.json>` | re-runs the decision offline from the records inside a proof file; prints `VERIFIED` or what differs |
+| `vendors` | lists vendor ids, plans and SLA period (month or quarter) |
+| `claim <check id> [--customer name] [--account id]` | prints the claim email for a check |
+| `prepay <vendor> --plan p [--amount 2000] [--region r] [--watch] [--json]` | PAY / DO NOT PAY / HOLD before buying a plan (exit 0 / 3 / 4); `--watch` adds the plan to the monthly check |
+| `watch add <vendor> [--plan p] [--spend 2000] [--region r]` | adds a vendor you pay to the watch list (`~/.moneyowed`) |
+| `watch remove <vendor>` / `watch list` | edits or shows the watch list |
+| `watch budget --run 0.05 --month 0.20` | caps what each run and each month may spend on Telegraph answers |
+| `watch run [--silent-token NO_REPLY] [--dry-run 1]` | checks every watched vendor and prints only what is new; prints nothing (or the silent token) when nothing is |
+
+Every command talks to the public API at `https://moneyowed.38-49-216-59.sslip.io` (the server behind moneyowed.vercel.app). Use `--api http://127.0.0.1:8787` or `MONEYOWED_API` to point it at your own server. The public API allows about 10 checks a minute per address; the CLI and MCP server wait and retry when they hit that limit.
 
 ## How Telegraph is used
 
@@ -202,6 +248,20 @@ node scripts/sla-sync.js --check   # re-read the SLA pages the cards quote and c
 npm start                          # http://127.0.0.1:8787
 ```
 
-Optional `.env`: `TELEGRAPH_PRIVATE_KEY` (a Sepolia test wallet with escrow deposited, for buying answers), `TELEGRAM_BOT_TOKEN` (for `npm run bot`), `OWN_SLA_MINER_ID`.
+The repo ships the SLA texts (`data/sla`) and the test fixtures, not the incident history, so run `npm run collect` once before `npm start`: it reads the vendors' public status histories into `data/`. Settings (all optional, in `.env` or the environment):
+
+| Setting | Default | What it does |
+|---|---|---|
+| `TELEGRAPH_PRIVATE_KEY` | none | a Sepolia test wallet with test USDC deposited in Telegraph escrow; without it the app buys no answers and everything else works |
+| `TELEGRAPH_NODE` | `https://devnode.telegraphprotocol.com/engine` | the Telegraph node to buy from |
+| `SEPOLIA_RPC` | `https://ethereum-sepolia-rpc.publicnode.com` | RPC for escrow and receipts |
+| `OWN_SLA_MINER_ID` | none | your own miner's id, so its answers are labelled as yours |
+| `SLA_SECOND_OPINION_MINERS` | ranked SLA miners | comma-separated miner ids to ask directly for second opinions |
+| `LIMIT_PER_USER_USD` / `LIMIT_DAILY_USD` | `0.2` / `3` | Telegraph spend caps per visitor per day and for the whole server per day |
+| `TELEGRAM_BOT_TOKEN` | none | for `npm run bot` |
+| `PORT` / `HOST` / `PUBLIC_URL` | `8787` / `127.0.0.1` / none | where the server listens and the address it puts in links |
+| `MONEYOWED_DATA` / `MONEYOWED_CARDS` | `data` / `cards` | incident archive and rule-card folders |
+| `MONEYOWED_HOME` | `~/.moneyowed` | watch list, budget and key for `watch` |
+| `MONEYOWED_API` | the public API | server the CLI and MCP server call |
 
 MONEY OWED drafts claims and never sends them. MIT licence.

@@ -82,8 +82,8 @@ function owedLines(r, api) {
   const amount = r.credit_usd_total != null ? `${money(r.credit_usd_total)}` : `a ${s.map((x) => x.credit_pct).join('/')}% credit (add your bill with --spend to see dollars)`;
   const out = [`${r.vendor_name} owes you ${amount} for ${r.period} (${r.plan_label}).`];
   for (const x of s) out.push(`  ${x.service}: ${x.uptime_pct}% uptime against ${x.threshold_pct}% promised, ${x.covered_minutes} min of counted outage.`);
-  if (r.last_day_later && r.last_day && r.last_day !== r.last_day_later) out.push(`  Last day to claim: ${fmtDay(r.last_day)} counting from the outage, ${fmtDay(r.last_day_later)} counting from the end of the period${r.days_left != null ? ` (${r.days_left} days left)` : ''}.`);
-  else if (r.last_day) out.push(`  Last day to claim: ${fmtDay(r.last_day)}${r.days_left != null ? ` (${r.days_left} days left)` : ''}.`);
+  if (r.last_day_later && r.last_day && r.last_day !== r.last_day_later) out.push(`  Last day to claim: ${fmtDay(r.last_day)} counting from the outage, ${fmtDay(r.last_day_later)} counting from the end of the period${r.days_left != null ? ` (${r.days_left} ${r.days_left === 1 ? "day" : "days"} left)` : ''}.`);
+  else if (r.last_day) out.push(`  Last day to claim: ${fmtDay(r.last_day)}${r.days_left != null ? ` (${r.days_left} ${r.days_left === 1 ? "day" : "days"} left)` : ''}.`);
   out.push(`  Claim email: moneyowed claim ${r.id}   Proof: ${api}/check/${r.id}/proof.json`);
   return out;
 }
