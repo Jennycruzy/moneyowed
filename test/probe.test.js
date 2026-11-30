@@ -70,9 +70,13 @@ test('uptime view: verdict first, sla block agrees with every field, history bel
   const low = uptimeView({ ...base, uptime_pct: 99.5, sla_target_pct: 99.9 });
   assert.equal(low.compliant, false); assert.equal(low.sla.breached, true); assert.match(low.summary, /is UP:/);
   const down = uptimeView({ ...base, service: 'x.com', is_up: false, status_code: 503, check: { result: 'down', reasons: ['HTTP 503'] }, vendor_status: undefined });
-  assert.equal(down.uptime_pct, 0); assert.equal(down.period, 'instant (single live check)'); assert.equal(down.compliant, false); assert.match(down.summary, /DOWN/);
+  // one live probe: no uptime percentage, no SLA target, no compliance verdict is invented
+  assert.equal(down.uptime_pct, null); assert.equal(down.sla_target_pct, null); assert.equal(down.compliant, null);
+  assert.equal(down.period, 'instant (single live check)'); assert.match(down.summary, /DOWN/); assert.equal(down.sla, undefined);
   const inc = uptimeView({ ...base, vendor_status: { open_incidents: [{ name: 'x' }] } });
-  assert.match(inc.summary, /UP, DEGRADED/); assert.equal(inc.sla.breached, true);
+  assert.match(inc.summary, /UP, DEGRADED/); assert.equal(inc.uptime_pct, null);
+  const live = uptimeView(base);
+  assert.equal(live.uptime_pct, null); assert.equal(live.sla_target_pct, null); assert.match(live.note, /one live check/);
   const nc = uptimeView({ status: 'not_checked', url: null, service: 'is my server up?', summary: 'is my server up?: UPTIME NOT CHECKED.', check: { reasons: ['no address was given to check'] } });
   assert.equal(nc.is_up, null); assert.equal(nc.uptime_pct, null); assert.equal(nc.compliant, null); assert.equal(nc.sla.breached, null);
 });
@@ -88,4 +92,31 @@ test('api health default view drops only repeated fields', async () => {
   assert.equal(full.check.summary, 'HEALTHY');   // the full answer is not changed
   const moved = apiHealthView({ ...full, ttfb_ms: 4, final_url: 'https://b.example', redirects: 1 });
   assert.equal(moved.ttfb_ms, 4); assert.equal(moved.final_url, 'https://b.example'); assert.equal(moved.redirects, 1);
+});
+
+test('miner answers: one plain-language answer with every measured fact and the scope of the check', async () => {
+  const { uptimeAnswer, apiHealthAnswer } = await import('../src/probe.js');
+  const base = { status: 'checked', url: 'https://example.net', service: 'example.net', is_up: true, status_code: 200, latency_ms: 71, check: { result: 'up', reasons: [] } };
+  const up = uptimeAnswer(base);
+  assert.deepEqual(Object.keys(up), ['answer']);
+  assert.equal(up.answer, 'Yes, https://example.net is up right now. It answered HTTP 200 in 71 ms to a live request from one location. This is one live check from one location at the time of the request, not an uptime percentage over time.');
+  const down = uptimeAnswer({ ...base, is_up: false, status_code: null, latency_ms: null, check: { result: 'down', reasons: ['DNS lookup failed'] } });
+  assert.match(down.answer, /^No, https:\/\/example.net is down right now: DNS lookup failed\./);
+  const hist = uptimeAnswer({ ...base, service: 'GitHub', uptime_pct: 99.5, sla_target_pct: 99.9, vendor_status: { open_incidents: [{ name: 'Actions delays' }] } });
+  assert.match(hist.answer, /GitHub's status page shows 1 open incident: Actions delays\./);
+  assert.match(hist.answer, /99\.5% uptime over the last 30 days, below the 99\.9% target in its SLA\./);
+  assert.doesNotMatch(hist.answer, /not an uptime percentage/);
+  const nc = uptimeAnswer({ status: 'not_checked', url: null, check: { reasons: ['no address was given to check'] } });
+  assert.match(nc.answer, /was not checked: no address was given to check\. Nothing was measured/);
+  const h = apiHealthAnswer({ status: 'checked', url: 'https://api.ipify.org?format=json', status_code: 200, latency_ms: 62, content_type: 'application/json', json: { valid: true }, check: { result: 'healthy', reasons: [] } });
+  assert.deepEqual(Object.keys(h), ['answer']);
+  assert.equal(h.answer, 'https://api.ipify.org?format=json is healthy: it answered HTTP 200 in 62 ms with application/json, and the body is valid JSON. No problems found. This is one live request from one location at the time of the check, not a measure of uptime over time.');
+  const shape = apiHealthAnswer({ status: 'checked', url: 'https://j.example/posts/1', status_code: 200, latency_ms: 17, content_type: 'application/json', json: { valid: true, type: 'object', keys: ['userId', 'id', 'title', 'body'] }, check: { result: 'healthy', reasons: [] } });
+  assert.match(shape.answer, /the body is valid JSON: an object with 4 top-level fields \(userId, id, title, body\)\. No problems found\./);
+  const long = apiHealthAnswer({ status: 'checked', url: 'https://big.example', status_code: 200, latency_ms: 30, content_type: 'application/json', json: { valid: null, truncated: true, bytes: 1165125 }, check: { result: 'healthy', reasons: [] } });
+  assert.match(long.answer, /is healthy: it answered HTTP 200 in 30 ms with application\/json; the body is 1138 KB, longer than the 64 KB read, so its JSON was not checked\. No problems found\./);
+  const bad = apiHealthAnswer({ status: 'checked', url: 'https://x.example', status_code: 503, latency_ms: 90, content_type: 'text/html', check: { result: 'unhealthy', reasons: ['server error HTTP 503'] } });
+  assert.match(bad.answer, /is unhealthy: it answered HTTP 503 in 90 ms with text\/html\. Problems: server error HTTP 503\./);
+  const dead = apiHealthAnswer({ status: 'checked', url: 'https://gone.example', status_code: null, latency_ms: null, check: { result: 'unhealthy', reasons: ['DNS lookup failed'] } });
+  assert.equal(dead.answer, 'https://gone.example is unhealthy: it did not answer (DNS lookup failed). This is one live request from one location at the time of the check, not a measure of uptime over time.');
 });

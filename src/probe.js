@@ -60,9 +60,9 @@ function once(url, { method = 'GET', headers = {} } = {}) {
     const lib = u.protocol === 'https:' ? https : http;
     const req = lib.request(u, { method, headers: { 'user-agent': 'moneyowed-uptime/1 (+https://moneyowed.38-49-216-59.sslip.io)', accept: '*/*', ...headers }, lookup: safeLookup, timeout: TIMEOUT_MS }, (res) => {
       const ttfb = Number(process.hrtime.bigint() - t0) / 1e6;
-      const chunks = []; let size = 0;
-      res.on('data', (c) => { if (size < MAX_BODY) { chunks.push(c); size += c.length; } });
-      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, ttfb_ms: Math.round(ttfb), latency_ms: Math.round(Number(process.hrtime.bigint() - t0) / 1e6), body: Buffer.concat(chunks).subarray(0, MAX_BODY).toString('utf8'), bytes: size }));
+      const chunks = []; let size = 0, total = 0;
+      res.on('data', (c) => { total += c.length; if (size < MAX_BODY) { chunks.push(c); size += c.length; } });
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, ttfb_ms: Math.round(ttfb), latency_ms: Math.round(Number(process.hrtime.bigint() - t0) / 1e6), body: Buffer.concat(chunks).subarray(0, MAX_BODY).toString('utf8'), bytes: total, truncated: total > MAX_BODY }));
       res.on('error', (e) => resolve({ error: e.message }));
     });
     req.on('timeout', () => { req.destroy(); resolve({ error: `no response within ${TIMEOUT_MS / 1000} s`, timeout: true }); });
@@ -205,6 +205,19 @@ export function uptimeView(a) {
     };
   }
   const hist = a.uptime_pct != null;
+  if (!hist) {
+    // one live probe gives no uptime percentage and no SLA target: say what was measured, nothing more
+    const slow = a.is_up && a.latency_ms > SLOW_MS;
+    const open = a.vendor_status ? a.vendor_status.open_incidents.length : 0;
+    const state = a.is_up ? (slow || open ? 'UP, DEGRADED' : 'UP') : 'DOWN';
+    return {
+      url: a.url, is_up: a.is_up, status_code: a.status_code, latency_ms: a.latency_ms, error: a.is_up ? null : a.check.reasons[0],
+      summary: `${a.url} is ${state}: ${a.is_up ? `HTTP ${a.status_code} in ${a.latency_ms} ms` : a.check.reasons[0]}`,
+      service: a.service, period: 'instant (single live check)', uptime_pct: null, sla_target_pct: null, compliant: null,
+      note: 'one live check from one location; no uptime percentage over time is known for this address',
+      data_source: a.data_source,
+    };
+  }
   const reasons = [];
   if (!a.is_up) reasons.push(`service down (${a.check.reasons[0]})`);
   else if (a.latency_ms > SLOW_MS) reasons.push(`slow: ${a.latency_ms} ms (over ${SLOW_MS} ms)`);
@@ -218,9 +231,9 @@ export function uptimeView(a) {
     summary: `${a.url} is ${state}: ${a.is_up ? `HTTP ${a.status_code} in ${a.latency_ms} ms` : a.check.reasons[0]}`,
     sla: { breached: reasons.length > 0, max_latency_ms: SLOW_MS, reasons, summary: reasons.length ? `SLA BREACHED: ${reasons.join('; ')}` : 'SLA MET: service within agreed limits' },
     service: a.service,
-    period: hist ? 'last 30 days (vendor status history)' : 'instant (single live check)',
-    uptime_pct: hist ? a.uptime_pct : (a.is_up ? 100 : 0),
-    sla_target_pct: hist ? a.sla_target_pct : 99.9,
+    period: 'last 30 days (vendor status history)',
+    uptime_pct: a.uptime_pct,
+    sla_target_pct: a.sla_target_pct,
     compliant,
     data_source: a.data_source,
   };
@@ -233,7 +246,9 @@ export async function answerApiHealth(q, { now = new Date() } = {}) {
   if (r.refused) return notChecked('API HEALTH', { url }, 'the address is private or internal');
   const ctype = String(r.headers?.['content-type'] || '').split(';')[0] || null;
   let json = null;
-  if (r.body && /json/.test(ctype || '')) { try { const v = JSON.parse(r.body); json = { valid: true, type: Array.isArray(v) ? 'array' : typeof v, keys: v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).slice(0, 8) : undefined }; } catch { json = { valid: false }; } }
+  // only the first 64 KB is read: a longer body cannot be judged, so its JSON is not marked invalid
+  if (r.body && /json/.test(ctype || '') && r.truncated) json = { valid: null, truncated: true, bytes: r.bytes };
+  else if (r.body && /json/.test(ctype || '')) { try { const v = JSON.parse(r.body); json = { valid: true, type: Array.isArray(v) ? 'array' : typeof v, keys: v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).slice(0, 8) : undefined }; } catch { json = { valid: false }; } }
   const vendor = vendorFor(r.final_url || url, text);
   const vs = vendor ? await withLive(vendorStatus(vendor, now), vendor) : null;
   const reasons = [];
@@ -241,12 +256,12 @@ export async function answerApiHealth(q, { now = new Date() } = {}) {
   else if (r.status >= 500) reasons.push(`server error HTTP ${r.status}`);
   else if (r.status >= 400) reasons.push(`client error HTTP ${r.status} (the endpoint answers; the request was refused)`);
   if (r.latency_ms > SLOW_MS) reasons.push(`slow: ${r.latency_ms} ms (over ${SLOW_MS} ms)`);
-  if (json && !json.valid) reasons.push('content-type says JSON but the body does not parse');
+  if (json && json.valid === false) reasons.push('content-type says JSON but the body does not parse');
   if (vs && vs.open_incidents.length) reasons.push(`${vs.vendor} reports ${vs.open_incidents.length} open incident${vs.open_incidents.length === 1 ? '' : 's'}`);
   const reachable = r.status != null && r.status < 500;
-  const healthy = reachable && r.status < 400 && !(json && !json.valid) && !(r.latency_ms > SLOW_MS) && !(vs && vs.open_incidents.length);
+  const healthy = reachable && r.status < 400 && !(json && json.valid === false) && !(r.latency_ms > SLOW_MS) && !(vs && vs.open_incidents.length);
   const state = healthy ? 'HEALTHY' : reachable ? 'DEGRADED' : 'UNHEALTHY';
-  const line = r.error ? r.error : `HTTP ${r.status} in ${r.latency_ms} ms${ctype ? `, ${ctype}` : ''}${json ? (json.valid ? ', valid JSON' : ', invalid JSON') : ''}`;
+  const line = r.error ? r.error : `HTTP ${r.status} in ${r.latency_ms} ms${ctype ? `, ${ctype}` : ''}${json ? (json.valid ? ', valid JSON' : json.valid === false ? ', invalid JSON' : ', JSON not checked (body over 64 KB)') : ''}`;
   return {
     summary: `${url} is ${state}: ${line}, checked ${r.checked_at}.${vs ? ` ${vs.vendor} status page: ${vs.open_incidents.length ? `${vs.open_incidents.length} open incident(s)` : 'no open incidents'}.` : ''}`,
     check: { result: healthy ? 'healthy' : reachable ? 'degraded' : 'unhealthy', reasons, summary: `${state}: ${line}` },
@@ -259,6 +274,41 @@ export async function answerApiHealth(q, { now = new Date() } = {}) {
     status: 'checked', data_source: vs ? 'live HTTP request plus the vendor\'s own public status page' : 'live HTTP request from one location',
     method: 'GET with Accept: application/json, redirects followed; healthy = HTTP 2xx/3xx under 2 s with a parseable body and no open vendor incident',
   };
+}
+
+// What the miner routes return to Telegraph: one plain-language answer that states every fact the check measured
+// and what it does not measure. Structured fields stay on the public routes and behind ?detail=full.
+const SCOPE_UPTIME = 'This is one live check from one location at the time of the request, not an uptime percentage over time.';
+const SCOPE_HEALTH = 'This is one live request from one location at the time of the check, not a measure of uptime over time.';
+const incidentsLine = (a) => {
+  const vs = a.vendor_status; if (!vs) return '';
+  const n = vs.open_incidents.length;
+  return n ? ` ${a.service}'s status page shows ${n} open incident${n === 1 ? '' : 's'}: ${vs.open_incidents.map((i) => i.name).join('; ')}.` : ` ${a.service}'s status page shows no open incidents.`;
+};
+export function uptimeAnswer(a) {
+  if (a.status === 'not_checked') return { answer: `${a.url || 'This request'} was not checked: ${a.check.reasons[0]}. Nothing was measured, so no up or down verdict is given.` };
+  const slow = a.is_up && a.latency_ms > SLOW_MS;
+  let s = a.is_up
+    ? `Yes, ${a.url} is up right now. It answered HTTP ${a.status_code} in ${a.latency_ms} ms to a live request from one location.${slow ? ` That is slow (over ${SLOW_MS} ms).` : ''}`
+    : `No, ${a.url} is down right now: ${a.check.reasons[0]}.`;
+  s += incidentsLine(a);
+  s += a.uptime_pct != null
+    ? ` ${a.service}'s own status history gives ${a.uptime_pct}% uptime over the last 30 days${a.uptime_pct >= a.sla_target_pct ? ', at or above' : ', below'} the ${a.sla_target_pct}% target in its SLA. The live check is a single point in time.`
+    : ` ${SCOPE_UPTIME}`;
+  return { answer: s };
+}
+export function apiHealthAnswer(a) {
+  if (a.status === 'not_checked') return { answer: `${a.url || 'This request'} was not checked: ${a.check.reasons[0]}. Nothing was measured, so no health verdict is given.` };
+  const st = a.check.result;
+  let s = a.status_code == null
+    ? `${a.url} is ${st}: it did not answer (${a.check.reasons[0]}).`
+    : `${a.url} is ${st}: it answered HTTP ${a.status_code} in ${a.latency_ms} ms${a.content_type ? ` with ${a.content_type}` : ''}${a.json ? (a.json.valid ? `, and the body is valid JSON${a.json.type === 'object' && a.json.keys ? `: an object with ${a.json.keys.length}${a.json.keys.length >= 8 ? ' or more' : ''} top-level field${a.json.keys.length === 1 ? '' : 's'} (${a.json.keys.join(', ')})` : a.json.type === 'array' ? ' (an array)' : ''}` : a.json.valid === false ? ', but the body is not valid JSON' : `; the body is ${Math.round(a.json.bytes / 1024)} KB, longer than the 64 KB read, so its JSON was not checked`) : ''}.`;
+  const other = a.check.reasons.filter((r) => !(a.status_code == null && r === a.check.reasons[0]));
+  if (other.length) s += ` Problems: ${other.join('; ')}.`;
+  else if (a.status_code != null) s += ' No problems found.';
+  s += incidentsLine(a);
+  s += ` ${SCOPE_HEALTH}`;
+  return { answer: s };
 }
 
 // The default API health answer: the full answer without fields that repeat another one
