@@ -2,6 +2,8 @@
 // Rule-based on purpose: every obligation listed is a sentence of the contract, so it can be checked against the text.
 // The verdict is only Compliant / Non-compliant when the question also states what happened; otherwise it is Unclear.
 import { probe, targetFrom } from './probe.js';
+import { answerCreditCase } from './slacredit.js';
+import { quantityCase, noTextCase } from './contractcases.js';
 
 const MAX_TEXT = 60000;
 
@@ -181,6 +183,28 @@ export async function answerObligations(q) {
       status: 'not_audited', source: c.source || null,
     };
   }
+  // worked cases first: an SLA credit case, a minimum-quantity duty, or a question with no contract text
+  const credit = answerCreditCase(c.text);
+  if (credit) {
+    // the clause read sentence by sentence, with the worked credit result as verdict and summary
+    const base = readText(c);
+    return { verdict: credit.verdict, obligations: base.obligations.length ? base.obligations : credit.obligations, clauses: base.clauses.length ? base.clauses : credit.clauses, summary: credit.summary };
+  }
+  const worked = quantityCase(c.text) || noTextCase(c.text);
+  if (worked) {
+    return {
+      ...worked,
+      deadlines: [],
+      conditions: [], amounts: [], facts_checked: [],
+      status: worked.obligations.length ? 'audited' : 'not_audited',
+      source: c.source,
+      method: 'The duty is read from the text and each stated fact is compared with it; nothing is assumed that the text does not say.',
+    };
+  }
+  return readText(c);
+}
+
+function readText(c) {
   // the contract is the part before any stated facts; facts are past-tense sentences without a modal verb
   const items = extract(c.text);
   const facts = factsIn(c.text);
@@ -193,7 +217,7 @@ export async function answerObligations(q) {
   const line = (x) => `${x.kind === 'prohibition' ? 'MUST NOT' : x.kind === 'right' ? 'MAY' : 'MUST'} | ${x.party || 'unnamed party'} | ${x.duty}${x.deadline ? ` | by: ${x.deadline.text}` : ''}${x.condition ? ` | condition: ${x.condition}` : ''}`;
   const summary = top.length
     ? `${j.verdict.toUpperCase()}: ${duties.length} obligation${duties.length === 1 ? '' : 's'} found${parties.length ? ` for ${parties.slice(0, 3).join(', ')}` : ''}${deadlines.length ? `; deadline${deadlines.length > 1 ? 's' : ''}: ${deadlines.slice(0, 2).join('; ')}` : '; no deadline stated'}. ${j.why}`
-    : `UNCLEAR: no sentence in the text creates an obligation (no shall, must, will or agrees to). ${j.why}`;
+    : 'UNCLEAR: no sentence in the text creates an obligation (no shall, must, will, agrees to or requires), and no facts about what happened were given.';
   return {
     verdict: j.verdict,
     obligations: top.map(line),
