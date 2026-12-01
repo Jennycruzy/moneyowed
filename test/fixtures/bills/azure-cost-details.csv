@@ -1,0 +1,5 @@
+Date,MeterCategory,MeterSubCategory,ResourceLocation,CostInBillingCurrency,BillingCurrency
+10/02/2026,Virtual Machines,Dv5 Series,eastus,820.00,USD
+10/02/2026,Storage,Tiered Block Blob,eastus,95.40,USD
+10/03/2026,Azure App Service,Premium v3 Plan,westeurope,240.00,USD
+10/03/2026,Bandwidth,Rtn Preference: MGN,eastus,14.00,USD

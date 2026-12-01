@@ -154,6 +154,26 @@ GitHub Enterprise Cloud: the promise for 2026-Q4 is already missed, and the peri
 
 **Mission 09 (Personal Agent):** five runs recorded against live Telegraph on 1 Dec 2026 (a new credit, nothing new, a stale saved answer, no budget, a failed payment), with every purchase and how to reproduce them: [evidence/mission09](evidence/mission09).
 
+## From your cloud bill (AWS, Google Cloud, Azure)
+
+A typed amount gives an estimate; the bill gives the exact credit. Export your bill as CSV (AWS Cost and Usage Report, Google Cloud billing export, or Azure cost details) and drop it on **https://moneyowed.vercel.app/bill**, or run:
+
+```
+$ moneyowed bill test/fixtures/bills/gcp-billing-export.csv
+GCP bill export: 2 months (read on this machine; only the totals per service were sent)
+
+2026-08: $2,050.00 on covered services in us, us-west1, $108.45 on services with no SLA here
+  Compute Engine: 99.5071% vs 99.9% promised, credit 10% of $1,840.00 = $184.00
+  $184.00 was owed; the last day to claim was 2026-09-19   https://moneyowed.38-49-216-59.sslip.io/check/...
+
+2026-09: $2,000.50 on covered services in us, us-west1
+  nothing owed
+
+Owed now: $0.00. Missed because nobody claimed in time: $184.00
+```
+
+The file is read on your machine (or in your browser on the site) and never uploaded: only the total per covered service and month, and the regions in the bill, go to the check. Each month is checked against the services and regions you actually paid for. Services with no uptime credit (egress, logging, support) are listed with their amount, never dropped silently. Credits, refunds and tax lines are left out. Sample bills in all three formats: [test/fixtures/bills](test/fixtures/bills). `--json` gives the same as data.
+
 ## Before you pay a vendor
 
 An agent about to pay for a software plan asks MONEY OWED first. A plan with no SLA is blocked with the vendor's own words. A vendor that missed its promise in 3 or more of the last 6 months (4 quarters for quarterly SLAs) is blocked with the record. Terms that cannot be checked are held. When the payment goes ahead, `--watch` puts the plan on the monthly check, so the uptime you paid for is checked and any credit is claimed.
@@ -241,6 +261,7 @@ Run from a clone as `node bin/moneyowed.js <command>`, or as `moneyowed <command
 |---|---|
 | `check <vendor> <period> [--plan p] [--spend 6000] [--region us-east-1]` | checks one vendor-period and prints the verdict, credit, last day to claim and the links to the page and proof file |
 | `verify <proof.json>` | re-runs the decision offline from the records inside a proof file; prints `VERIFIED` or what differs |
+| `bill <export.csv> [--json]` | reads an AWS Cost and Usage Report, Google Cloud billing export or Azure cost details CSV on your machine and checks every month in it on the exact spend per service and region; only the totals leave your machine |
 | `vendors` | lists vendor ids, plans and SLA period (month or quarter) |
 | `claim <check id> [--customer name] [--account id]` | prints the claim email for a check |
 | `resolve "<customer message>" [--json] [--model tencent/hy4] [--telegraph 1]` | resolves a customer's credit or refund request: decision, amount, last day to claim and a reply ready to send; `--telegraph 1` buys a second source on Telegraph for a vendor MONEY OWED does not cover (needs `OPENROUTER_API_KEY`) |

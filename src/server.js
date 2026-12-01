@@ -112,11 +112,13 @@ const server = http.createServer(async (req, res) => {
       catch (e) { console.error('landing', e); return html(res, 200, pages.checkForm()); }
     }
     if (req.method === 'GET' && p === '/check') return html(res, 200, pages.checkForm(Object.fromEntries(url.searchParams)));
+    if (req.method === 'GET' && p === '/bill') return html(res, 200, pages.billPage());
+    if (req.method === 'GET' && p === '/static/bill.js') { res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=600' }); return fs.createReadStream(path.join(ROOT, 'src', 'bill.js')).pipe(res); }
     if (req.method === 'GET' && p.startsWith('/static/')) {
       const rel = path.normalize(p.slice('/static/'.length)).replace(/^(\.\.[/\\])+/, '');
       const f = path.join(ROOT, 'static', rel);
       if (!f.startsWith(path.join(ROOT, 'static') + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return html(res, 404, pages.notFound());
-      const type = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4' }[path.extname(f)] || 'application/octet-stream';
+      const type = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4', '.csv': 'text/csv; charset=utf-8' }[path.extname(f)] || 'application/octet-stream';
       const size = fs.statSync(f).size;
       const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
       if (range && (range[1] || range[2])) {

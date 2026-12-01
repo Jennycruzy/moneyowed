@@ -7,6 +7,7 @@
 //   moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region us-east-1]   (also: remove, list, budget, run)
 //   moneyowed resolve "<customer message>" [--json] [--telegraph 1]   a customer's credit or refund request, resolved
 //   moneyowed prepay <vendor> --plan p [--amount 2000] [--region us-east-1] [--watch]   pay, block or hold before paying
+//   moneyowed bill <export.csv> [--json]   your cloud bill (AWS CUR, Google Cloud or Azure export): the exact credit per month; the file never leaves your machine
 import fs from 'node:fs';
 
 const API = 'https://moneyowed.38-49-216-59.sslip.io';
@@ -108,6 +109,46 @@ async function main() {
     console.log(`  reply written by ${r.model}${r.reply_source === 'fixed' ? ` and replaced by the fixed text (it used numbers not in the decision: ${r.guard.unexpected.join(', ')})` : ', every number checked against the decision'}; ${r.model_calls} model calls, $${r.cost_usd.toFixed(4)}, ${r.seconds.toFixed(1)} s`);
     return;
   }
+  if (cmd === 'bill') {
+    if (!args[0]) return usage();
+    const { readBill } = await import('../src/bill.js');
+    let b;
+    try { b = readBill(fs.readFileSync(args[0], 'utf8')); } catch (e) { console.error(e.message); process.exit(2); }
+    // only the totals per service leave this machine, never the bill itself
+    const out = [];
+    for (const m of b.months) {
+      const body = { vendor: b.vendor, period: m.period, spend: m.spend, regions: m.regions.length ? m.regions : undefined, evidence: 'none' };
+      let r;
+      for (let attempt = 0; ; attempt++) {
+        const res = await fetch(`${api}/api/check`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+        if ((res.status === 429 || res.status === 503) && attempt < 8) { await new Promise((ok) => setTimeout(ok, 7000)); continue; } // the public API allows about 10 checks a minute
+        const text = await res.text();
+        try { r = JSON.parse(text); } catch { r = { code: 'HTTP_' + res.status, error: `the server answered HTTP ${res.status}` }; }
+        break;
+      }
+      out.push({ ...m, result: r });
+    }
+    if (flags.json) { console.log(JSON.stringify({ vendor: b.vendor, format: b.format, months: out.map((m) => ({ period: m.period, spend: m.spend, regions: m.regions, not_covered: m.not_covered, code: m.result.code, credit_usd: (m.result.services || []).reduce((t, x) => t + (x.credit_usd || 0), 0), claimable: m.result.code === 'OWED', last_day: m.result.last_day ?? null, check: m.result.id ? `${api}/check/${m.result.id}` : null, error: m.result.error || null })) }, null, 2)); return; }
+    const fmt = (n) => `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    console.log(`${b.format.toUpperCase()} bill export: ${b.months.length} month${b.months.length === 1 ? '' : 's'} (read on this machine; only the totals per service were sent)`);
+    let total = 0; let missed = 0;
+    for (const m of out) {
+      const r = m.result;
+      const covered = Object.values(m.spend).reduce((t, v) => t + v, 0);
+      const other = Object.values(m.not_covered).reduce((t, v) => t + v, 0);
+      console.log(`\n${m.period}: ${fmt(covered)} on covered services${m.regions.length ? ` in ${m.regions.join(', ')}` : ''}${other ? `, ${fmt(other)} on services with no SLA here` : ''}`);
+      if (r.error) { console.log(`  ${r.code}: ${r.error}`); continue; }
+      const owed = r.services.filter((x) => x.credit_usd > 0);
+      if (!owed.length) console.log(`  ${r.code === 'PERIOD_OPEN' ? 'period still running, nothing owed so far' : 'nothing owed'}`);
+      for (const x of owed) console.log(`  ${x.service}: ${x.uptime_pct}% vs ${x.threshold_pct}% promised, credit ${x.credit_pct}% of ${fmt(x.fee)} = ${fmt(x.credit_usd)}`);
+      const sum = owed.reduce((t, x) => t + x.credit_usd, 0);
+      if (owed.length && r.code === 'OWED') { total += sum; console.log(`  owed ${fmt(sum)}, claim by ${r.last_day}   ${api}/check/${r.id}`); }
+      else if (owed.length && r.code === 'WINDOW_CLOSED') { missed += sum; console.log(`  ${fmt(sum)} was owed; the last day to claim was ${r.last_day}   ${api}/check/${r.id}`); }
+      else if (owed.length) console.log(`  ${r.code}   ${api}/check/${r.id}`);
+    }
+    console.log(`\nOwed now: ${fmt(total)}${missed ? `. Missed because nobody claimed in time: ${fmt(missed)}` : ''}`);
+    return;
+  }
   if (cmd === 'vendors') {
     const v = await (await fetch(`${api}/api/vendors`)).json();
     for (const c of v) console.log(`${c.vendor.padEnd(26)} ${c.plans.map((p) => `${p.plan} (per ${p.period})`).join(', ')}`);
@@ -178,7 +219,7 @@ async function watch() {
   usage();
 }
 function usage() {
-  console.log('usage:\n  moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--region us-east-1]\n  moneyowed verify <proof.json>\n  moneyowed vendors\n  moneyowed claim <check id> [--customer name] [--account id]\n  moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region r]\n  moneyowed watch remove <vendor> | list | budget --run 0.05 --month 0.20\n  moneyowed watch run [--silent-token NO_REPLY] [--dry-run 1]\n  moneyowed resolve "<customer message>" [--json] [--telegraph 1]   (needs OPENROUTER_API_KEY; model tencent/hy4)\n  moneyowed prepay <vendor> --plan p [--amount 2000] [--region r] [--watch] [--json]   (exit 0 pay, 3 block, 4 hold)   (buys Telegraph evidence only when TELEGRAPH_PRIVATE_KEY is set)');
+  console.log('usage:\n  moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--region us-east-1]\n  moneyowed verify <proof.json>\n  moneyowed vendors\n  moneyowed claim <check id> [--customer name] [--account id]\n  moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region r]\n  moneyowed watch remove <vendor> | list | budget --run 0.05 --month 0.20\n  moneyowed watch run [--silent-token NO_REPLY] [--dry-run 1]\n  moneyowed resolve "<customer message>" [--json] [--telegraph 1]   (needs OPENROUTER_API_KEY; model tencent/hy4)\n  moneyowed prepay <vendor> --plan p [--amount 2000] [--region r] [--watch] [--json]   (exit 0 pay, 3 block, 4 hold)\n  moneyowed bill <export.csv> [--json]   (AWS CUR, Google Cloud or Azure cost export; read locally)   (buys Telegraph evidence only when TELEGRAPH_PRIVATE_KEY is set)');
   process.exit(cmd ? 2 : 0);
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });

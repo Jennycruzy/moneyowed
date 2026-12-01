@@ -31,7 +31,7 @@ export function makePages({ db, jobs, loadRecord, ROOT, DEFAULT_REGIONS, REGION_
     const vendorOpts = cards.map((c) => `<option value="${esc(c.vendor)}"${(prefill.vendor || 'github') === c.vendor ? ' selected' : ''} data-period="${esc(c.plans[0].period)}" data-region="${c.plans[0].per_region ? '1' : ''}" data-plans="${esc(JSON.stringify(c.plans.map((p) => [p.plan, p.label])))}">${esc(c.name)}</option>`).join('');
     const now = new Date();
     const lastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
-    return page('Check what you are owed', `${phead('Check', 'What does your vendor owe you?', 'Pick the vendor and the billing period. Add what you paid to see dollars. The answer comes from the vendor\'s own incident records and the vendor\'s own contract.')}
+    return page('Check what you are owed', `${phead('Check', 'What does your vendor owe you?', 'Pick the vendor and the billing period. Add what you paid to see dollars. The answer comes from the vendor\'s own incident records and the vendor\'s own contract. On AWS, Google Cloud or Azure? <a href="/bill">Drop in your bill export</a> for the exact credit per service and region.')}
 <div class="split">
   <form method="post" action="/check" class="panel form" id="checkform">
     <label class="f-wide"><span>Vendor</span><select name="vendor" required id="f-vendor">${vendorOpts}</select></label>
@@ -233,5 +233,17 @@ ${minerSection()}
   const notFound = () => page('Not found', `${phead('404', 'Nothing here', 'The page may have moved.')}<p class="actions"><a class="btn" href="/check">Check what you're owed</a><a class="btn ghost" href="/">Home</a></p>`);
   const errorPage = (code, message) => page('Cannot check', `${phead(badge(code), esc(message))}<p class="actions"><a class="btn" href="/check">Try again</a></p>`, { active: 'check' });
 
-  return { checkForm, checkPage, claimPage, recordPage, evidencePage, sampleInvoice, notFound, errorPage };
+  // ---------- cloud bill: read in the browser, only the totals per service are sent
+  function billPage() {
+    return page('Check your cloud bill', `${phead('Your bill', 'Drop in your cloud bill', 'An AWS Cost and Usage Report, a Google Cloud billing export or an Azure cost details export, as CSV. It is read in this browser and never uploaded: only the total per covered service and month is sent to the check, so the credit is worked out on what you actually paid, in the regions you actually use.')}
+<section class="panel pad bill-in">
+  <p><label class="btn" for="billfile">Choose a bill CSV</label> <input type="file" id="billfile" accept=".csv,text/csv" hidden> <span class="fine" id="billname">No file chosen</span></p>
+  <p class="fine">No bill to hand? Try a sample: <a href="/static/bills/gcp-billing-export.csv" data-sample>Google Cloud, Aug-Sep 2026</a> · <a href="/static/bills/aws-cur.csv" data-sample>AWS, Oct 2026</a> · <a href="/static/bills/azure-cost-details.csv" data-sample>Azure, Oct 2026</a></p>
+</section>
+<section class="block" id="billout" aria-live="polite"></section>
+<p class="fine">From a terminal, the same thing: <code>moneyowed bill export.csv</code>. Services the vendor gives no uptime credit for are listed with their amount, so nothing in the bill is dropped silently.</p>
+<script type="module" src="/static/billpage.js"></script>`, { active: 'check', description: 'Check a cloud bill export for SLA credits owed. The file is read in your browser and never uploaded.' });
+  }
+
+  return { checkForm, checkPage, claimPage, recordPage, evidencePage, sampleInvoice, notFound, errorPage, billPage };
 }

@@ -1,0 +1,8 @@
+identity/LineItemId,bill/BillingPeriodStartDate,lineItem/UsageStartDate,lineItem/LineItemType,lineItem/ProductCode,product/regionCode,lineItem/UsageType,lineItem/UnblendedCost
+a1,2026-10-01T00:00:00Z,2026-10-03T00:00:00Z,Usage,AmazonEC2,us-east-1,BoxUsage:m6i.large,"1,250.00"
+a2,2026-10-01T00:00:00Z,2026-10-03T00:00:00Z,Usage,AmazonS3,us-east-1,TimedStorage-ByteHrs,180.25
+a3,2026-10-01T00:00:00Z,2026-10-04T00:00:00Z,Usage,AWSELB,us-east-1,LoadBalancerUsage,42.10
+a4,2026-10-01T00:00:00Z,2026-10-04T00:00:00Z,Usage,AmazonRDS,eu-west-1,InstanceUsage:db.m6g.large,610.00
+a5,2026-10-01T00:00:00Z,2026-10-05T00:00:00Z,Usage,AWSCloudTrail,us-east-1,PaidEventsRecorded,9.80
+a6,2026-10-01T00:00:00Z,2026-10-31T00:00:00Z,Credit,AmazonEC2,us-east-1,Credit,-100.00
+a7,2026-10-01T00:00:00Z,2026-10-31T00:00:00Z,Tax,AmazonEC2,,Tax,95.00

@@ -1,0 +1,8 @@
+billing_account_id,service.description,sku.description,usage_start_time,usage_end_time,project.id,location.region,cost,currency,invoice.month
+01A2B3-C4D5E6-F7A8B9,Compute Engine,N2 Instance Core running in Oregon,2026-08-01T00:00:00Z,2026-08-01T01:00:00Z,shop-prod,us-west1,1210.40,USD,202608
+01A2B3-C4D5E6-F7A8B9,Compute Engine,N2 Instance Ram running in Oregon,2026-08-01T00:00:00Z,2026-08-01T01:00:00Z,shop-prod,us-west1,629.60,USD,202608
+01A2B3-C4D5E6-F7A8B9,Cloud Storage,Standard Storage US Multi-region,2026-08-01T00:00:00Z,2026-08-02T00:00:00Z,shop-prod,us,210.00,USD,202608
+01A2B3-C4D5E6-F7A8B9,Networking,Network Internet Egress from Americas to Americas,2026-08-01T00:00:00Z,2026-08-02T00:00:00Z,shop-prod,us-west1,96.15,USD,202608
+01A2B3-C4D5E6-F7A8B9,Cloud Logging,Log Volume,2026-08-01T00:00:00Z,2026-08-02T00:00:00Z,shop-prod,global,12.30,USD,202608
+01A2B3-C4D5E6-F7A8B9,Compute Engine,N2 Instance Core running in Oregon,2026-09-01T00:00:00Z,2026-09-01T01:00:00Z,shop-prod,us-west1,1795.00,USD,202609
+01A2B3-C4D5E6-F7A8B9,Cloud Storage,Standard Storage US Multi-region,2026-09-01T00:00:00Z,2026-09-02T00:00:00Z,shop-prod,us,205.50,USD,202609
