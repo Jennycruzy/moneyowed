@@ -175,8 +175,10 @@ function measureService(store, s, { groupsById, regions, mode, periodStart, peri
     if (!incEnd || incEnd <= periodStart || inc.start >= periodEnd) continue;
     const r = sel(inc);
     const wins = (r.windows || [{ start: inc.start, end: incEnd }]).map((w) => ({ start: w.start, end: w.end || incEnd }));
-    const mins = mergeClip(wins, periodStart, periodEnd).minutes;
-    rows.push({ id: inc.id, name: inc.name, url: inc.url, start: inc.start, end: inc.end, in_scope: r.in_scope, reason: r.reason, minutes: Math.round(mins * 10) / 10, sha256: inc.sha256 || null });
+    const clip = mergeClip(wins, periodStart, periodEnd);
+    const mins = clip.minutes;
+    // counted_spans: the exact stretches that count (e.g. only the time a covered part was marked down), so a claim can quote times that add up to the minutes
+    rows.push({ id: inc.id, name: inc.name, url: inc.url, start: inc.start, end: inc.end, in_scope: r.in_scope, reason: r.reason, minutes: Math.round(mins * 10) / 10, counted_spans: r.in_scope ? clip.spans : [], sha256: inc.sha256 || null });
     if (r.in_scope) counted.push(...wins);
   }
   const merged = mergeClip(counted, periodStart, periodEnd);

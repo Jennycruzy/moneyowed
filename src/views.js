@@ -1,7 +1,8 @@
 // HTML helpers and the shared shell for every page after the landing page (same nav, type and footer as the landing).
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const money = (n) => (n == null ? '' : `$${Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
-export const pct = (n) => (n == null ? '' : `${Number(n).toFixed(Number(n) % 1 === 0 ? 0 : Number(n) >= 99 ? 3 : 2).replace(/0+$/, '').replace(/\.$/, '')}%`);
+// trailing zeros are dropped only after a decimal point: 99.900 -> 99.9, but 100 stays 100
+export const pct = (n) => { if (n == null) return ''; const x = Number(n); const t = x.toFixed(x % 1 === 0 ? 0 : x >= 99 ? 3 : 2); return `${t.includes('.') ? t.replace(/0+$/, '').replace(/\.$/, '') : t}%`; };
 export const dt = (d) => (d ? new Date(d).toISOString().replace('T', ' ').slice(0, 16) : 'ongoing');
 export const dayOnly = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 // When a claim window closes, as a moment: "00:00 UTC on 16 Jul 2026".

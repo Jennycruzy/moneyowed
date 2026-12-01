@@ -42,6 +42,7 @@ export function sentences(text) {
 const MODAL = /\b(shall not|must not|will not|may not|cannot|is not permitted to|are not permitted to|shall|must|should|will|agrees? to|undertakes? to|is required to|are required to|is responsible for|are responsible for|is obligated to|are obligated to|is entitled to|are entitled to|may)\b/i;
 const NUM_WORD = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, ten: 10, fourteen: 14, fifteen: 15, thirty: 30, sixty: 60, ninety: 90 };
 
+const ord = (n) => { const x = Number(n) % 100; return x >= 11 && x <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[x % 10] || 'th'); };
 export function deadlineIn(s) {
   const t = s.replace(/\b(one|two|three|four|five|six|seven|ten|fourteen|fifteen|thirty|sixty|ninety)\s*\((\d+)\)/gi, '$2');
   let m = /\b(within|no later than|not later than|at least|up to)\s+(\d+|one|two|three|four|five|six|seven|ten|fourteen|fifteen|thirty|sixty|ninety)\s+(business days|working days|calendar days|days|hours|weeks|months)\b([^.;]{0,80})/i.exec(t);
@@ -52,6 +53,9 @@ export function deadlineIn(s) {
   }
   m = /\b(by|before|on or before|no later than)\s+((?:\d{1,2}\s+)?(?:January|February|March|April|May|June|July|August|September|October|November|December)(?:\s+\d{1,2})?,?\s+\d{4}|\d{4}-\d{2}-\d{2})/i.exec(t);
   if (m) return { text: `${m[1].toLowerCase()} ${m[2]}`, date: m[2], kind: 'date' };
+  // "by the 5th" / "no later than the 1st of each month": a day of the month
+  m = /\b(by|before|on or before|no later than|not later than)\s+the\s+(\d{1,2})(?:st|nd|rd|th)\b(\s+(?:day\s+)?of\s+(?:each|every|the)\s+month)?/i.exec(t);
+  if (m) return { text: `${m[1].toLowerCase()} the ${m[2]}${ord(m[2])}${m[3] ? m[3].toLowerCase() : ''}`, day: Number(m[2]), kind: m[1].toLowerCase() === 'before' ? 'dom_before' : 'dom' };
   m = /\b(immediately|promptly|without undue delay|upon request|on demand|each month|every month)\b/i.exec(t);
   if (m) return { text: m[1].toLowerCase(), kind: 'timing' };
   return null;
@@ -136,9 +140,13 @@ export function judge(items, facts) {
     const neg = /\b(did not|didn't|failed to|never|missed|not (?:paid|delivered|sent|notified|received|submitted|completed))\b/i.test(f);
     const fd = daysOf(f);
     for (const o of items.filter((x) => x.kind === 'obligation')) {
-      const shared = overlap(o.duty, f);
+      const shared = overlap(`${o.party || ''} ${o.duty}`, f);
       if (shared < 1) continue;
       if (neg) { checks.push({ ok: false, o, f }); continue; }
+      if (o.deadline?.kind === 'dom' || o.deadline?.kind === 'dom_before') {
+        const fm = /\bon\s+the\s+(\d{1,2})(?:st|nd|rd|th)\b/i.exec(f);
+        if (fm) { const fdom = Number(fm[1]); checks.push({ ok: o.deadline.kind === 'dom' ? fdom <= o.deadline.day : fdom < o.deadline.day, o, f }); continue; }
+      }
       if (o.deadline?.kind === 'date') {
         const fdt = dateOf(f), odt = dateOf(o.deadline.date);
         if (fdt && odt) { checks.push({ ok: fdt <= odt, o, f }); continue; }
@@ -165,8 +173,11 @@ function dateOf(s) {
 }
 
 const STOP = new Set('the a an of to and or in on for by with within days day from that this be is are was were will shall must any all its their his her our your has have had not no as at it'.split(' '));
+// past tenses and plurals reduced to one form, so "paid" matches "pay" and "invoices" matches "invoice"
+const IRREG = { paid: 'pay', sent: 'send', made: 'make', gave: 'give', given: 'give', bought: 'buy', sold: 'sell', kept: 'keep', held: 'hold', met: 'meet', told: 'tell', brought: 'bring', did: 'do', done: 'do' };
+const stem = (x) => IRREG[x] || x.replace(/(?:ied)$/, 'y').replace(/(?:ing|ed|es|s)$/, '');
 function overlap(a, b) {
-  const w = (s) => new Set(s.toLowerCase().match(/[a-z]{3,}/g)?.filter((x) => !STOP.has(x)) || []);
+  const w = (s) => new Set(s.toLowerCase().match(/[a-z]{3,}/g)?.filter((x) => !STOP.has(x)).map(stem) || []);
   const A = w(a), B = w(b);
   let n = 0; for (const x of A) if (B.has(x)) n++;
   return n;
@@ -215,8 +226,11 @@ function readText(c) {
   const deadlines = top.filter((x) => x.deadline).map((x) => `${x.party || 'a party'}: ${x.deadline.text}`);
   const parties = [...new Set(top.map((x) => x.party).filter(Boolean))];
   const line = (x) => `${x.kind === 'prohibition' ? 'MUST NOT' : x.kind === 'right' ? 'MAY' : 'MUST'} | ${x.party || 'unnamed party'} | ${x.duty}${x.deadline ? ` | by: ${x.deadline.text}` : ''}${x.condition ? ` | condition: ${x.condition}` : ''}`;
+  // a direct question ("Is this a breach?") gets a direct first word when the facts settle it
+  const asks = /\b(?:is|was)\s+(?:this|that|it)\s+a\s+breach\b|\bbreach(?:ed)?\?/i.test(c.text);
+  const direct = !asks ? '' : j.verdict === 'Compliant' ? 'No, not a breach. ' : j.verdict === 'Non-compliant' ? 'Yes, a breach. ' : '';
   const summary = top.length
-    ? `${j.verdict.toUpperCase()}: ${duties.length} obligation${duties.length === 1 ? '' : 's'} found${parties.length ? ` for ${parties.slice(0, 3).join(', ')}` : ''}${deadlines.length ? `; deadline${deadlines.length > 1 ? 's' : ''}: ${deadlines.slice(0, 2).join('; ')}` : '; no deadline stated'}. ${j.why}`
+    ? `${j.verdict.toUpperCase()}: ${direct}${duties.length} obligation${duties.length === 1 ? '' : 's'} found${parties.length ? ` for ${parties.slice(0, 3).join(', ')}` : ''}${deadlines.length ? `; deadline${deadlines.length > 1 ? 's' : ''}: ${deadlines.slice(0, 2).join('; ')}` : '; no deadline stated'}. ${j.why}`
     : 'UNCLEAR: no sentence in the text creates an obligation (no shall, must, will, agrees to or requires), and no facts about what happened were given.';
   return {
     verdict: j.verdict,

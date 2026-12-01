@@ -65,3 +65,11 @@ test('real clause text still goes through the sentence reader', async () => {
   const a = await answerObligations({ contract: 'Buyer shall pay each invoice within 30 days of receipt. Buyer paid the invoice 45 days after receipt.' });
   assert.equal(a.verdict, 'Non-compliant');
 });
+
+test('a day-of-month deadline: paid on the 3rd against "by the 5th" is not a breach, the 9th is', async () => {
+  const a = await answerObligations({ contract: 'The tenant must pay rent by the 5th. The tenant paid on the 3rd. Is this a breach?' });
+  assert.equal(a.verdict, 'Compliant');
+  assert.match(a.summary, /No, not a breach/);
+  const b = await answerObligations({ contract: 'The tenant must pay rent by the 5th of each month. The tenant paid on the 9th.' });
+  assert.equal(b.verdict, 'Non-compliant');
+});

@@ -229,7 +229,7 @@ export function shortView(a) {
   if (a.abstained) {
     const why = a.reason_code === 'VENDOR_NOT_COVERED'
       ? 'no tracked public incident history for this service'
-      : String(a.reason || 'the request could not be measured').split(/\.\s/)[0].replace(/\.$/, '');
+      : String(a.reason || 'the request could not be measured').split(/(?<!\be\.g|\bi\.e)\.\s/)[0].replace(/\.$/, ''); // first sentence; "e.g." does not end one
     const Why = why[0].toUpperCase() + why.slice(1);
     return {
       summary: `${a.service || 'The service'}: SLA NOT ASSESSED for ${a.period || 'the period'}. ${Why}, so no uptime figure is reported.`,

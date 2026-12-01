@@ -28,7 +28,11 @@ export function draftClaim(result, { customer = '[your company]', account = '[yo
     lines.push(`  Credit table: "${trim(s.quotes.tiers)}"`);
     lines.push('  Incidents (from your public status history):');
     for (const i of s.incidents.filter((x) => x.in_scope)) {
-      lines.push(`  - ${fmt(i.start)} to ${fmt(i.end)}: ${i.name} (${i.minutes} min in period)${i.url ? ` ${i.url}` : ''}`);
+      // the counted stretches, which add up to the minutes claimed; the incident's own open/close times only when they differ
+      const spans = (i.counted_spans || []).length ? i.counted_spans : [{ start: i.start, end: i.end }];
+      const when = spans.map((w) => `${fmt(w.start)} to ${fmt(w.end)}`).join(', ');
+      const differs = spans.length !== 1 || +new Date(spans[0].start) !== +new Date(i.start) || +new Date(spans[0].end) !== +new Date(i.end || 0);
+      lines.push(`  - ${when}: ${i.name} (${i.minutes} min${i.reason ? `; ${i.reason}` : ''})${differs && i.start ? `; incident open ${fmt(i.start)} to ${fmt(i.end)}` : ''}${i.url ? ` ${i.url}` : ''}`);
     }
     if (s.measure_note) lines.push(`  Note: ${s.measure_note}`);
     lines.push('');
@@ -45,7 +49,13 @@ export function draftClaim(result, { customer = '[your company]', account = '[yo
   return { subject, body: lines.join('\n'), to: result.claim.channel, deadline: result.deadline };
 }
 
-function trim(q, n = 220) {
+// A quote for a letter: drop page furniture the extractor kept (a trailing section number like "2.", a footnote marker
+// and its "Notes: *" tail), and when it is too long cut at the last full stop, so the vendor reads whole sentences.
+function trim(q, n = 320) {
   if (!q) return '';
-  return q.length > n ? q.slice(0, n).replace(/\s+\S*$/, '') + ' ...' : q;
+  let t = String(q).replace(/\s+Notes?:\s*\*.*$/s, '').replace(/\*+(?=\s|$)/g, '').replace(/\s+\d{1,2}\.\s*$/, '').replace(/\s+/g, ' ').trim();
+  if (t.length <= n) return t;
+  const cut = t.slice(0, n);
+  const stop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('% '));
+  return stop > n * 0.5 ? cut.slice(0, stop + 1).trim() : cut.replace(/\s+\S*$/, '') + ' ...';
 }

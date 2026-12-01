@@ -65,17 +65,20 @@ ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you c
     const r = row.result;
     const job = jobs.get(id);
     const owed = r.services.filter((s) => s.credit_pct > 0);
-    const amount = r.credit_usd_total != null ? money(r.credit_usd_total) : `${owed.map((s) => `${s.credit_pct}%`).join(' + ')} of the bill`;
+    // one bill: dollars or one percentage; several services: each percentage names its own bill
+    const amount = r.credit_usd_total != null ? money(r.credit_usd_total)
+      : owed.length === 1 ? `${owed[0].credit_pct}% of the ${esc(owed[0].service)} bill`
+      : owed.map((s) => `${s.credit_pct}% of the ${esc(s.service)} bill`).join(' and ');
     const title = {
-      OWED: `${esc(r.vendor_name)} owes you ${amount}`,
-      WINDOW_CLOSED: `${amount} was owed. The last day to claim was ${longDay(lastOf(r))}.`,
+      OWED: `You can claim ${amount} from ${esc(r.vendor_name)}`,
+      WINDOW_CLOSED: `${amount} ${owed.length > 1 && r.credit_usd_total == null ? 'were' : 'was'} owed. The last day to claim was ${longDay(lastOf(r))}.`,
       NOT_OWED: `${esc(r.vendor_name)} kept its promise for ${esc(r.period)}`,
       PERIOD_OPEN: `${esc(r.period)} is still running`,
     }[r.code];
     const lede = {
       OWED: r.deadline_later && new Date(r.deadline) < new Date()
         ? `Claim now. The SLA counts the window from when you become eligible but does not say when that is. Counting from when outage crossed the limit, the last day was ${longDay(lastOf(r))}. Counting from the end of the ${unit(r.period)}, it is <b>${longDay(r.last_day_later)}</b>, ${r.days_left} days from now. The vendor pays only if you ask.`
-        : `Last day to claim: <b>${longDay(lastOf(r))}</b>, ${r.days_left} days from now (${esc(r.deadline_rule)}; the window closes ${closesAt(r.deadline)}).${r.deadline_later ? ` The SLA does not say when eligibility starts; counted from the end of the ${unit(r.period)} it runs to ${longDay(r.last_day_later)}, so the earlier date is the safe one.` : ''} The vendor pays only if you ask.`,
+        : `Last day to claim: <b>${longDay(lastOf(r))}</b>, ${r.days_left} days from now (${esc(r.deadline_rule)}; the window closes ${closesAt(r.deadline)}).${r.deadline_later ? ` The SLA does not say when eligibility starts; counted from the end of the ${unit(r.period)} it runs to ${longDay(r.last_day_later)}, so the earlier date is the safe one.` : ''} Worked out from ${esc(r.vendor_name)}'s own public status history against its SLA; the vendor decides the claim from its own monitoring, and pays only if you ask.`,
       WINDOW_CLOSED: `${esc(r.deadline_rule)}: the window closed ${closesAt(r.deadline_later || r.deadline)}${r.deadline_later ? ', on either reading of when eligibility starts' : ''}. Below is what a claim would have said, and the proof behind it.`,
       NOT_OWED: 'Counted outage stayed inside what the contract allows.',
       PERIOD_OPEN: 'Figures so far. The verdict is final when the period ends.',
@@ -97,7 +100,7 @@ ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you c
   ${s.config_note ? `<p class="fine">Configuration: ${esc(s.config_note)}</p>` : ''}${s.measure_note ? `<p class="fine">${esc(s.measure_note)}</p>` : ''}
   <details ${s.credit_pct > 0 ? 'open' : ''}><summary>Incidents in the period: ${counted.length} counted of ${s.incidents.length}</summary>
   <div class="tscroll"><table class="inc-t"><thead><tr><th></th><th>Start (UTC)</th><th>End</th><th class="num">Min</th><th>Incident</th><th>Why</th></tr></thead><tbody>
-  ${s.incidents.map((i) => `<tr class="${i.in_scope ? 'in' : 'out'}"><td>${i.in_scope ? '<span class="dot" title="counted"></span>' : ''}</td><td class="mono">${dt(i.start)}</td><td class="mono">${dt(i.end)}</td><td class="num mono">${i.in_scope ? i.minutes : ''}</td><td>${i.url ? `<a href="${esc(i.url)}">${esc(i.name)}</a>` : esc(i.name)}</td><td class="why">${esc(i.reason)}</td></tr>`).join('')}
+  ${s.incidents.map((i) => `<tr class="${i.in_scope ? 'in' : 'out'}"><td>${i.in_scope ? '<span class="dot" title="counted"></span>' : ''}</td><td class="mono">${dt(i.start)}</td><td class="mono">${dt(i.end)}</td><td class="num mono">${i.in_scope ? i.minutes : ''}</td><td>${i.url ? `<a href="${esc(i.url)}">${esc(i.name)}</a>` : esc(i.name)}</td><td class="why">${esc(i.reason)}${i.end && i.start && new Date(i.end) < new Date(i.start) ? ' <span class="fine">The vendor\'s own record gives an end time before the start; the times are shown as published.</span>' : ''}</td></tr>`).join('')}
   </tbody></table></div></details>
   <details><summary>The contract terms used</summary><blockquote>${esc(s.quotes.threshold)}</blockquote><blockquote>${esc(s.quotes.tiers)}</blockquote>${s.quotes.scope ? `<blockquote>${esc(s.quotes.scope)}</blockquote>` : ''}</details>
 </article>`;
@@ -138,7 +141,7 @@ ${ctHtml}
     const mailto = `mailto:?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(d.body)}`;
     const steps = [['drafted', 'Drafted'], ['sent', 'Sent'], ['credited', 'Credited']];
     const at = status === 'refused' || status === 'declined' ? -1 : steps.findIndex(([k]) => k === status);
-    return page('Claim draft', `${phead(`Claim · ${esc(r.vendor_name)} · ${esc(r.period)}`, `Ask ${esc(r.vendor_name)} for ${r.credit_usd_total != null ? money(r.credit_usd_total) : 'your credit'}`, `Send it yourself. MONEY OWED never sends anything.${r.deadline ? ` Last day: <b>${longDay(r.deadline)}</b>.` : ''}`)}
+    return page('Claim draft', `${phead(`Claim · ${esc(r.vendor_name)} · ${esc(r.period)}`, `Ask ${esc(r.vendor_name)} for ${r.credit_usd_total != null ? money(r.credit_usd_total) : 'your credit'}`, `Send it yourself. MONEY OWED never sends anything.${r.deadline ? ` Last day: <b>${longDay(r.last_day || lastDay(r.deadline))}</b>.` : ''}`)}
 <div class="split claim-split">
   <div><div class="panel letter"><div class="letter-bar"><span class="fine">${esc(d.subject)}</span><button type="button" class="btn small ghost" data-copy="#claimtext">Copy</button></div><pre id="claimtext">${esc(d.body)}</pre></div></div>
   <aside class="side">
