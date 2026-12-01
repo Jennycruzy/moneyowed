@@ -7,7 +7,7 @@ import { listCards } from './cards.js';
 import { NOT_COVERED } from './vendors.js';
 import { draftClaim } from './claim.js';
 import { page, phead, esc, money, pct, dt, dayOnly, longDay, closesAt, badge } from './views.js';
-import { lastDay } from './engine.js';
+import { lastDay, checkCredit } from './engine.js';
 // Checks saved before last_day existed still read right.
 const lastOf = (r) => r.last_day || lastDay(r.deadline, r.period_utc_offset_hours || 0);
 
@@ -129,11 +129,27 @@ ${ctHtml}
 <p class="fine">Incident history collected ${dt(r.history.collected_at)} UTC · method ${esc(r.method_version)} · counting: ${r.mode === 'lower' ? 'major outages only' : 'partial and major outages'}. Recompute this result offline: <code>node bin/moneyowed.js verify moneyowed-proof-${esc(id)}.json</code></p></section>`, { active: 'check' });
   }
 
+  // Checks saved before counted stretches were recorded: work them out again from the same input, and use them
+  // only for incidents whose counted minutes are unchanged, so the claim quotes times that add up to its minutes.
+  function addCountedSpans(r) {
+    const need = r.services.some((s) => s.incidents.some((i) => i.in_scope && !i.counted_spans));
+    if (!need) return;
+    try {
+      const again = checkCredit({ vendor: r.vendor, plan: r.plan, period: r.period, regions: r.regions, mode: r.mode });
+      const fresh = new Map(again.services.flatMap((s) => s.incidents.map((i) => [`${s.service}|${i.id}`, i])));
+      for (const s of r.services) for (const i of s.incidents) {
+        const f = fresh.get(`${s.service}|${i.id}`);
+        if (i.in_scope && !i.counted_spans && f && f.in_scope && f.minutes === i.minutes) i.counted_spans = f.counted_spans;
+      }
+    } catch { /* the claim still renders with the incident times */ }
+  }
+
   // ---------- claim
   function claimPage(id) {
     const row = db.getCheck(id);
     if (!row) return null;
     let d;
+    addCountedSpans(row.result);
     try { d = draftClaim(row.result); } catch (e) { return page('No claim', `${phead('Claim', 'Nothing to claim', esc(e.message))}<p><a class="btn ghost" href="/check/${esc(id)}">Back to the check</a></p>`, { active: 'check' }); }
     const r = row.result;
     const c = db.getClaim(id);
