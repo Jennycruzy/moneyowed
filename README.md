@@ -338,6 +338,7 @@ GitHub Enterprise Cloud, Jira, Confluence, Jira Service Management, Bitbucket, V
 **Checked by other builders.** Two Telegraph builders tested MONEY OWED from a fresh clone and the live miner:
 - [Issue #2](https://github.com/Jennycruzy/moneyowed/issues/2): `npm test` failed on a fresh clone because the test data was not in the repo. Fixed in [38e0749](https://github.com/Jennycruzy/moneyowed/commit/38e0749); a fresh clone now passes every test.
 - [Issue #3](https://github.com/Jennycruzy/moneyowed/issues/3): three claim-window dates read a day late or gave only one reading of the SLA. The tester found the uptime maths correct in every case tried. Fixed in [38e0749](https://github.com/Jennycruzy/moneyowed/commit/38e0749).
+- [Issue #4](https://github.com/Jennycruzy/moneyowed/issues/4) (@Sireadell): a full test of the site found nine problems, among them 100% uptime shown as "1%", a claim header one day off from the last day to claim, and claim times that did not add up to the minutes counted. All nine are fixed in [e66607e](https://github.com/Jennycruzy/moneyowed/commit/e66607e); the reply lists each fix.
 - A second team reproduced GitHub 2026-Q3 (99.3761%, breached) and the **Non-compliant** contract result exactly as described above, and asked to route its vendor due-diligence and work-verification requests to this miner's `SLA_COMPLIANCE_GENERAL` and `CONTRACT_OBLIGATION_AUDIT_GENERAL` intents.
 
 ## Run it yourself
