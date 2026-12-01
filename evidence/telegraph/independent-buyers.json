@@ -1,0 +1,732 @@
+{
+  "summary": {
+    "miner": "moneyowed-sla",
+    "window_hours": 300,
+    "feed_asks_scanned": 34842,
+    "asks_routed_to_miner": 78,
+    "from_our_wallets": 42,
+    "from_other_wallets": 36,
+    "other_wallets": 9,
+    "by_wallet": {
+      "0xf308f872796f5c1ca01c28541a366f7f9393dfb8": 5,
+      "0x721ffb44b0e74451472a159ccb4ceec8d24b5f94": 6,
+      "0xe549a1ef093039a41dd11c125c073d2ca04b72a9": 1,
+      "0x21e62fcbfad320c586c124b6f056850d1c254100": 2,
+      "0x43c340e6e792fcd10ecb40d6a1156469606e5273": 1,
+      "0x965c6ce7c0ed8d804eff46842d5a50c3faf55296": 1,
+      "0x82dfa988235d35ff75ae38ada34cb2f26de4bf45": 1,
+      "0xc5d89844c7a128330a86484f0d6b86859fafe8a4": 1,
+      "0x29476125898638c8634a97fdca8994530e8c9055": 18
+    },
+    "by_intent": {
+      "SLA_COMPLIANCE_GENERAL": 18,
+      "CONTRACT_OBLIGATION_AUDIT_GENERAL": 18
+    },
+    "checked_at": "2026-12-01T13:13:51.545Z",
+    "how_to_check_one": "https://devnode.telegraphprotocol.com/engine/v1/signal/<signal_hash> shows the paying wallet"
+  },
+  "asks": [
+    {
+      "at": "2026-11-21T12:44:16.493112Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x2ac3869e7a107e98f50442da8d4b1fb76af282be803213dcfd7bef13ffd07be1",
+      "question": "Did GitHub Enterprise Cloud meet a 99.9% uptime SLA for 2026-Q3 (2026-07-01 to 2026-09-30 UTC)? Give the uptime percentage, outage minutes and the incidents cou"
+    },
+    {
+      "at": "2026-11-21T12:46:46.897582Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xcefb32f487838b0f3ac8dff812d8842c594ca522c0d239fd85fe00574f71b79b",
+      "question": "Did GitHub Enterprise Cloud meet a 99.9% uptime SLA for 2026-Q3 (2026-07-01 to 2026-09-30 UTC)? Give the uptime percentage, outage minutes and the incidents cou"
+    },
+    {
+      "at": "2026-11-21T12:47:22.829051Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x36d9c3bcaae1e0512900f0f6035ac837de0d0610bbdf51b1e2db5468a31238a3",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-11-21T12:47:27.143144Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x58533ab5e3542af5a28473eafb2369a26e2f7d5e6bdb282282cd8d123bce8515",
+      "question": "Did Mapbox APIs meet a 99.9% uptime SLA for 2026-09 (2026-09-01 to 2026-09-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-11-21T12:47:38.714406Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xd43a028aa3a573152e865139f534ec833b8e03f88f8a9f1487f62d821ec2fee9",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-11-21T12:47:57.71097Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xcafb04ea3fdb37a82c1dd0b9ec47231130e715c0b74aa15c753748b77714671b",
+      "question": "Did Mailgun API, SMTP and Outbound Delivery meet a 99.99% uptime SLA for 2026-07 (2026-07-01 to 2026-07-31 UTC)? Give the uptime percentage, outage minutes and "
+    },
+    {
+      "at": "2026-11-21T12:48:32.588757Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xb50fc417ed0fe036cc14e2265e06fe37c73a1d5372f29e06cb1ce3da9ab794cc",
+      "question": "Did DigitalOcean CPU Droplets meet a 99.99% uptime SLA for 2026-05 (2026-05-01 to 2026-05-31 UTC)? Give the uptime percentage, outage minutes and the incidents "
+    },
+    {
+      "at": "2026-11-21T12:49:12.11142Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xd5fdc0e98a2b118e553e47c83eed5d3a7f76cd2e19596f77217b174820666acd",
+      "question": "Did Sanity Service meet a 99.9% uptime SLA for 2026-05 (2026-05-01 to 2026-05-31 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-11-21T12:49:44.107593Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x84272a73d0a4eef87900fa01613d0fba8affb7e88688c9d9ddfe966fa0329e8c",
+      "question": "Did Atlassian Jira Software Jira meet a 99.9% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incident"
+    },
+    {
+      "at": "2026-11-21T12:50:22.386333Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xab7fd33385ed05667798ee61c9cf1be7e41ae66bd10e4136d73911d3e8e7d810",
+      "question": "Did Sanity Service meet a 99.9% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-11-21T12:51:32.067339Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xcb4e06c1a610f0df3ebefd1be3e2ceaaac8ad97314309dee7203d12cd8a85c02",
+      "question": "Did Prisma Covered Services meet a 99.95% uptime SLA for 2026-09 (2026-09-01 to 2026-09-30 UTC)? Give the uptime percentage, outage minutes and the incidents co"
+    },
+    {
+      "at": "2026-11-21T12:53:54.270857Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xef15fb96e4070f57dd87944e91880bb5527a8056ca73ce7241ec8d05072b226d",
+      "question": "Did Buildkite Platform and Pipelines meet a 99.95% uptime SLA for 2026-08 (2026-08-01 to 2026-08-31 UTC)? Give the uptime percentage, outage minutes and the inc"
+    },
+    {
+      "at": "2026-11-21T12:56:42.65594Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xaddf0e2b00a8d7ef10f34456fd7453f3c99936e9f538ec00ca7c530142efdd79",
+      "question": "Did Buildkite Hosted Agents meet a 99.5% uptime SLA for 2026-08 (2026-08-01 to 2026-08-31 UTC)? Give the uptime percentage, outage minutes and the incidents cou"
+    },
+    {
+      "at": "2026-11-21T12:59:34.029458Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x32381e3a1efbb1cf33a678d3bfbd86936cb3756b809b35d01c335d237751b163",
+      "question": "Did Jira Service Management meet a 99.9% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents cou"
+    },
+    {
+      "at": "2026-11-21T13:02:22.451701Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x93deda2db47f4009c589b143b0e4bc34781ba21037395753d7c60a47c1345d1d",
+      "question": "Did Mailgun API, SMTP and Outbound Delivery meet a 99.99% uptime SLA for 2026-06 (2026-06-01 to 2026-06-30 UTC)? Give the uptime percentage, outage minutes and "
+    },
+    {
+      "at": "2026-11-21T13:05:13.640271Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x0df813c5a2001e1935c61021b9559385032cb92226fb1c406f46ddcd2efcdec3",
+      "question": "Did Twilio Services APIs meet a 99.95% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents count"
+    },
+    {
+      "at": "2026-11-21T13:07:35.274916Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xd2704808e1fb34194c264e6219ae3b7c37c7c942ea515e8022907062d4c89d0a",
+      "question": "Did Confluence meet a 99.9% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-11-21T13:10:23.864039Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xac69625211846354e7e5cf2c02cff18f7a5fc0cf11ddc1f214cbe32f58300bd5",
+      "question": "Did Atlassian Jira Software Jira meet a 99.9% uptime SLA for 2026-07 (2026-07-01 to 2026-07-31 UTC)? Give the uptime percentage, outage minutes and the incident"
+    },
+    {
+      "at": "2026-11-21T13:12:44.472501Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x2e661eea0d2183eb282235d14de40d0418f7c338588a7a1a096cbb654235794a",
+      "question": "Did Jira Service Management meet a 99.9% uptime SLA for 2026-06 (2026-06-01 to 2026-06-30 UTC)? Give the uptime percentage, outage minutes and the incidents cou"
+    },
+    {
+      "at": "2026-11-21T13:15:32.908807Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x593eafe95305e2187eb4b2eb8da91787b2e6e8b2dd6c147c18945d44fcc3ce16",
+      "question": "Did Mailgun API, SMTP and Outbound Delivery meet a 99.99% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and "
+    },
+    {
+      "at": "2026-11-21T13:18:23.355065Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x3b4d8a9dfb77075c13f360edacde0e75a81bfc89274d52c393eacf23c0071934",
+      "question": "Did DigitalOcean CPU Droplets meet a 99.99% uptime SLA for 2026-08 (2026-08-01 to 2026-08-31 UTC)? Give the uptime percentage, outage minutes and the incidents "
+    },
+    {
+      "at": "2026-11-23T13:37:02.648378Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0xf308f872796f5c1ca01c28541a366f7f9393dfb8",
+      "ours": false,
+      "signal_hash": "0x3b05bc1067ff8ef10126ffe8c671e04d8c0a3a942f9d95b9c7f33104443865c3",
+      "question": "GitHub Enterprise Cloud SLA compliance for calendar month October 2026 (2026-10). Service credit owed?"
+    },
+    {
+      "at": "2026-11-23T13:37:14.793151Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0xf308f872796f5c1ca01c28541a366f7f9393dfb8",
+      "ours": false,
+      "signal_hash": "0x87938c5d3ce51cc35c63569e848755bb94f3c5910aae51022234a298caa9e7f4",
+      "question": "Vercel SLA compliance for calendar month October 2026"
+    },
+    {
+      "at": "2026-11-23T13:37:20.347188Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0xf308f872796f5c1ca01c28541a366f7f9393dfb8",
+      "ours": false,
+      "signal_hash": "0x96a1b31d4baf23badb73731d675ab38fe2789dff2a48f6ad2078ce4937466beb",
+      "question": "DigitalOcean SLA compliance for calendar month October 2026"
+    },
+    {
+      "at": "2026-11-23T13:37:26.827311Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0xf308f872796f5c1ca01c28541a366f7f9393dfb8",
+      "ours": false,
+      "signal_hash": "0x742a888f75aabe94333141edf02e2c37c068c80a4e333338bc36a315718bafad",
+      "question": "Twilio SLA compliance for calendar month October 2026"
+    },
+    {
+      "at": "2026-11-23T13:43:02.382683Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0xf308f872796f5c1ca01c28541a366f7f9393dfb8",
+      "ours": false,
+      "signal_hash": "0x6da4863bbfa91aa3ad11ae1bbc192dbdc119b170820e39cedb18040c754e0490",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-11-23T13:54:34.479431Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x721ffb44b0e74451472a159ccb4ceec8d24b5f94",
+      "ours": false,
+      "signal_hash": "0x848d9f5b26db71b74a4075ffb209fc70ad2e3d21ea19c6fd215a13a1a3de9e2e",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-11-23T13:58:22.734042Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x721ffb44b0e74451472a159ccb4ceec8d24b5f94",
+      "ours": false,
+      "signal_hash": "0x82298bb01f4add28a029f3f5d8b52f8b1b9f6bab12a62c4dfc2eb991e20b9403",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-11-23T13:59:06.603616Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x721ffb44b0e74451472a159ccb4ceec8d24b5f94",
+      "ours": false,
+      "signal_hash": "0x18d297feb52bbf43f6b60fbf1ed3e137aec92b24dbdfb38ce0e8fcc419866323",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-11-23T14:13:06.469682Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x721ffb44b0e74451472a159ccb4ceec8d24b5f94",
+      "ours": false,
+      "signal_hash": "0x77b56728ce91a8972c6b63e318fca5ea167cc1716d24c71fbe527abb0d489f5a",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"GitHub Enterprise Cloud\"}"
+    },
+    {
+      "at": "2026-11-23T14:14:35.092594Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x721ffb44b0e74451472a159ccb4ceec8d24b5f94",
+      "ours": false,
+      "signal_hash": "0xd8f7572f176def7de5360966fed1d752a6a6661c9f52bbfca3a914dcea014ecc",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"GitHub Enterprise Cloud\"}"
+    },
+    {
+      "at": "2026-11-23T15:10:30.979426Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x721ffb44b0e74451472a159ccb4ceec8d24b5f94",
+      "ours": false,
+      "signal_hash": "0x4a3325acced72bbc43a1b3ff581d72c026089f987fafa06fb4ccf225869eb56b",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-11-23T15:45:45.994878Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0xe549a1ef093039a41dd11c125c073d2ca04b72a9",
+      "ours": false,
+      "signal_hash": "0x46a2efa632653ad19b7fb5d253ace42bb75cdf3f89c9fb395212e0f5041e490e",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-11-23T15:46:33.003849Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x21e62fcbfad320c586c124b6f056850d1c254100",
+      "ours": false,
+      "signal_hash": "0xd322652dd1cacb348493c4818833744446df44638ffd5a008e5fc75bb0c34fb8",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-11-23T16:46:59.011147Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x21e62fcbfad320c586c124b6f056850d1c254100",
+      "ours": false,
+      "signal_hash": "0x5e098efe099ab5396787b7adba723887c53a266f1049f340ea356ab3163b77f5",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-11-23T16:49:10.258009Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x43c340e6e792fcd10ecb40d6a1156469606e5273",
+      "ours": false,
+      "signal_hash": "0x96a4b20846feecd84bbc4dee43839948a6e77c597890c7652ef684b0252cca42",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-11-23T16:53:15.873316Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x965c6ce7c0ed8d804eff46842d5a50c3faf55296",
+      "ours": false,
+      "signal_hash": "0xf87e76784748fdd1a151c37c8b5312e56f614ca1fe7267f282bbefda357d49ae",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-11-23T17:46:04.211177Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x82dfa988235d35ff75ae38ada34cb2f26de4bf45",
+      "ours": false,
+      "signal_hash": "0xa58f6639cbd35c3737df90630f1a13c3ea5a99b04dbe98f62750bcec0102ccab",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-11-25T14:02:46.775199Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0xc5d89844c7a128330a86484f0d6b86859fafe8a4",
+      "ours": false,
+      "signal_hash": "0xfab00f85bc41ec227027b1c5f392e1c1ce595df514adfcb3438c239ba9de53a4",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-10\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-11-25T21:46:14.130391Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xdf7747e798fd748403f1f85e2beb6dd922c4d76003ff276f5c0f96e72d7b0a72",
+      "question": "Did Sanity Service meet a 99.9% uptime SLA for 2026-10 (2026-09-30 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-11-25T21:46:27.736353Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x14ccf6258eb7c7e3bd874fd7b095ed5d0c818477caf2b92b61d079126d614ec9",
+      "question": "Did Atlassian Jira Software Jira meet a 99.9% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incident"
+    },
+    {
+      "at": "2026-11-25T21:46:40.939046Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x9ab3c8e7d8c78a4e525937c502c46bb73dc0993e1ae5950ccab99bf862780771",
+      "question": "Did GitHub Enterprise Cloud meet a 99.9% uptime SLA for 2026-Q3 (2026-07-01 to 2026-09-30 UTC)? Give the uptime percentage, outage minutes and the incidents cou"
+    },
+    {
+      "at": "2026-11-25T21:48:17.164845Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xa8508e573980ad6dc4cc16915ba53aa5840041c23e0eea11a9f1493271ea271d",
+      "question": "Did Vercel Services (content serving) meet a 99.99% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the in"
+    },
+    {
+      "at": "2026-11-25T22:00:40.14878Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x5d205ba171944bc657b9400613ed151d37bd4592a2fd556e3e557022e3d9f030",
+      "question": "Audit this contract: Buyer shall pay each invoice within 30 days of receipt. Buyer paid the invoice 45 days after receipt."
+    },
+    {
+      "at": "2026-11-25T22:22:41.64455Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x016f9f7bc47709b5b5dfcc83cf94103e853378c35c4e9aac9a405fb6ebfe5232",
+      "question": "Did Atlassian Jira Software Jira meet a 99.9% uptime SLA for 2026-06 (2026-06-01 to 2026-06-30 UTC)? Give the uptime percentage, outage minutes and the incident"
+    },
+    {
+      "at": "2026-11-25T22:22:50.046663Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x70cd71e930925f79881f2c523b4759f78c470f0513d0229244940109f061fc5f",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Jira SLA (https://www.atlassian.com/legal/sla). wi"
+    },
+    {
+      "at": "2026-11-26T14:44:31.869793Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x21060aed9bef8c67e795f8801d96ab9a19ca6081448da803d3ee9a9d8b3f842e",
+      "question": "Did GitHub Enterprise Cloud meet a 99.9% uptime SLA for 2026-Q3 (2026-07-01 to 2026-09-30 UTC)? Give the uptime percentage, outage minutes and the incidents cou"
+    },
+    {
+      "at": "2026-11-26T14:44:45.699799Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x4112d0a57e31c4f094f22bc4ce8a38393efeb7d41a218b3ae4d21a0cc30a24b6",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? GitHub SLA (https://github.com/customer-terms/gith"
+    },
+    {
+      "at": "2026-11-26T15:45:48.623424Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x4341f0ad6a1be5a347dd2e37df50126993db03983951efa840acdfcdb62c84da",
+      "question": "Did Vercel Services (content serving) meet a 99.99% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the in"
+    },
+    {
+      "at": "2026-11-26T15:45:55.752519Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xeef254aaf0b071a779561daf3d5bbacadd93d8d5ba16201c6bf4c71cb7fd82f7",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Vercel SLA (https://vercel.com/legal/sla). you mus"
+    },
+    {
+      "at": "2026-11-27T13:10:05.253713Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xc19cfca0757417b5664ccaacb6ee88121bfe2a1627164f909f59cbb66c47bf85",
+      "question": "Did Vercel Services (content serving) meet a 99.99% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the in"
+    },
+    {
+      "at": "2026-11-27T13:10:12.026819Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xb469213ad6de4ce3ef32f696cb649742e3eff5ef42e13bd134caaebb76bdf9fc",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Vercel SLA (https://vercel.com/legal/sla). you mus"
+    },
+    {
+      "at": "2026-11-27T19:23:44.603493Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x2f5b4cf2d2eaa4a72240a3de0974c79eb8efd1190f4631683c294143793dc3e1",
+      "question": "Did Vercel Services (content serving) meet a 99.99% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the in"
+    },
+    {
+      "at": "2026-11-27T19:24:47.923218Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x96b2d6d04db1d250dc9d34f87839cedf1be84c1190c8452d774208cf6a57c01c",
+      "question": "Did Vercel Services (content serving) meet a 99.99% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the in"
+    },
+    {
+      "at": "2026-11-27T19:25:30.276386Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x1a13882c1d73335234428698aa7fb07b0c2a663dbe01a0ccbe63075ae2a5b6ca",
+      "question": "Did Vercel Services (content serving) meet a 99.99% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the in"
+    },
+    {
+      "at": "2026-11-27T19:34:23.823633Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xb122a4985d9abcc7d89e9100966e3fee9df9cefebe5c5152e69ea79918c238ad",
+      "question": "Did Vercel Services (content serving) meet a 99.99% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the in"
+    },
+    {
+      "at": "2026-11-30T23:28:24.652756Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0xb21d20761ba09d80aead3f70604512ceb1d01b0c7c3071c2b34027622d51e7b7",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"SLA 99.95%/mo; credit of MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.95;+10% if outage\\u003"
+    },
+    {
+      "at": "2026-11-30T23:29:21.832186Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0xa59d738527039e81e4a36b238ce97c5e7a7000f0856e1694fb065d770ad17e63",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"SLA 99.95%/mo; credit of MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.95;+10% if outage\\u003"
+    },
+    {
+      "at": "2026-11-30T23:29:57.346757Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0xa032b40c51e92631c547c1221edf20a622db5b58667df51d271bdda6258c4191",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"SLA 99.95%/mo; credit of MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.95;+10% if outage\\u003"
+    },
+    {
+      "at": "2026-11-30T23:30:54.319773Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0xc58ade95b640266d7cd643a7a5fda29a4bcdcfc86c2ef8e24fb6eb89f7ac784e",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"SLA 99.95%/mo; credit of MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.95;+10% if outage\\u003"
+    },
+    {
+      "at": "2026-11-30T23:31:36.18868Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0xd951d18099e83b8b04140802c41334d33d9648fcef077cab366740eefe824712",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"SLA 99.5%/mo; credit of MRC 30%\\u003c98,20%\\u003c99,10%\\u003c99.5; excl maint notice\\u003e=72h, custom"
+    },
+    {
+      "at": "2026-11-30T23:32:33.429144Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0x192a89a493c434a6ab08d7ad051013c84fc1229484a83a6344364bb6c5d25758",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"SLA 99.95%/mo; credit of MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.95;+10% if outage\\u003"
+    },
+    {
+      "at": "2026-11-30T23:33:12.815949Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0x69848df24174c7888f8652e44a291fe9c5b34b63da02eed6fd78287b14d1870f",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"SLA 99.5%/mo; credit of MRC 30%\\u003c98,20%\\u003c99,10%\\u003c99.5; excl maint notice\\u003e=72h, custom"
+    },
+    {
+      "at": "2026-11-30T23:34:10.154796Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0x221c00d550680659041912d9c933816151862c7f4c995ecd2677eededeae66ed",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"SLA 99.95%/mo; credit of MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.95;+10% if outage\\u003"
+    },
+    {
+      "at": "2026-11-30T23:34:53.075317Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0x3cc7bc33068cff9eedb7efa6574eb84b423351edcd289d9a13c8242c3931203c",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"SLA 99.95%/mo; credit of MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.95;+10% if outage\\u003"
+    },
+    {
+      "at": "2026-11-30T23:37:54.771192Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0x993c2231bebee691cf971d7cdd63742c8117018070f0490c2f22656a5f6962bf",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"Carrier shall keep 99.95%/mo uptime or credit MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.9"
+    },
+    {
+      "at": "2026-11-30T23:38:49.838806Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0xc7681be3356097f597d480ca1338dd8f339fd9d5619a636058c84f5ebfd4a105",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"Carrier shall keep 99.95%/mo uptime or credit MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.9"
+    },
+    {
+      "at": "2026-11-30T23:39:19.698824Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0x46657e44a10fad3e2bc694f77f8c24298c96f2776167240d35aa7f4d7e60ef82",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"Carrier shall keep 99.95%/mo uptime or credit MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.9"
+    },
+    {
+      "at": "2026-11-30T23:40:17.078869Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0x1839d557a28d9f4b44f2c1d684365684bb3a802be6887471acb8ed622171e195",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"Carrier shall keep 99.95%/mo uptime or credit MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.9"
+    },
+    {
+      "at": "2026-11-30T23:41:15.34493Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0x3b1f42bbddfb36f0010dd11a38bde6a95db35399d714511ac6e47be56ac5d005",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"Carrier shall keep 99.5%/mo uptime or credit MRC 30%\\u003c98,20%\\u003c99,10%\\u003c99.5; none for 72h-n"
+    },
+    {
+      "at": "2026-11-30T23:41:44.7192Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0x2abfceda945bf7c8aea57ad6233c52b1915fdb4d8350cc3c8b176cc3a8134aac",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"Carrier shall keep 99.95%/mo uptime or credit MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.9"
+    },
+    {
+      "at": "2026-11-30T23:42:40.588388Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0x8af0b8abcb649722f9eac480abb3efbb1599d3b98a1fb6e9ad8056177620cecc",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"Carrier shall keep 99.5%/mo uptime or credit MRC 30%\\u003c98,20%\\u003c99,10%\\u003c99.5; none for 72h-n"
+    },
+    {
+      "at": "2026-11-30T23:43:31.689762Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0xec765f3a8f02b586d17746072389c349877c81b3519fdb10e9f9026b0b645900",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"Carrier shall keep 99.95%/mo uptime or credit MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.9"
+    },
+    {
+      "at": "2026-11-30T23:44:17.17854Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+      "ours": false,
+      "signal_hash": "0x7d510d5112841b6ed6c1c813b8bd9092fa55e5939a940074ecfa73457b58bdbc",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"Carrier shall keep 99.95%/mo uptime or credit MRC 50%\\u003c99,25%\\u003c99.5,10%\\u003c99.9,5%\\u003c99.9"
+    },
+    {
+      "at": "2026-12-01T10:59:50.002362Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xaf35b18bb6276a6fd54581cd12ff4117befd93c571939b396377bc41bfdc0c05",
+      "question": "Did DigitalOcean CPU Droplets meet a 99.99% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents "
+    },
+    {
+      "at": "2026-12-01T11:00:17.987689Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x32c039321c0706f343e7904166c0321e2519840a2016fd2d4bcd8e734ee98b38",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? DigitalOcean SLA (https://www.digitalocean.com/leg"
+    },
+    {
+      "at": "2026-12-01T11:15:07.987697Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x9b3c8358d0f61a1b9a97a73e2f6006e6519a3a95be97d791469575b4de7ff7b9",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-11 (2026-11-01 to 2026-11-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-01T11:15:18.418919Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x69de160155f6da06d8d65bbbd440d17d835dbd1ae9951186379976a6e6013e51",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
+    }
+  ]
+}
