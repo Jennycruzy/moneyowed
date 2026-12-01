@@ -30,6 +30,10 @@ The 120 service-periods come from two samples drawn with fixed seeds. The second
 | Lightning 30B | 55 / 55 / 55 | 56 / 55 / 56 |
 | Bolt E4B | 39 / 36 / 30 | 36 / 34 / 31 |
 
+## Re-run it
+
+The questions, the hand count, the prompt and a scorer are published in [../bench](../bench): `node scripts/model-bench.js --score evidence/nvidia/answers/nvidia_nemotron-3-ultra-550b-a55b.jsonl` re-scores this run with no key, and `--model <id> --base https://integrate.api.nvidia.com/v1` runs any NVIDIA-hosted model on the same 40 questions.
+
 ## How it was run
 
 - **Questions:** 40, one per vendor-period, covering the 120 service-periods (GitHub, Atlassian, Vercel, Sanity, Prisma, Buildkite, Mailgun, Twilio, DigitalOcean, AWS, Google Cloud and others).

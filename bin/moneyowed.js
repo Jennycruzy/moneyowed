@@ -5,6 +5,7 @@
 //   moneyowed vendors [--api https://...]
 //   moneyowed claim <check id> [--customer "Acme Ltd"] [--account org-123]
 //   moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region us-east-1]   (also: remove, list, budget, run)
+//   moneyowed resolve "<customer message>" [--json] [--telegraph 1]   a customer's credit or refund request, resolved
 //   moneyowed prepay <vendor> --plan p [--amount 2000] [--region us-east-1] [--watch]   pay, block or hold before paying
 import fs from 'node:fs';
 
@@ -73,6 +74,39 @@ async function main() {
       console.log(`  Now watching ${W.entryLabel(r.watch)} every month for the uptime it promised.`);
     }
     process.exit({ ALLOW: 0, BLOCK: 3, HOLD: 4 }[r.decision]);
+  }
+  if (cmd === 'resolve') {
+    const message = args.join(' ') || (flags.file ? fs.readFileSync(flags.file, 'utf8') : '');
+    if (!message) return usage();
+    const { resolveComplaint, makeLlm } = await import('../src/resolve.js');
+    const llm = makeLlm({ model: flags.model });
+    if (!llm) { console.error('Set OPENROUTER_API_KEY (or MONEYOWED_LLM_BASE and a key for another OpenAI-compatible endpoint). The default model is Tencent Hunyuan, tencent/hy4.'); process.exit(2); }
+    const call = async (p, init) => {
+      for (let attempt = 0; ; attempt++) {
+        const r = await fetch(`${api}${p}`, init);
+        if ((r.status === 429 || r.status === 503) && attempt < 8) { await new Promise((ok) => setTimeout(ok, 7000)); continue; }
+        const j = await r.json();
+        if (!r.ok) throw new Error(`${j.code ? `${j.code}: ` : ''}${j.error?.message || j.error || `HTTP ${r.status}`}`);
+        return j;
+      }
+    };
+    let askTelegraph;
+    const W = await import('../src/watch.js');
+    const key = process.env.TELEGRAPH_PRIVATE_KEY || W.keyFromHome();
+    if (key && flags.telegraph) {
+      const { Telegraph } = await import('../src/telegraph.js');
+      const ledger = { spentToday: () => 0, record: (x) => fs.appendFileSync(`${W.home()}/telegraph-purchases.jsonl`, JSON.stringify(x) + '\n') };
+      const tg = new Telegraph({ privateKey: key, ledger, limits: { perBucketUsd: 0.05, globalUsd: 0.05 } });
+      askTelegraph = async ({ intent, question, service, period }) => { const p = await tg.ask({ intent, query: question, params: { service, period } }, { bucket: 'resolve' }); return { miner_id: p.miner_id, miner_name: p.miner_name, paid_usd: p.cost_usd, answer: p.answer, answer_sha256: p.answer_sha256 }; };
+    }
+    const r = await resolveComplaint(message, { llm, api, askTelegraph, getJson: (p) => call(p), postJson: (p, b) => call(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }) });
+    if (flags.json) { console.log(JSON.stringify(r, null, 1)); return; }
+    console.log(`${r.decision}${r.facts.vendor ? `: ${r.facts.plan || r.facts.vendor}${r.facts.period ? `, ${r.facts.period}` : ''}` : r.facts.vendor_named ? `: ${r.facts.vendor_named}` : ''}`);
+    if (r.facts.page) console.log(`  decided by MONEY OWED from ${r.facts.vendor}'s incident records and SLA: ${r.facts.page}`);
+    if (r.facts.second_source) console.log(`  second source: ${r.facts.second_source.from}, uptime ${r.facts.second_source.uptime_pct}%, paid $${r.facts.second_source.paid_usd}`);
+    console.log(`\n${r.reply}\n`);
+    console.log(`  reply written by ${r.model}${r.reply_source === 'fixed' ? ` and replaced by the fixed text (it used numbers not in the decision: ${r.guard.unexpected.join(', ')})` : ', every number checked against the decision'}; ${r.model_calls} model calls, $${r.cost_usd.toFixed(4)}, ${r.seconds.toFixed(1)} s`);
+    return;
   }
   if (cmd === 'vendors') {
     const v = await (await fetch(`${api}/api/vendors`)).json();
@@ -144,7 +178,7 @@ async function watch() {
   usage();
 }
 function usage() {
-  console.log('usage:\n  moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--region us-east-1]\n  moneyowed verify <proof.json>\n  moneyowed vendors\n  moneyowed claim <check id> [--customer name] [--account id]\n  moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region r]\n  moneyowed watch remove <vendor> | list | budget --run 0.05 --month 0.20\n  moneyowed watch run [--silent-token NO_REPLY] [--dry-run 1]\n  moneyowed prepay <vendor> --plan p [--amount 2000] [--region r] [--watch] [--json]   (exit 0 pay, 3 block, 4 hold)   (buys Telegraph evidence only when TELEGRAPH_PRIVATE_KEY is set)');
+  console.log('usage:\n  moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--region us-east-1]\n  moneyowed verify <proof.json>\n  moneyowed vendors\n  moneyowed claim <check id> [--customer name] [--account id]\n  moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region r]\n  moneyowed watch remove <vendor> | list | budget --run 0.05 --month 0.20\n  moneyowed watch run [--silent-token NO_REPLY] [--dry-run 1]\n  moneyowed resolve "<customer message>" [--json] [--telegraph 1]   (needs OPENROUTER_API_KEY; model tencent/hy4)\n  moneyowed prepay <vendor> --plan p [--amount 2000] [--region r] [--watch] [--json]   (exit 0 pay, 3 block, 4 hold)   (buys Telegraph evidence only when TELEGRAPH_PRIVATE_KEY is set)');
   process.exit(cmd ? 2 : 0);
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });

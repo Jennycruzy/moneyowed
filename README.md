@@ -16,10 +16,11 @@ One engine, reached from wherever the people who pay vendors already work. Each 
 | **Telegraph, as a buyer** | every check buys SLA and contract answers from ranked miners, $0.01 each, and shows them beside its own count | open any [check page](https://moneyowed.vercel.app/check/a4lYkfBx) | [every purchase](https://moneyowed.vercel.app/purchases.json) |
 | **Telegraph, as a seller** | miner 2611217 answers SLA compliance, server uptime, API health and contract obligation questions for any buyer | [the four endpoints](#for-judges-run-and-verify-it-in-3-minutes) | [moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla) |
 | **Agent payments (Visa CLI and any script)** | before an agent pays for a plan: PAY, DO NOT PAY or HOLD, with exit codes 0 / 3 / 4 to gate the payment | `moneyowed prepay jira --plan standard --amount 900` | [Before you pay a vendor](#before-you-pay-a-vendor) |
-| **NVIDIA Nemotron** | three NVIDIA-hosted models against the engine on 120 hand-counted service-periods: accuracy, owed credits caught, false claims, time and cost | `cat evidence/nvidia/result.json` | [write-up, prompt, every answer](evidence/nvidia) |
+| **NVIDIA Nemotron** | three NVIDIA-hosted models against the engine on 120 hand-counted service-periods: accuracy, owed credits caught, false claims, time and cost | `node scripts/model-bench.js --model <id>` re-runs it on any model | [write-up, prompt, every answer](evidence/nvidia); [re-run it](evidence/bench) |
 | **OpenClaw and Hermes** | a weekly watch inside your agent that speaks only when money is owed, a window is closing or terms changed | `agents/install.sh openclaw` | [Inside your agent](#inside-your-agent-openclaw-and-hermes) |
+| **Tencent Hunyuan** | a support team's customer requests (refunds, credits, outages) resolved: Hunyuan reads the message and writes the reply, MONEY OWED decides, and a reply with any number not in the decision is replaced | `moneyowed resolve "Jira was down in June 2026..."` | [24 cases, every reply, cost per case](evidence/tencent) |
 | **NVIDIA NeMo Agent Toolkit** | a Nemotron agent with the MONEY OWED tools: credit owed, pay or not, and second opinions bought on Telegraph for vendors we do not cover | `nat run --config_file agents/nemo/config.yml --input "..."` | [three jobs, every tool call](agents/nemo) |
-| **Claude, Cursor and any MCP client** | 8 tools: check a credit, list incidents, read the terms, draft the claim, ask the miner, pre-pay check, buy a Telegraph answer, list vendors | `claude mcp add moneyowed -- node bin/moneyowed-mcp.js` | [MCP set-up](#from-claude-cursor-or-any-mcp-client) |
+| **Claude, Cursor and any MCP client** | 9 tools: check a credit, list incidents, read the terms, draft the claim, ask the miner, pre-pay check, resolve a customer's request, buy a Telegraph answer, list vendors | `claude mcp add moneyowed -- node bin/moneyowed-mcp.js` | [MCP set-up](#from-claude-cursor-or-any-mcp-client) |
 | **GitHub Actions** | checks your vendors on the 2nd of each month and opens an issue when a credit is owed | `uses: Jennycruzy/moneyowed@build` | [issue #1](https://github.com/Jennycruzy/moneyowed/issues/1) |
 | **Telegram** | `/check jira 2026-09 2000` in chat | [@moneyowed_claims_bot](https://t.me/moneyowed_claims_bot) | |
 | **Command line** | every check, the proof re-check, the claim email and the watch list | `node bin/moneyowed.js verify proof.json` | [Command reference](#command-reference) |
@@ -170,6 +171,32 @@ PAY: Sanity Enterprise E1, $3,000
 
 Exit code 0 = pay, 3 = block, 4 = hold, so a script or agent can gate the payment on it. The same check is the `prepay_check` tool in the MCP server. Plans with no SLA are listed on each rule card (`no_sla_plans`), each with the sentence from the vendor's SLA text that leaves it out, and the card check fails if that sentence is no longer in the text.
 
+## Resolve a customer's request (Tencent Hunyuan)
+
+For a support team that gets "the service was down, we want our money back": paste the message, get the decision and a reply to send. Tencent Hunyuan reads the message (vendor, plan, period, bill) and writes the reply. MONEY OWED's check makes the decision from the vendor's own incident records and SLA. Code checks the model's reading against the vendor list, works out "last month" and "last quarter" from the date itself, and replaces any reply that uses a number or date that is not in the decision.
+
+```
+$ export OPENROUTER_API_KEY=sk-or-...
+$ moneyowed resolve "Hi, this is Northwind Ltd. Jira was down a lot in June 2026 and our team could not work. We are on Jira Premium and pay 12,000 USD a year. Do we get anything back?"
+WINDOW_CLOSED: Jira Premium, 2026-06
+  decided by MONEY OWED from Jira's incident records and SLA: https://moneyowed.38-49-216-59.sslip.io/check/fsvvGBpu
+
+Northwind Ltd. is not eligible for a service credit because the claim window closed on 2026-07-15. The record for
+2026-06 shows Jira Premium uptime was 98.97%, below the 99.9% threshold, with 445 covered minutes and a 25% credit
+listed as 250 USD, but the decision is WINDOW_CLOSED.
+
+No credit will be applied. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/fsvvGBpu and
+the proof at https://moneyowed.38-49-216-59.sslip.io/check/fsvvGBpu/proof.json.
+
+Customer Support
+
+  reply written by tencent/hy4, every number checked against the decision; 2 model calls, $0.0005, 6.4 s
+```
+
+The yearly bill is turned into the monthly one ($1,000), so the credit is $250; its last day to claim has passed. Decisions: `ENTITLED`, `NOT_ENTITLED`, `WINDOW_CLOSED`, `PERIOD_OPEN`, `NO_SLA` (the plan has none, with the vendor's sentence), `NOT_COVERED` (a person reviews it; `--telegraph 1` buys a second source on Telegraph) and `NEED_INFO` (what to ask the customer). The same flow is the `resolve_complaint` MCP tool. Any OpenAI-compatible endpoint works: set `MONEYOWED_LLM_BASE` and `--model`.
+
+**Measured on 24 fixed customer messages** ([cases, every reply and cost](evidence/tencent)), each with the right answer written down before the first run: Hunyuan `hy4` and `hy4-flash` both resolve 24 of 24, at $0.00064 and $0.00009 a case, about 5 seconds each. Asked to decide the same kind of question alone from the incident records, Hunyuan gets fewer right; the numbers are in the write-up.
+
 ## From Claude, Cursor or any MCP client
 
 From a clone (after `npm install`), add the server to your client's MCP config. For Claude Desktop that is `claude_desktop_config.json`; for Cursor, `.cursor/mcp.json`:
@@ -196,6 +223,7 @@ Then ask, for example, *"Did GitHub owe us a credit for 2026-Q3 on a $6,000 bill
 | `draft_claim` | the claim email for a check, ready to send |
 | `sla_compliance` | the answer our Telegraph miner gives for `SLA_COMPLIANCE_GENERAL` |
 | `prepay_check` | PAY, DO NOT PAY or HOLD for a plan you are about to buy, with the reason |
+| `resolve_complaint` | a customer's message about an outage, refund or credit: the decision (ENTITLED, NOT_ENTITLED, WINDOW_CLOSED, NO_SLA, NOT_COVERED, NEED_INFO), the amount and last day to claim, and a reply ready to send (needs `OPENROUTER_API_KEY`) |
 | `ask_telegraph` | buys one answer from Telegraph's ranked miners (about $0.01, your own testnet key in `~/.moneyowed/.env`, capped by `MONEYOWED_TELEGRAPH_DAY_USD`, default $0.10 a day), for vendors and questions MONEY OWED does not cover; each purchase is logged in `~/.moneyowed/telegraph-purchases.jsonl` |
 | `list_vendors` | vendor ids and plans |
 
@@ -209,6 +237,7 @@ Run from a clone as `node bin/moneyowed.js <command>`, or as `moneyowed <command
 | `verify <proof.json>` | re-runs the decision offline from the records inside a proof file; prints `VERIFIED` or what differs |
 | `vendors` | lists vendor ids, plans and SLA period (month or quarter) |
 | `claim <check id> [--customer name] [--account id]` | prints the claim email for a check |
+| `resolve "<customer message>" [--json] [--model tencent/hy4] [--telegraph 1]` | resolves a customer's credit or refund request: decision, amount, last day to claim and a reply ready to send; `--telegraph 1` buys a second source on Telegraph for a vendor MONEY OWED does not cover (needs `OPENROUTER_API_KEY`) |
 | `prepay <vendor> --plan p [--amount 2000] [--region r] [--watch] [--json]` | PAY / DO NOT PAY / HOLD before buying a plan (exit 0 / 3 / 4); `--watch` adds the plan to the monthly check |
 | `watch add <vendor> [--plan p] [--spend 2000] [--region r]` | adds a vendor you pay to the watch list (`~/.moneyowed`) |
 | `watch remove <vendor>` / `watch list` | edits or shows the watch list |

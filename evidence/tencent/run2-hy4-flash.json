@@ -1,0 +1,841 @@
+{
+ "summary": {
+  "model": "tencent/hy4-flash",
+  "run_at": "2026-12-01T02:00:03.036Z",
+  "cases": 24,
+  "resolutions_right": 24,
+  "model_replies_kept": 24,
+  "replies_replaced_for_numbers": 0,
+  "cost_usd_total": 0.00209,
+  "cost_usd_per_case": 0.00009,
+  "median_seconds": 10.461
+ },
+ "rows": [
+  {
+   "id": 1,
+   "want": {
+    "decision": "WINDOW_CLOSED",
+    "credit_usd": 250,
+    "last_day_to_claim": "2026-07-15"
+   },
+   "got": {
+    "decision": "WINDOW_CLOSED",
+    "read": {
+     "vendor": "jira",
+     "vendor_named": "Jira",
+     "plan": "premium",
+     "period": "2026-06",
+     "spend_usd": 1000,
+     "regions": [],
+     "customer": "Northwind Ltd.",
+     "missing": []
+    },
+    "credit_usd": 250,
+    "last_day_to_claim": "2026-07-15",
+    "reply": "No service credit can be issued because the claim window closed on 2026-07-15. For Jira Premium in 2026-06, Jira uptime was 98.97% against a 99.9% threshold, with 445 covered minutes and a 25% credit available, but the claim was not made by the last day to claim.\n\nNo payment will be made. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/I8FZSEeD and the proof at https://moneyowed.38-49-216-59.sslip.io/check/I8FZSEeD/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000091,
+    "seconds": 3.255
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 2,
+   "want": {
+    "decision": "WINDOW_CLOSED",
+    "credit_usd": null,
+    "last_day_to_claim": "2026-10-30"
+   },
+   "got": {
+    "decision": "WINDOW_CLOSED",
+    "read": {
+     "vendor": "github",
+     "vendor_named": "GitHub",
+     "plan": "enterprise-cloud",
+     "period": "2026-Q3",
+     "spend_usd": 6000,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": null,
+    "last_day_to_claim": "2026-10-30",
+    "reply": "No credit is owed. The claim window for 2026-Q3 closed on 2026-10-30, so the GitHub Actions credit_pct of 25 cannot be claimed. No further action is needed from us. Customer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000066,
+    "seconds": 6.975
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 3,
+   "want": {
+    "decision": "WINDOW_CLOSED",
+    "credit_usd": 200,
+    "last_day_to_claim": "2026-11-05"
+   },
+   "got": {
+    "decision": "WINDOW_CLOSED",
+    "read": {
+     "vendor": "vercel",
+     "vendor_named": "Vercel",
+     "plan": "enterprise",
+     "period": "2026-10",
+     "spend_usd": 2000,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 200,
+    "last_day_to_claim": "2026-11-05",
+    "reply": "No credit is available because the claim window closed on 2026-11-05. The Vercel Enterprise Vercel Services (content serving) record for 2026-10 shows 99.9645 uptime against a 99.99 threshold, with 15.8 covered minutes and a 10 credit, but the last day to claim was 2026-11-05.\n\nNo further action is needed. Customer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000074,
+    "seconds": 10.245
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 4,
+   "want": {
+    "decision": "WINDOW_CLOSED",
+    "credit_usd": 300,
+    "last_day_to_claim": "2026-11-26"
+   },
+   "got": {
+    "decision": "WINDOW_CLOSED",
+    "read": {
+     "vendor": "sanity",
+     "vendor_named": "Sanity",
+     "plan": "e1",
+     "period": "2026-10",
+     "spend_usd": 3000,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 300,
+    "last_day_to_claim": "2026-11-26",
+    "reply": "We can’t issue a service credit because the claim window closed on 2026-11-26. For Sanity Enterprise E1 in 2026-10, Sanity Service had 99.2417 uptime against a 99.9 threshold, with 338.5 covered minutes and a 10 credit, but the claim was not made by the last day to claim.\n\nNo refund or credit will be applied. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/jYUDp8V_ and the proof at https://moneyowed.38-49-216-59.sslip.io/check/jYUDp8V_/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000091,
+    "seconds": 2.934
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 5,
+   "want": {
+    "decision": "NOT_ENTITLED",
+    "credit_usd": 0,
+    "last_day_to_claim": null
+   },
+   "got": {
+    "decision": "NOT_ENTITLED",
+    "read": {
+     "vendor": "sanity",
+     "vendor_named": "Sanity",
+     "plan": "e1",
+     "period": "2026-08",
+     "spend_usd": 3000,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 0,
+    "last_day_to_claim": null,
+    "reply": "Sanity does not owe you a service credit for August 2026. Sanity Enterprise E1 had 100 uptime against the 99.9 threshold, with 0 covered minutes and a credit of $0, or 0. No further claim step is available because there is no last day to claim. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/iqi48xUc and the proof at https://moneyowed.38-49-216-59.sslip.io/check/iqi48xUc/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000082,
+    "seconds": 11.024
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 6,
+   "want": {
+    "decision": "NOT_ENTITLED",
+    "credit_usd": 0,
+    "last_day_to_claim": null
+   },
+   "got": {
+    "decision": "NOT_ENTITLED",
+    "read": {
+     "vendor": "mailgun",
+     "vendor_named": "Mailgun",
+     "plan": "paid",
+     "period": "2026-07",
+     "spend_usd": 500,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 0,
+    "last_day_to_claim": null,
+    "reply": "You are not entitled to a service credit. For Mailgun in 2026-07, API, SMTP and Outbound Delivery had 100 uptime, which met the 99.99 threshold, so covered minutes and credit are 0. No further action is needed. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/R8keY00t and the proof at https://moneyowed.38-49-216-59.sslip.io/check/R8keY00t/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000079,
+    "seconds": 10.461
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 7,
+   "want": {
+    "decision": "NO_SLA"
+   },
+   "got": {
+    "decision": "NO_SLA",
+    "read": {
+     "vendor": "jira",
+     "vendor_named": "Jira",
+     "plan": "Jira Standard",
+     "period": "2026-11",
+     "spend_usd": null,
+     "regions": [],
+     "customer": null,
+     "missing": [
+      "plan"
+     ]
+    },
+    "credit_usd": null,
+    "last_day_to_claim": null,
+    "reply": "We can’t offer a service credit. Your plan is Jira Standard, and the service credit terms apply to Jira (Premium and Enterprise). No further action is needed from you.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000042,
+    "seconds": 14.482
+   },
+   "read_right": null,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 8,
+   "want": {
+    "decision": "NOT_COVERED"
+   },
+   "got": {
+    "decision": "NOT_COVERED",
+    "read": {
+     "vendor": null,
+     "vendor_named": "Netlify",
+     "plan": null,
+     "period": "2026-08",
+     "spend_usd": 900,
+     "regions": [],
+     "customer": null,
+     "missing": [
+      "vendor",
+      "plan"
+     ]
+    },
+    "credit_usd": null,
+    "last_day_to_claim": null,
+    "reply": "Your request is not covered. The service named in your message is Netlify, and the provided facts do not support a refund or service credit.\n\nNo credit will be applied. If you have more information to share, please send it and we will review it.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000104,
+    "seconds": 4.63
+   },
+   "read_right": null,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 9,
+   "want": {
+    "decision": "NEED_INFO"
+   },
+   "got": {
+    "decision": "NEED_INFO",
+    "read": {
+     "vendor": "confluence",
+     "vendor_named": "Confluence",
+     "plan": "premium",
+     "period": null,
+     "spend_usd": null,
+     "regions": [],
+     "customer": null,
+     "missing": [
+      "period"
+     ]
+    },
+    "credit_usd": null,
+    "last_day_to_claim": null,
+    "reply": "We need the month before we can decide if you are owed a service credit for Confluence Premium. Please send the month, for example 2026-10, when the slowness or downtime happened. Once we have that, we will review it and let you know what happens next.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000096,
+    "seconds": 4.338
+   },
+   "read_right": null,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 10,
+   "want": {
+    "decision": "NOT_ENTITLED",
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-12-31"
+   },
+   "got": {
+    "decision": "NOT_ENTITLED",
+    "read": {
+     "vendor": "aws",
+     "vendor_named": "AWS",
+     "plan": "standard",
+     "period": "2026-10",
+     "spend_usd": 4000,
+     "regions": [
+      "us-east-1"
+     ],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-12-31",
+    "reply": "You are not entitled to a service credit. For 2026-10 in us-east-1, Amazon EC2 uptime was 100, above the 99.5 threshold, with 0 covered minutes and a credit of 0.\n\nNo credit will be applied. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/Z0QT_6Yd and the proof at https://moneyowed.38-49-216-59.sslip.io/check/Z0QT_6Yd/proof.json. The last day to claim was 2026-12-31.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.00016,
+    "seconds": 4.553
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 11,
+   "want": {
+    "decision": "NOT_ENTITLED",
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-09-05"
+   },
+   "got": {
+    "decision": "NOT_ENTITLED",
+    "read": {
+     "vendor": "buildkite",
+     "vendor_named": "Buildkite",
+     "plan": "tier-2-3",
+     "period": "2026-08",
+     "spend_usd": 1500,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-09-05",
+    "reply": "You are not entitled to a service credit. For 2026-08, Buildkite Tier 2 / Tier 3 had 100 uptime for Platform and Pipelines and 100 uptime for Hosted Agents, with 0 covered minutes and a credit of $0. No further action is needed; the last day to claim was 2026-09-05.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000067,
+    "seconds": 5.208
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 12,
+   "want": {
+    "decision": "NOT_ENTITLED",
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-12-31"
+   },
+   "got": {
+    "decision": "NOT_ENTITLED",
+    "read": {
+     "vendor": "digitalocean",
+     "vendor_named": "DigitalOcean",
+     "plan": "droplets",
+     "period": "2026-10",
+     "spend_usd": 800,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-12-31",
+    "reply": "You are not entitled to a service credit for DigitalOcean CPU Droplets for 2026-10. The uptime was 100% against a 99.99% threshold, so covered minutes were 0 and the credit is $0.\n\nNo credit will be applied. The last day to claim was 2026-12-31. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/CP5_FWA9 and the proof at https://moneyowed.38-49-216-59.sslip.io/check/CP5_FWA9/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000084,
+    "seconds": 3.354
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 13,
+   "want": {
+    "decision": "NOT_ENTITLED",
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-11-30"
+   },
+   "got": {
+    "decision": "NOT_ENTITLED",
+    "read": {
+     "vendor": "twilio",
+     "vendor_named": "Twilio",
+     "plan": "standard",
+     "period": "2026-10",
+     "spend_usd": 2500,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-11-30",
+    "reply": "You are not entitled to a service credit. For Twilio APIs in 2026-10, Twilio Services APIs had 100 uptime, above the 99.95 threshold, with 0 covered minutes and a 0 credit percentage.\n\nNo credit will be applied. The last day to claim was 2026-11-30. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/eaGBw0Cx and the proof at https://moneyowed.38-49-216-59.sslip.io/check/eaGBw0Cx/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000085,
+    "seconds": 11.148
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 14,
+   "want": {
+    "decision": "WINDOW_CLOSED",
+    "credit_usd": 70,
+    "last_day_to_claim": "2026-11-15"
+   },
+   "got": {
+    "decision": "WINDOW_CLOSED",
+    "read": {
+     "vendor": "bitbucket",
+     "vendor_named": "Bitbucket",
+     "plan": "premium",
+     "period": "2026-10",
+     "spend_usd": 700,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 70,
+    "last_day_to_claim": "2026-11-15",
+    "reply": "We can’t apply the credit because the claim window closed on 2026-11-15. For Bitbucket Premium in 2026-10, Bitbucket uptime was 99.4093% against the 99.9% threshold, with 263.7 covered minutes and a 10% credit of $70.\n\nNo credit will be issued. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/xXLd8i8Z and the proof at https://moneyowed.38-49-216-59.sslip.io/check/xXLd8i8Z/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000086,
+    "seconds": 11.299
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 15,
+   "want": {
+    "decision": "NOT_ENTITLED",
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-11-15"
+   },
+   "got": {
+    "decision": "NOT_ENTITLED",
+    "read": {
+     "vendor": "jira-service-management",
+     "vendor_named": "Jira Service Management",
+     "plan": "premium",
+     "period": "2026-10",
+     "spend_usd": 1200,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-11-15",
+    "reply": "You are not entitled to a service credit. For Jira Service Management Premium in 2026-10, Jira Service Management had uptime of 100%, above the 99.9% threshold, with 0 covered minutes and a credit of $0 / 0%.\n\nNo further action is needed. The last day to claim was 2026-11-15. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/uKJGLRdr and the proof at https://moneyowed.38-49-216-59.sslip.io/check/uKJGLRdr/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000087,
+    "seconds": 13.526
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 16,
+   "want": {
+    "decision": "WINDOW_CLOSED",
+    "credit_usd": null,
+    "last_day_to_claim": "2026-10-30"
+   },
+   "got": {
+    "decision": "WINDOW_CLOSED",
+    "read": {
+     "vendor": "github",
+     "vendor_named": "GitHub Enterprise Cloud",
+     "plan": "enterprise-cloud",
+     "period": "2026-Q3",
+     "spend_usd": 6000,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": null,
+    "last_day_to_claim": "2026-10-30",
+    "reply": "No credit is available because the claim window for GitHub Enterprise Cloud in 2026-Q3 closed on 2026-10-30. The uptime was 99.3761 against a 99.9 threshold, with 826.5 covered minutes and a 10 credit percentage, but the claim window is closed.\n\nNo payment will be issued. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/SVo27jy7 and the proof at https://moneyowed.38-49-216-59.sslip.io/check/SVo27jy7/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.00014,
+    "seconds": 4.601
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 17,
+   "want": {
+    "decision": "NOT_ENTITLED",
+    "credit_usd": 0,
+    "last_day_to_claim": null
+   },
+   "got": {
+    "decision": "NOT_ENTITLED",
+    "read": {
+     "vendor": "vercel",
+     "vendor_named": "Vercel",
+     "plan": "enterprise",
+     "period": "2026-11",
+     "spend_usd": 2000,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 0,
+    "last_day_to_claim": null,
+    "reply": "You are not entitled to a service credit from Vercel for 2026-11. Vercel Services (content serving) had 100 uptime, above the 99.99 threshold, with 0 covered minutes and a credit of 0.\n\nNo credit is owed, so there is nothing to claim. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/fSQeeMT9 and the proof at https://moneyowed.38-49-216-59.sslip.io/check/fSQeeMT9/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000081,
+    "seconds": 11.036
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 18,
+   "want": {
+    "decision": "WINDOW_CLOSED",
+    "credit_usd": 25,
+    "last_day_to_claim": "2026-11-30"
+   },
+   "got": {
+    "decision": "WINDOW_CLOSED",
+    "read": {
+     "vendor": "prisma",
+     "vendor_named": "Prisma",
+     "plan": "pro-business-enterprise",
+     "period": "2026-09",
+     "spend_usd": 250,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 25,
+    "last_day_to_claim": "2026-11-30",
+    "reply": "Your credit claim is closed because the last day to claim was 2026-11-30. For 2026-09, Prisma Covered Services had 99.7489 uptime against a 99.95 threshold, with 108.5 covered minutes and a 10 credit.\n\nNo credit will be issued. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/uuLdz-kQ and the proof at https://moneyowed.38-49-216-59.sslip.io/check/uuLdz-kQ/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.00008,
+    "seconds": 11.869
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 19,
+   "want": {
+    "decision": "NOT_ENTITLED",
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-01-30"
+   },
+   "got": {
+    "decision": "NOT_ENTITLED",
+    "read": {
+     "vendor": "linode",
+     "vendor_named": "Linode",
+     "plan": null,
+     "period": "2025-12",
+     "spend_usd": 600,
+     "regions": [],
+     "customer": null,
+     "missing": [
+      "plan"
+     ]
+    },
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-01-30",
+    "reply": "You are not entitled to a service credit for December 2025. Compute instances had 100 uptime against the 99.99 threshold, with 0 covered minutes and a 0 credit percentage, so the credit is $0.\n\nNo payment is owed to you. The last day to claim was 2026-01-30. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/ygOQ424s and the proof at https://moneyowed.38-49-216-59.sslip.io/check/ygOQ424s/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.00007,
+    "seconds": 11.157
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 20,
+   "want": {
+    "decision": "NOT_ENTITLED",
+    "credit_usd": 0,
+    "last_day_to_claim": null
+   },
+   "got": {
+    "decision": "NOT_ENTITLED",
+    "read": {
+     "vendor": "mapbox",
+     "vendor_named": "Mapbox",
+     "plan": "enterprise-order",
+     "period": "2026-09",
+     "spend_usd": 5000,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 0,
+    "last_day_to_claim": null,
+    "reply": "You are not entitled to a service credit for Mapbox APIs in 2026-09. The recorded uptime was 100%, which met the 99.9% threshold, so covered minutes were 0 and the credit is $0.\n\nNo further action is needed. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/MvMz99RV and the proof at https://moneyowed.38-49-216-59.sslip.io/check/MvMz99RV/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000063,
+    "seconds": 11.916
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 21,
+   "want": {
+    "decision": "NOT_COVERED"
+   },
+   "got": {
+    "decision": "NOT_COVERED",
+    "read": {
+     "vendor": null,
+     "vendor_named": "Zoom",
+     "plan": null,
+     "period": "2026-10",
+     "spend_usd": 1000,
+     "regions": [],
+     "customer": null,
+     "missing": [
+      "vendor",
+      "plan"
+     ]
+    },
+    "credit_usd": null,
+    "last_day_to_claim": null,
+    "reply": "Your request is not covered for a service credit. The vendor named is Zoom, and the provided facts do not show coverage for the dropped calls.\n\nNo service credit will be issued.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000048,
+    "seconds": 2.521
+   },
+   "read_right": null,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 22,
+   "want": {
+    "decision": "NOT_ENTITLED",
+    "credit_usd": 0,
+    "last_day_to_claim": null
+   },
+   "got": {
+    "decision": "NOT_ENTITLED",
+    "read": {
+     "vendor": "azure",
+     "vendor_named": "Azure",
+     "plan": "standard",
+     "period": "2026-10",
+     "spend_usd": 3000,
+     "regions": [
+      "West Europe"
+     ],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 0,
+    "last_day_to_claim": null,
+    "reply": "You are not entitled to a service credit. For Azure Virtual Machines in West Europe in 2026-10, uptime was 100%, the threshold was 99.5%, and covered minutes were 0, so the credit is $0 and 0%.\n\nNo further claim steps apply. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/YAIvSzJs and the proof at https://moneyowed.38-49-216-59.sslip.io/check/YAIvSzJs/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000103,
+    "seconds": 3.357
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 23,
+   "want": {
+    "decision": "NOT_ENTITLED",
+    "credit_usd": 0,
+    "last_day_to_claim": null
+   },
+   "got": {
+    "decision": "NOT_ENTITLED",
+    "read": {
+     "vendor": "gcp",
+     "vendor_named": "Google Compute Engine",
+     "plan": "standard",
+     "period": "2026-09",
+     "spend_usd": 2000,
+     "regions": [
+      "us-central1"
+     ],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 0,
+    "last_day_to_claim": null,
+    "reply": "You are not entitled to a service credit. For Google Cloud (per product, per region) in us-central1 for 2026-09, Compute Engine had uptime of 100, above the 99.9 threshold, with 0 covered minutes and a credit of 0. No credit will be applied, and no claim deadline applies. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/eljrAqhT and the proof at https://moneyowed.38-49-216-59.sslip.io/check/eljrAqhT/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000125,
+    "seconds": 11.92
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  },
+  {
+   "id": 24,
+   "want": {
+    "decision": "NOT_ENTITLED",
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-08-15"
+   },
+   "got": {
+    "decision": "NOT_ENTITLED",
+    "read": {
+     "vendor": "confluence",
+     "vendor_named": "Confluence",
+     "plan": "enterprise",
+     "period": "2026-07",
+     "spend_usd": 2000,
+     "regions": [],
+     "customer": null,
+     "missing": []
+    },
+    "credit_usd": 0,
+    "last_day_to_claim": "2026-08-15",
+    "reply": "You are not entitled to a service credit for Confluence Enterprise in 2026-07. Confluence uptime was 100%, above the 99.95% threshold, with 0 covered minutes and a credit of $0, or 0%.\n\nNo credit will be issued. The last day to claim was 2026-08-15. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/hx5PFGDl and the proof at https://moneyowed.38-49-216-59.sslip.io/check/hx5PFGDl/proof.json.\n\nCustomer Support",
+    "reply_source": "model",
+    "guard": {
+     "ok": true,
+     "unexpected": []
+    },
+    "cost_usd": 0.000084,
+    "seconds": 16.097
+   },
+   "read_right": true,
+   "resolution_right": true,
+   "error": null
+  }
+ ]
+}

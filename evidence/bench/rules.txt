@@ -1,0 +1,25 @@
+You decide whether a software vendor owes a service credit under its SLA for one period.
+Count downtime minutes per service using ONLY these rules:
+STATUS-PAGE VENDORS
+- A part is covered if it is in the service's covered list: "components" by exact name, "groups" by the group name
+  shown in [brackets], "name_patterns" by regex on the part name; "exclude_name_patterns" removes a part.
+  Lines starting "- ... NOT COVERED" are incidents on parts that are not covered: they count 0.
+- Count only the time a covered part was marked partial_outage or major_outage in the incident updates: from the update
+  that set the outage status to the next update that set that part to another status (or the incident end).
+  degraded_performance, under_maintenance and scheduled maintenance (sched=True) count 0.
+- Only if an incident carries no part status at all, and impact is major or critical, count the whole incident window.
+- Clip to the period. Merge overlaps: a minute counts once per service even if several parts or incidents cover it.
+AWS: count only windows where the service key in a listed region (or the global service, e.g. cloudfront) is at
+  status 3 (service disruption). Status 1 and 2 count 0. Other regions count 0.
+GOOGLE CLOUD: count only incidents labelled SERVICE_OUTAGE that name the product and a listed region (or global /
+  multi-region). SERVICE_DISRUPTION counts 0.
+AZURE: count only when the customer-impact statement (first two sentences of "What happened") says the service was
+  unavailable / down / failed / could not be used in a listed region. Latency, intermittent errors on management
+  operations, or other regions count 0.
+CLOUDS (AWS, Google, Azure): give each service's WORST listed region.
+THEN: period_minutes = minutes in the period (UTC). uptime_pct = 100 * (1 - covered_minutes / period_minutes).
+owed = uptime_pct < threshold_pct. credit_pct: from the tier whose range holds uptime_pct (0 if not owed);
+for "pro_rata": credit_pct = covered_minutes / period_minutes * 100 (3 decimals);
+for "per_block": credit_pct = credit_pct_per_block * number of whole block_minutes blocks of downtime beyond free_pct.
+Answer with ONE JSON object only, no other text:
+{"services":[{"service":"<exact name>","covered_minutes":<number>,"uptime_pct":<number>,"owed":<true|false>,"credit_pct":<number>}]}
