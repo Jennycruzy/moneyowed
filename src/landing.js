@@ -55,12 +55,28 @@ export function landingData(DATA, db) {
   const claimRow = owed.filter((x) => ['jira', 'bitbucket', 'confluence', 'jira-service-management', 'vercel'].includes(x.vendor)).sort((a, b) => b.period.localeCompare(a.period))[0];
   let claim = null;
   if (claimRow) {
-    const c = checkCredit({ vendor: claimRow.vendor, plan: claimRow.plan, period: claimRow.period, spend: 1500, now: new Date(new Date(claimRow.period_end).getTime() + 2 * DAY) });
-    const d = draftClaim(c, { customer: 'Your company' });
-    claim = { vendor: c.vendor_name, period: c.period, subject: d.subject, lines: d.body.split('\n').filter((l) => /^\s+- \d{4}/.test(l)).slice(0, 3), deadline: c.deadline, total: c.credit_usd_total };
+    // the sample claim is a nice-to-have: if the record and the incident files disagree for a moment, the page still renders
+    try {
+      const c = checkCredit({ vendor: claimRow.vendor, plan: claimRow.plan, period: claimRow.period, spend: 1500, now: new Date(new Date(claimRow.period_end).getTime() + 2 * DAY) });
+      const d = draftClaim(c, { customer: 'Your company' });
+      claim = { vendor: c.vendor_name, period: c.period, subject: d.subject, lines: d.body.split('\n').filter((l) => /^\s+- \d{4}/.test(l)).slice(0, 3), deadline: c.deadline, total: c.credit_usd_total };
+    } catch (e) { claim = null; }
   }
 
+  // claims still open: every owed vendor-period in the record whose claim window has not closed, one line per vendor plan
+  const now = Date.now();
+  const openMap = new Map();
+  for (const x of rec.rows.filter((r) => r.owed && r.deadline)) {
+    const k = `${x.vendor}|${x.period}`;
+    const prev = openMap.get(k);
+    if (!prev || x.credit_pct > prev.credit_pct) openMap.set(k, x);
+  }
+  const all = [...openMap.values()];
+  const open = all.filter((x) => new Date(x.deadline).getTime() > now).sort((a, b) => new Date(a.deadline) - new Date(b.deadline) || b.credit_pct - a.credit_pct);
+  const closedRecently = all.filter((x) => { const t = new Date(x.deadline).getTime(); return t <= now && t > now - 30 * DAY; }).sort((a, b) => new Date(b.deadline) - new Date(a.deadline));
+
   const data = {
+    open, closed_recently: closedRecently,
     total_vendors: cards.length,
     owed_vendor_periods: vendorPeriods.size,
     vendors_with_breach: new Set(owed.map((x) => x.vendor)).size,
@@ -81,6 +97,8 @@ function latestPurchase(db) {
 const fmtMonth = (m) => `${MONTHS[Number(m.slice(5)) - 1]} ${m.slice(2, 4)}`;
 const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '');
 const longDay = (d) => (d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }) : '');
+const FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+const longPeriod = (p) => (p.includes('Q') ? p : `${FULL[Number(p.slice(5)) - 1]} ${p.slice(0, 4)}`);
 const fmtPct = (n) => `${Number(n).toFixed(3).replace(/0+$/, '').replace(/\.$/, '')}%`;
 
 // Running total of counted minutes across the period, against the contract's allowance.
@@ -100,6 +118,25 @@ ${xC != null ? `<line class="cross" x1="${xC.toFixed(1)}" x2="${xC.toFixed(1)}" 
 <div class="cum-label allow-l mono" style="top:${((yA / H) * 100).toFixed(1)}%">contract allows ${Math.round(s.allowed)} min</div>
 <div class="cum-label run-l mono">running total ${Math.round(s.counted_minutes)} min</div>
 ${xC != null ? `<div class="cum-label cross-l mono" style="left:${((xC / W) * 100).toFixed(1)}%">promise broken</div>` : ''}`;
+}
+
+// Claims that can still be filed today, with a countdown; each button runs a real check on that exact plan and period.
+function openBoard(d) {
+  const now = Date.now();
+  const left = (x) => Math.max(0, Math.ceil((new Date(x.deadline).getTime() - now) / DAY) - 1);
+  const items = d.open.slice(0, 6).map((x) => `<li class="open-row">
+  <div class="open-what"><b>${esc(x.vendor_name)}</b> <span class="fine">${esc(x.plan_label)} · ${esc(longPeriod(x.period))}</span><span class="fine">${esc(x.service)}: ${fmtPct(x.uptime_pct)} against ${x.threshold_pct}% promised</span></div>
+  <div class="open-amt mono"><b class="red">${x.credit_pct}%</b><span class="fine">of the bill</span></div>
+  <div class="open-left mono"><b>${left(x)}</b><span class="fine">${left(x) === 1 ? 'day' : 'days'} left, last day ${longDay(new Date(new Date(x.deadline).getTime() - DAY))}</span></div>
+  <form method="post" action="/check" class="open-go"><input type="hidden" name="vendor" value="${esc(x.vendor)}"><input type="hidden" name="plan" value="${esc(x.plan)}"><input type="hidden" name="period" value="${esc(x.period)}"><input type="hidden" name="spend" value="2000"><button class="btn small">See it on a $2,000 bill</button></form>
+</li>`).join('');
+  const closed = d.closed_recently.slice(0, 4).map((x) => `${esc(x.vendor_name)} ${esc(longPeriod(x.period))} (${x.credit_pct}%)`).join(', ');
+  if (!items && !closed) return '';
+  return `<section class="open-board wrap reveal" id="open" aria-label="Credits you can still claim">
+  <div class="sec-head"><h2>${d.open.length ? `Claimable right now: ${d.open.length}` : 'Nothing claimable right now'}</h2><p>Owed under each vendor's own SLA, worked out from its own incident history, refreshed every hour. After the last day the vendor owes nothing.</p></div>
+  ${items ? `<ul class="open-list">${items}</ul>` : ''}
+  ${closed ? `<p class="fine">Closed in the last 30 days: ${closed}. Those credits are gone for every customer who did not claim.</p>` : ''}
+</section>`;
 }
 
 function highlightNumbers(q) {
@@ -137,6 +174,7 @@ export function renderLanding(d, { vendorsOptions }) {
   </div>
 </section>
 
+${openBoard(d)}
 <section class="strip-card wrap reveal" aria-label="GitHub Enterprise Cloud ${esc(s.period)}">
   <div class="strip-head">
     <div><p class="k">GitHub Enterprise Cloud · ${esc(s.period)}</p><p class="big mono"><span class="count" data-to="${s.uptime}" data-dec="3">${Number(s.uptime).toFixed(3)}</span>%<span class="vs"> against a ${s.threshold}% promise</span></p></div>
