@@ -157,7 +157,7 @@ input:focus,select:focus{border-color:var(--ink)}
   .hero-num{font-size:clamp(130px,34vw,220px)}
   .cols,.proof-grid{grid-template-columns:1fr}
   .strip-foot{grid-template-columns:1fr}
-  .check-form,form.check{grid-template-columns:1fr 1fr}
+  .check-form,form.check{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
   .check-form .btn{grid-column:1/-1}
   .nav nav a:not(.btn){display:none}
 }
@@ -356,3 +356,15 @@ body.app tr.own td{background:var(--red-4)}
 @media (max-width:640px){body.app .stats{grid-template-columns:1fr 1fr}body.app .nav nav{gap:14px;font-size:13px}}
 @media (max-width:440px){body.app .nav nav a[href="/evidence"]{display:none}}
 @media (max-width:440px){body.app .nav nav a.hide-xs:not(.btn):not(.hide-sm){display:none}body.app .brand{font-size:14px}}
+
+.plugs{margin-bottom:var(--gap)}
+.intg-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.intg{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:24px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.intg h3{font:600 19px/1.2 var(--sans);letter-spacing:-.02em;margin:0}
+.intg p{color:var(--ink-2);font-size:15px;margin:0;flex:1}
+.intg code{font-size:12.5px;background:var(--paper-2);border:1px solid var(--line);border-radius:6px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere;display:block}
+.intg a{color:var(--red);font-size:14px;font-weight:500;text-decoration:none}
+.intg a:hover{text-decoration:underline}
+@media (max-width:980px){.intg-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.intg-grid{grid-template-columns:1fr}}
+@media (max-width:640px){.check-form,form.check{grid-template-columns:minmax(0,1fr)}.check-form select,.check-form input,form.check select,form.check input{min-width:0;width:100%}}

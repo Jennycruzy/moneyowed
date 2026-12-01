@@ -7,6 +7,22 @@
 - Telegraph miner: **2611217** (`moneyowed-sla`): registration, accuracy evidence and evaluation material in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**
 - Network: Telegraph testnet (Ethereum Sepolia, test USDC)
 
+## Where it plugs in
+
+One engine, reached from wherever the people who pay vendors already work. Each line links to the section with the command and what you should see.
+
+| Integration | What it does there | Try it | Proof |
+|---|---|---|---|
+| **Telegraph, as a buyer** | every check buys SLA and contract answers from ranked miners, $0.01 each, and shows them beside its own count | open any [check page](https://moneyowed.vercel.app/check/a4lYkfBx) | [every purchase](https://moneyowed.vercel.app/purchases.json) |
+| **Telegraph, as a seller** | miner 2611217 answers SLA compliance, server uptime, API health and contract obligation questions for any buyer | [the four endpoints](#for-judges-run-and-verify-it-in-3-minutes) | [moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla) |
+| **Agent payments (Visa CLI and any script)** | before an agent pays for a plan: PAY, DO NOT PAY or HOLD, with exit codes 0 / 3 / 4 to gate the payment | `moneyowed prepay jira --plan standard --amount 900` | [Before you pay a vendor](#before-you-pay-a-vendor) |
+| **NVIDIA Nemotron** | three NVIDIA-hosted models against the engine on 120 hand-counted service-periods: accuracy, owed credits caught, false claims, time and cost | `cat evidence/nvidia/result.json` | [write-up, prompt, every answer](evidence/nvidia) |
+| **OpenClaw and Hermes** | a weekly watch inside your agent that speaks only when money is owed, a window is closing or terms changed | `agents/install.sh openclaw` | [Inside your agent](#inside-your-agent-openclaw-and-hermes) |
+| **Claude, Cursor and any MCP client** | 7 tools: check a credit, list incidents, read the terms, draft the claim, ask the miner, pre-pay check, list vendors | `claude mcp add moneyowed -- node bin/moneyowed-mcp.js` | [MCP set-up](#from-claude-cursor-or-any-mcp-client) |
+| **GitHub Actions** | checks your vendors on the 2nd of each month and opens an issue when a credit is owed | `uses: Jennycruzy/moneyowed@build` | [issue #1](https://github.com/Jennycruzy/moneyowed/issues/1) |
+| **Telegram** | `/check jira 2026-09 2000` in chat | [@moneyowed_claims_bot](https://t.me/moneyowed_claims_bot) | |
+| **Command line** | every check, the proof re-check, the claim email and the watch list | `node bin/moneyowed.js verify proof.json` | [Command reference](#command-reference) |
+
 ---
 
 ## For judges: run and verify it in 3 minutes

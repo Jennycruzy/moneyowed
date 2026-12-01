@@ -125,7 +125,7 @@ export function renderLanding(d, { vendorsOptions }) {
 <link rel="stylesheet" href="/static/site.css"></head>
 <body class="landing">
 <header class="nav wrap"><a class="brand" href="/"><span class="mark" aria-hidden="true"></span>MONEY OWED</a>
-<nav><a href="#year">The year</a><a href="#how">How it decides</a><a href="#proof">Proof</a><a href="/record">Record</a><a class="btn small" href="#check">Check yours</a></nav></header>
+<nav><a href="#year">The year</a><a href="#how">How it decides</a><a href="#proof">Proof</a><a href="#plugs">Integrations</a><a href="/record">Record</a><a class="btn small" href="#check">Check yours</a></nav></header>
 
 <section class="hero wrap">
   <div class="hero-num"><span class="count" data-to="${d.owed_vendor_periods}">${d.owed_vendor_periods}</span></div>
@@ -197,6 +197,11 @@ export function renderLanding(d, { vendorsOptions }) {
     <div><p class="big mono green">57 / 57</p><p>After the fix, a fresh sample drawn with a new seed. Every verdict, credit tier and minute count matched the hand count.</p></div>
     <div><p class="big mono">${d.total_vendors}</p><p>vendors with a written credit SLA and a machine-readable incident history. Others are listed with the reason they are not covered.</p></div>
   </div>
+</section>
+
+<section id="plugs" class="plugs wrap reveal">
+  <div class="sec-head"><h2>Where it plugs in</h2><p>One engine, reached from wherever the people who pay vendors already work. Every card has a command you can run now.</p></div>
+  <div class="intg-grid"><article class="intg"><h3>Telegraph, both ways</h3><p>Every check buys SLA and contract answers from ranked miners on Telegraph and shows them beside its own count. Our miner 2611217 sells the same answers to any buyer.</p><code class="mono">moneyowed-sla · 4 intents</code><a href="https://github.com/Jennycruzy/moneyowed-sla">Miner and evidence →</a></article><article class="intg"><h3>Agent payments</h3><p>Before an agent pays for a plan, it asks first. No SLA, or a vendor that keeps missing it: blocked with the record. Exit codes 0 / 3 / 4 gate a Visa CLI payment or any script.</p><code class="mono">moneyowed prepay jira --plan standard --amount 900</code><a href="https://github.com/Jennycruzy/moneyowed#before-you-pay-a-vendor">Pre-pay check →</a></article><article class="intg"><h3>NVIDIA Nemotron</h3><p>Three NVIDIA models against the engine on 120 hand-counted periods. Engine 120 / 120 and 10 of 10 owed credits caught; the largest model 116 and 8 of 10.</p><code class="mono">cat evidence/nvidia/result.json</code><a href="https://github.com/Jennycruzy/moneyowed/tree/build/evidence/nvidia">Write-up and every answer →</a></article><article class="intg"><h3>OpenClaw and Hermes</h3><p>A weekly watch inside your agent. It speaks only when money is owed, a claim window is closing or the terms changed.</p><code class="mono">agents/install.sh openclaw</code><a href="https://github.com/Jennycruzy/moneyowed#inside-your-agent-openclaw-and-hermes">Agent set-up →</a></article><article class="intg"><h3>Claude, Cursor, any MCP client</h3><p>Seven tools: check a credit, list incidents, read the terms, draft the claim, ask the miner, pre-pay check, list vendors.</p><code class="mono">claude mcp add moneyowed -- node bin/moneyowed-mcp.js</code><a href="https://github.com/Jennycruzy/moneyowed#from-claude-cursor-or-any-mcp-client">MCP set-up →</a></article><article class="intg"><h3>GitHub Actions</h3><p>Checks your vendors on the 2nd of each month and opens an issue when a credit is owed, with the claim ready to send.</p><code class="mono">uses: Jennycruzy/moneyowed@build</code><a href="https://github.com/Jennycruzy/moneyowed/issues/1">The issue it opened →</a></article></div>
 </section>
 
 <section id="check" class="check-sec wrap reveal">
