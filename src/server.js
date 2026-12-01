@@ -116,8 +116,18 @@ const server = http.createServer(async (req, res) => {
       const rel = path.normalize(p.slice('/static/'.length)).replace(/^(\.\.[/\\])+/, '');
       const f = path.join(ROOT, 'static', rel);
       if (!f.startsWith(path.join(ROOT, 'static') + path.sep) || !fs.existsSync(f) || !fs.statSync(f).isFile()) return html(res, 404, pages.notFound());
-      const type = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp' }[path.extname(f)] || 'application/octet-stream';
-      res.writeHead(200, { 'content-type': type, 'cache-control': 'public, max-age=3600' });
+      const type = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.mp4': 'video/mp4' }[path.extname(f)] || 'application/octet-stream';
+      const size = fs.statSync(f).size;
+      const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      if (range && (range[1] || range[2])) {
+        // byte ranges, so browsers (Safari above all) can play and seek a video
+        let start = range[1] ? Number(range[1]) : Math.max(0, size - Number(range[2]));
+        let end = range[1] && range[2] ? Math.min(Number(range[2]), size - 1) : size - 1;
+        if (start >= size || start > end) { res.writeHead(416, { 'content-range': `bytes */${size}` }); return res.end(); }
+        res.writeHead(206, { 'content-type': type, 'content-length': end - start + 1, 'content-range': `bytes ${start}-${end}/${size}`, 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=3600' });
+        return fs.createReadStream(f, { start, end }).pipe(res);
+      }
+      res.writeHead(200, { 'content-type': type, 'content-length': size, 'accept-ranges': 'bytes', 'cache-control': 'public, max-age=3600' });
       return fs.createReadStream(f).pipe(res);
     }
     if (req.method === 'GET' && p === '/health') {

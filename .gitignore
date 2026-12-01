@@ -12,3 +12,4 @@ HANDOFF*
 *-REPORT*
 *.log
 .vercel-out/
+static/*.mp4
