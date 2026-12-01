@@ -1,0 +1,3 @@
+To make the saved answer stale on purpose, watch-state.json was edited before this run:
+  notified["bitbucket|premium||2026-11"].credit_usd 200 -> 120, at -> 2026-11-24T09:00:00Z
+(as if the agent had answered on 24 Nov, before the vendor finished updating its incident; the vendor record now gives 00)

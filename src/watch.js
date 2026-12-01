@@ -98,12 +98,15 @@ function telegraphLine(ev) {
   const terms = (ev.terms?.opinions || []).filter((o) => o.cost_usd > 0);
   const termsOk = terms.filter((o) => o.agrees === true).length;
   const limit = all.some((o) => o.code === 'LIMIT_REACHED');
-  if (!bought.length) return `  Telegraph: nothing bought${limit ? ' (budget reached)' : ''}.`;
+  // asks that failed (payment refused, no miner, miner error) are named, never dropped silently; none of them is charged
+  const failedAsks = all.filter((o) => o.code !== 'LIMIT_REACHED' && (o.error || (o.cost_usd === 0 && (o.notes || []).some((n) => /^not answered/.test(n)))));
+  const why = failedAsks.length ? ` ${failedAsks.length} ${failedAsks.length === 1 ? 'ask' : 'asks'} failed and cost nothing (${String(failedAsks[0].error || failedAsks[0].notes[0]).replace(/^not answered: /, '').slice(0, 90)}).` : '';
+  if (!bought.length) return `  Telegraph: nothing bought${limit ? ' (budget reached)' : ''}.${why}`;
   const parts = [`${bought.length} answers bought for ${money(cost)}`];
   const own = bought.some((o) => /^our /.test(o.label || ''));
   if (sla.length) parts.push(`${agree} of ${sla.length} SLA answers agree it was missed${disagree ? `, ${disagree} disagree (see the page)` : ''}`);
   if (terms.length) parts.push(`${termsOk} of ${terms.length} contract answers give the same claim window and address`);
-  return `  Telegraph: ${parts.join('; ')}${own ? ' (one seller is MONEY OWED\'s own miner)' : ''}${limit ? '; budget reached, stopped buying' : ''}.`;
+  return `  Telegraph: ${parts.join('; ')}${own ? ' (one seller is MONEY OWED\'s own miner)' : ''}${limit ? '; budget reached, stopped buying' : ''}.${why}`;
 }
 
 // One run. io = { getJson(path), postJson(path, body), telegraph (optional, a Telegraph instance), buy (optional) }
@@ -142,12 +145,21 @@ export async function runWatch(cfg, state, io, { now = new Date(), api = DEFAULT
       catch (err) { failed.push(`${label} ${period} (${err.message})`); continue; }
       const nk = `${key}|${period}`;
       const seen = state.notified[nk];
+      // a saved answer goes stale when the vendor's record changes after we told you (a late incident update, a revised timeline)
+      if (seen && seen.code === 'OWED' && r.code !== 'OWED' && r.code !== 'PERIOD_OPEN') {
+        messages.push(`Update: ${label} ${period} is no longer owed. The vendor's record changed since I told you ${money(seen.credit_usd || 0)} was owed; the new check says ${r.code.replace(/_/g, ' ').toLowerCase()}. Proof: ${api}/check/${r.id}/proof.json`);
+        state.notified[nk] = { code: r.code, id: r.id, at: now.toISOString(), was: seen };
+        continue;
+      }
+      const changed = seen && seen.code === 'OWED' && r.code === 'OWED' && seen.credit_usd != null && r.credit_usd_total != null && Math.abs(seen.credit_usd - r.credit_usd_total) >= 0.005;
       if (r.code === 'OWED') {
         const remind = seen && !seen.reminded && r.days_left != null && r.days_left <= cfg.remind_days;
-        if (seen && seen.code === 'OWED' && !remind) continue;
+        if (seen && seen.code === 'OWED' && !remind && !changed) continue;
         const lines = owedLines(r, api);
         if (remind) lines[0] = `Reminder: ${lines[0]}`;
-        if (!seen && io.buy) {
+        if (changed) lines[0] = `Update: ${lines[0]} (I told you ${money(seen.credit_usd)} on ${fmtDay(seen.at.slice(0, 10))}; the vendor's record has changed since.)`;
+        // fresh Telegraph answers for a new credit, or for one whose saved answers no longer match the record
+        if ((!seen || changed) && io.buy) {
           const ev = await io.buy(r, budget);
           const t = telegraphLine(ev);
           if (t) lines.push(t);
@@ -155,7 +167,7 @@ export async function runWatch(cfg, state, io, { now = new Date(), api = DEFAULT
         messages.push(lines.join('\n'));
         // a first message that already falls inside the reminder window counts as the reminder
         const closeNow = r.days_left != null && r.days_left <= cfg.remind_days;
-        state.notified[nk] = { code: 'OWED', id: r.id, at: seen?.at || now.toISOString(), reminded: Boolean(remind || seen?.reminded || closeNow), credit_usd: r.credit_usd_total };
+        state.notified[nk] = { code: 'OWED', id: r.id, at: changed ? now.toISOString() : seen?.at || now.toISOString(), reminded: Boolean(remind || seen?.reminded || closeNow), credit_usd: r.credit_usd_total };
       } else if (r.code === 'PERIOD_OPEN' && r.owed_services?.length) {
         if (seen) continue;
         const s = r.services.filter((x) => x.credit_pct > 0);

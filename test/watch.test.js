@@ -119,3 +119,59 @@ test('budget: per run and per month limits feed the Telegraph spending check', (
   assert.equal(b.spentToday('run'), 0.02);
   assert.equal(Math.round(b.spentToday(null) * 100) / 100, 0.19);
 });
+
+// ---------- Mission 09 cases: stale answer, no budget, failed payment, conflicting providers, nothing sent on its own
+const ev = (over = {}) => ({ sla: { opinions: [
+  { label: 'auto', cost_usd: 0.01, agrees: true },
+  { label: 'direct pick 1', cost_usd: 0.01, agrees: false },
+  { label: 'our scoped SLA miner', cost_usd: 0.01, agrees: true },
+] }, terms: { opinions: [{ label: 'auto', cost_usd: 0.01, agrees: true }] }, ...over });
+const fresh = () => ({ baseline: {}, notified: {}, spend: {}, runs: [] });
+
+test('mission 09: a saved answer that went stale is re-checked, re-bought once, and the change is said', async () => {
+  const st = fresh(); let credit = 200; let buys = 0;
+  const x = io({ check: (b) => (b.period === '2026-10' ? { ...owed('2026-10'), credit_usd_total: credit } : notOwed(b.period)), buy: async () => { buys++; return ev(); } });
+  await runWatch(cfg, st, x, { now: NOW });
+  assert.equal(buys, 1);
+  const quiet = await runWatch(cfg, st, x, { now: NOW });
+  assert.equal(quiet.messages.length, 0); assert.equal(buys, 1); // fresh answer reused, not bought again
+  credit = 500; // the vendor's record changed after we answered
+  const r = await runWatch(cfg, st, x, { now: NOW });
+  assert.match(r.text, /^Update: Vercel owes you \$500 .*I told you \$200/m);
+  assert.equal(buys, 2);
+  credit = 500;
+  assert.equal((await runWatch(cfg, st, x, { now: NOW })).messages.length, 0);
+});
+
+test('mission 09: a credit that disappears after a vendor revision is reported, not left standing', async () => {
+  const st = fresh(); let code = 'OWED';
+  const x = io({ check: (b) => (b.period === '2026-10' ? (code === 'OWED' ? owed('2026-10') : notOwed('2026-10')) : notOwed(b.period)) });
+  await runWatch(cfg, st, x, { now: NOW });
+  code = 'NOT_OWED';
+  const r = await runWatch(cfg, st, x, { now: NOW });
+  assert.match(r.text, /Update: Vercel Enterprise 2026-10 is no longer owed/);
+});
+
+test('mission 09: no budget left means nothing is bought, and the message says so', async () => {
+  const st = fresh();
+  const x = io({ check: (b) => (b.period === '2026-10' ? owed('2026-10') : notOwed(b.period)), buy: async () => ({ sla: { opinions: [{ label: 'auto', error: 'daily limit for this user reached ($0.00 of $0.00)', code: 'LIMIT_REACHED' }] }, terms: null }) });
+  const r = await runWatch({ ...cfg, budget_usd_per_run: 0 }, st, x, { now: NOW });
+  assert.match(r.text, /Telegraph: nothing bought \(budget reached\)\./);
+  assert.equal(r.spent_usd, 0);
+});
+
+test('mission 09: a failed payment is named and costs nothing', async () => {
+  const st = fresh();
+  const x = io({ check: (b) => (b.period === '2026-10' ? owed('2026-10') : notOwed(b.period)), buy: async () => ({ sla: { opinions: [{ label: 'auto', error: 'escrow: insufficient balance', cost_usd: 0 }] }, terms: null }) });
+  const r = await runWatch(cfg, st, x, { now: NOW });
+  assert.match(r.text, /nothing bought\. 1 ask failed and cost nothing \(escrow: insufficient balance\)/);
+});
+
+test('mission 09: conflicting providers are shown side by side; the decision stays the record', async () => {
+  const st = fresh();
+  const x = io({ check: (b) => (b.period === '2026-10' ? owed('2026-10') : notOwed(b.period)), buy: async () => ev() });
+  const r = await runWatch(cfg, st, x, { now: NOW });
+  assert.match(r.text, /Vercel owes you \$200/);
+  assert.match(r.text, /2 of 3 SLA answers agree it was missed, 1 disagree/);
+  assert.match(r.text, /Claim email: moneyowed claim/); // a draft to send yourself; the watch never sends a claim
+});

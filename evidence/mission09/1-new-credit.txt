@@ -1,0 +1,9 @@
+$ moneyowed watch run
+MONEY OWED is now watching: bitbucket. I will message you only when a credit is owed, a promise is already missed this period, or your SLA terms change.
+
+Bitbucket owes you $200 for 2026-11 (Bitbucket Premium).
+  Bitbucket: 99.3618% uptime against 99.9% promised, 275.7 min of counted outage.
+  Last day to claim: 15 Dec 2026 (15 days left).
+  Claim email: moneyowed claim 8ssFKAsE   Proof: https://moneyowed.38-49-216-59.sslip.io/check/8ssFKAsE/proof.json
+  Telegraph: 5 answers bought for $0.05; 1 of 3 SLA answers agree it was missed, 1 disagree (see the page); 2 of 2 contract answers give the same claim window and address (one seller is MONEY OWED's own miner). 1 ask failed and cost nothing (miner error 400 [unsupported_service]: unsupported service 'bitbucket' (not charged)).
+[exit 0]

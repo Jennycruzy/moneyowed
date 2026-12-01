@@ -1,0 +1,3 @@
+$ moneyowed watch run --silent-token NO_REPLY
+NO_REPLY
+[exit 0]

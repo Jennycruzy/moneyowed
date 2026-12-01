@@ -1,0 +1,157 @@
+{
+  "baseline": {
+    "bitbucket|premium|": {
+      "terms": {
+        "premium.plan": "premium",
+        "premium.period": "month",
+        "premium.customer_must_request": true,
+        "premium.claim.days_after_period_end": 15,
+        "premium.claim.channel": "Ticket at support.atlassian.com",
+        "premium.services[0].service": "Bitbucket",
+        "premium.services[0].threshold_pct": 99.9,
+        "premium.services[0].tiers[0].from_pct": 99,
+        "premium.services[0].tiers[0].below_pct": 99.9,
+        "premium.services[0].tiers[0].credit_pct": 10,
+        "premium.services[0].tiers[1].from_pct": 95,
+        "premium.services[0].tiers[1].below_pct": 99,
+        "premium.services[0].tiers[1].credit_pct": 25,
+        "premium.services[0].tiers[2].from_pct": 0,
+        "premium.services[0].tiers[2].below_pct": 95,
+        "premium.services[0].tiers[2].credit_pct": 50,
+        "premium.services[0].match.components[0]": "Website",
+        "premium.services[0].match.components[1]": "Git via SSH",
+        "premium.services[0].match.components[2]": "Git via HTTPS",
+        "premium.services[0].match.components[3]": "Pipelines"
+      },
+      "terms_sha": "84adece2c3a211d0119338b5666252eccb13a787d5f27b7041c521d800ce24dd",
+      "text_shas": [
+        "98251f91eb9e58e12bfb3e1f73e2315cfba5606d7eee6ff0f5d6dc4be16ee688"
+      ],
+      "since": "2026-12-01T13:40:29.816Z"
+    }
+  },
+  "notified": {
+    "bitbucket|premium||2026-11": {
+      "code": "OWED",
+      "id": "gQ6AtamJ",
+      "at": "2026-12-01T13:41:11.800Z",
+      "reminded": false,
+      "credit_usd": 200
+    }
+  },
+  "spend": {
+    "2026-12": 0.1
+  },
+  "runs": [
+    {
+      "at": "2026-12-01T13:40:29.816Z",
+      "messages": 1,
+      "notes": [],
+      "failed": [],
+      "spent_usd": 0.05,
+      "purchases": [
+        {
+          "intent": "SLA_COMPLIANCE_GENERAL",
+          "miner_id": "7606",
+          "cost_usd": 0.01,
+          "status": 200,
+          "answer_sha256": "d7393c1f4d36a3813b86fb9d60d177f6b98c92c760d4288db09b2678af8e9811"
+        },
+        {
+          "intent": "SLA_COMPLIANCE_GENERAL",
+          "miner_id": "7410311",
+          "cost_usd": 0,
+          "status": 500,
+          "answer_sha256": "c052ee17b09d19d5eb4a3eaa630ff764766d8285f650252d664b6ad581c009fd"
+        },
+        {
+          "intent": "SLA_COMPLIANCE_GENERAL",
+          "miner_id": "20260828",
+          "cost_usd": 0.01,
+          "status": 200,
+          "answer_sha256": "ee63c286e7d0a1f7a7d2a10ac58e80c9fb637944067b6d4994bd4d8ef40d3980"
+        },
+        {
+          "intent": "SLA_COMPLIANCE_GENERAL",
+          "miner_id": "2611217",
+          "cost_usd": 0.01,
+          "status": 200,
+          "answer_sha256": "5ffc7d5b4f5effbe6b20c86c8e202b6ff1042d969a7cff16cedf07a96b8b5aad"
+        },
+        {
+          "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+          "miner_id": "83159274",
+          "cost_usd": 0.01,
+          "status": 200,
+          "answer_sha256": "ebaa1e4ed0bcf020161ea14ba2ac79ccc48d3902db0d3507f6077b2fa594da15"
+        },
+        {
+          "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+          "miner_id": "2611217",
+          "cost_usd": 0.01,
+          "status": 200,
+          "answer_sha256": "2ee630c91d9311f70946121060e8113a6972647c8c49ce62d61f934b88d46a69"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-01T13:41:10.585Z",
+      "messages": 0,
+      "notes": [],
+      "failed": [],
+      "spent_usd": 0,
+      "purchases": []
+    },
+    {
+      "at": "2026-12-01T13:41:11.800Z",
+      "messages": 1,
+      "notes": [],
+      "failed": [],
+      "spent_usd": 0.05,
+      "purchases": [
+        {
+          "intent": "SLA_COMPLIANCE_GENERAL",
+          "miner_id": "7606",
+          "cost_usd": 0.01,
+          "status": 200,
+          "answer_sha256": "bfa88067cb093dd3d0be3cd59ac2d800053087731a0490790ad9aea9e5bd2880"
+        },
+        {
+          "intent": "SLA_COMPLIANCE_GENERAL",
+          "miner_id": "7410311",
+          "cost_usd": 0,
+          "status": 500,
+          "answer_sha256": "c052ee17b09d19d5eb4a3eaa630ff764766d8285f650252d664b6ad581c009fd"
+        },
+        {
+          "intent": "SLA_COMPLIANCE_GENERAL",
+          "miner_id": "20260828",
+          "cost_usd": 0.01,
+          "status": 200,
+          "answer_sha256": "26f9cea55fd1175441262b2168c6cbd40381590d91d8bfa9e951013f6f226009"
+        },
+        {
+          "intent": "SLA_COMPLIANCE_GENERAL",
+          "miner_id": "2611217",
+          "cost_usd": 0.01,
+          "status": 200,
+          "answer_sha256": "47106b80450a662af766ddc99bc9030bdc00732eac919974636fd21739532f7d"
+        },
+        {
+          "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+          "miner_id": "83159274",
+          "cost_usd": 0.01,
+          "status": 200,
+          "answer_sha256": "7a3862fd444f0e72aa6d3e70e23ffab85803c5e17c5a1946b96845f2ad9b83a0"
+        },
+        {
+          "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+          "miner_id": "2611217",
+          "cost_usd": 0.01,
+          "status": 200,
+          "answer_sha256": "4eea25f094748e7513a0040227832366ec327a291e045081c6d3d45040f4b80d"
+        }
+      ]
+    }
+  ]
+}

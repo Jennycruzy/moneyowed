@@ -1,0 +1,11 @@
+$ moneyowed watch budget --run 0 --month 0
+Telegraph budget: $0 per run, $0 per month
+$ moneyowed watch run
+MONEY OWED is now watching: bitbucket. I will message you only when a credit is owed, a promise is already missed this period, or your SLA terms change.
+
+Bitbucket owes you $200 for 2026-11 (Bitbucket Premium).
+  Bitbucket: 99.3618% uptime against 99.9% promised, 275.7 min of counted outage.
+  Last day to claim: 15 Dec 2026 (15 days left).
+  Claim email: moneyowed claim UkLtv89y   Proof: https://moneyowed.38-49-216-59.sslip.io/check/UkLtv89y/proof.json
+  Telegraph: nothing bought (budget reached).
+[exit 0]
