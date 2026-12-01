@@ -54,6 +54,8 @@ You should see `VERIFIED: same verdict, uptime, minutes, credit and deadline as 
 | `SERVER_UPTIME_MONITOR_GENERAL` | [github.com now](https://moneyowed.vercel.app/server-uptime?url=https://github.com) | a live probe plus GitHub's own 30-day uptime against its SLA |
 | `API_HEALTH_CHECK_GENERAL` | [api.github.com now](https://moneyowed.vercel.app/api-health?url=https://api.github.com) | status, latency, content type, JSON validity, open GitHub incidents |
 | `CONTRACT_OBLIGATION_AUDIT_GENERAL` | [a late delivery](https://moneyowed.vercel.app/contract-obligations?contract=Supplier%20shall%20deliver%20500%20units%20by%2015%20March%202026.%20Supplier%20delivered%20the%20units%20on%2020%20March%202026.) | who owes what by when, the clause quoted, **Non-compliant** |
+| `CONTRACT_OBLIGATION_AUDIT_GENERAL` | [a carrier SLA credit case](https://moneyowed.vercel.app/contract-obligations?contract=SLA%2099.95%25/mo%3B%20credit%20of%20MRC%2050%25%3C99%2C25%25%3C99.5%2C10%25%3C99.9%2C5%25%3C99.95%3B%20%2B10%25%20if%20outage%3E4h%3B%20excl%20maint%20notice%3E%3D72h%2C%20customer%20equip/config/power%3B%20claim%20within%2030d.%20Sep25%3A%20circuit%20down%20380%20min%20%28carrier%20fibre%20cut%29.%20Filed%2010%20Sep.%20Claims%2035%25.) | **Credit owed: 35% of MRC**: 380 counted minutes of 43,200, 99.12% uptime, 25% tier + 10% for an outage over 4 h, claim filed on time |
+| `CONTRACT_OBLIGATION_AUDIT_GENERAL` | [a minimum purchase duty](https://moneyowed.vercel.app/contract-obligations?contract=A%20distribution%20agreement%20requires%20the%20distributor%20to%20buy%20a%20minimum%20of%201%2C000%20units%20a%20quarter.%20It%20bought%20800%20in%20Q2%20and%201%2C300%20in%20Q3.%20The%20contract%20has%20no%20carry-forward%20clause.%20Is%20Q2%20a%20breach%3F) | **Yes, Q2 is a breach**: 800 units, 200 short of 1,000, and no carry-forward |
 | any | [a cloud-metadata address](https://moneyowed.vercel.app/server-uptime?url=http://169.254.169.254/) | refused, never fetched |
 
 **Optional, 2 more minutes:**
@@ -195,7 +197,7 @@ Customer Support
 
 The yearly bill is turned into the monthly one ($1,000), so the credit is $250; its last day to claim has passed. Decisions: `ENTITLED`, `NOT_ENTITLED`, `WINDOW_CLOSED`, `PERIOD_OPEN`, `NO_SLA` (the plan has none, with the vendor's sentence), `NOT_COVERED` (a person reviews it; `--telegraph 1` buys a second source on Telegraph) and `NEED_INFO` (what to ask the customer). The same flow is the `resolve_complaint` MCP tool. Any OpenAI-compatible endpoint works: set `MONEYOWED_LLM_BASE` and `--model`.
 
-**Measured on 24 fixed customer messages** ([cases, every reply and cost](evidence/tencent)), each with the right answer written down before the first run: Hunyuan `hy4` and `hy4-flash` both resolve 24 of 24, at $0.00064 and $0.00009 a case, about 5 seconds each. Asked to decide the same kind of question alone from the incident records, Hunyuan gets fewer right; the numbers are in the write-up.
+**Measured on 24 fixed customer messages** ([cases, every reply and cost](evidence/tencent)), each with the right answer written down before the first run: Hunyuan `hy4` and `hy4-flash` both resolve 24 of 24, at $0.00064 and $0.00009 a case, about 5 seconds each. Asked to decide alone from the same incident records and counting rules (120 hand-counted service-periods), `hy4-flash` gets 114 of 120 with 8 of 10 owed credits caught, against the engine's 120 of 120 and 10 of 10; [the full table](evidence/bench#what-it-shows-so-far) also covers `hy4` and the NVIDIA models.
 
 ## From Claude, Cursor or any MCP client
 
@@ -256,7 +258,12 @@ MONEY OWED is both a buyer and a seller on Telegraph.
 
 Spending is capped per user and per day. A fresh answer to the same question is reused for an hour instead of being bought twice.
 
-**As a seller (miner 2611217).** The same engine answers four intents for any Telegraph buyer: `SLA_COMPLIANCE_GENERAL`, `SERVER_UPTIME_MONITOR_GENERAL`, `API_HEALTH_CHECK_GENERAL` and `CONTRACT_OBLIGATION_AUDIT_GENERAL`. The app buys from it through the same escrow as from everyone else, so the seller is used by a real product: by 27 Nov 2026, 16 of the app's 52 paid answers (8 SLA, 8 contract) came from miner 2611217, each one labelled as ours on the result page and listed in [/purchases.json](https://moneyowed.vercel.app/purchases.json). Its registration, the daily public accuracy check (17 of 17 hand-counted vendor-months) and our evaluation material (443 pairs in three pools) are in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**.
+**As a seller (miner 2611217).** The same engine answers four intents for any Telegraph buyer: `SLA_COMPLIANCE_GENERAL`, `SERVER_UPTIME_MONITOR_GENERAL`, `API_HEALTH_CHECK_GENERAL` and `CONTRACT_OBLIGATION_AUDIT_GENERAL`. For contract questions it reads each duty sentence (party, duty, deadline, condition, amounts, the clause quoted) and compares any stated facts with it. It also works three kinds of question all the way through:
+- **SLA credit cases** (a monthly uptime target, credit tiers, exclusions, a claim window and what happened): minutes in the month, counted and excluded outage minutes (customer equipment, power or configuration; maintenance with enough notice), uptime, the credit tier, any add-on for a long outage, whether the claim was filed in time, and whether the credit claimed is right. Lost sales or slowness are not what an uptime SLA pays, and the answer says so.
+- **Minimum-quantity duties** ("at least 1,000 units a quarter"): each period against the minimum, the shortfall, and whether a carry-forward clause changes it.
+- **Questions with no contract text**: the answer says no clause was given and names what decides the duty, deadline, exception and breach outcome for that topic. It never invents a clause.
+
+Every number in these answers is worked out in code ([src/slacredit.js](src/slacredit.js), [src/contractcases.js](src/contractcases.js), [src/obligations.js](src/obligations.js)); no model is called. The app buys from it through the same escrow as from everyone else, so the seller is used by a real product: by 27 Nov 2026, 16 of the app's 52 paid answers (8 SLA, 8 contract) came from miner 2611217, each one labelled as ours on the result page and listed in [/purchases.json](https://moneyowed.vercel.app/purchases.json). Its registration, the daily public accuracy check (17 of 17 hand-counted vendor-months) and our evaluation material (443 pairs in three pools) are in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**.
 
 **New to Telegraph?** [Sell an answer on Telegraph](docs/sell-an-answer-on-telegraph.md) walks through how we built, registered and priced this miner, with the mistakes that cost us points.
 
@@ -323,5 +330,10 @@ The repo ships the SLA texts (`data/sla`) and the test fixtures, not the inciden
 | `MONEYOWED_DATA` / `MONEYOWED_CARDS` | `data` / `cards` | incident archive and rule-card folders |
 | `MONEYOWED_HOME` | `~/.moneyowed` | watch list, budget and key for `watch` |
 | `MONEYOWED_API` | the public API | server the CLI and MCP server call |
+| `OPENROUTER_API_KEY` | none | for `moneyowed resolve` and the `resolve_complaint` MCP tool (Tencent Hunyuan through OpenRouter) |
+| `MONEYOWED_LLM_BASE` / `MONEYOWED_LLM_MODEL` | OpenRouter / `tencent/hy4` | any OpenAI-compatible endpoint and model for `resolve` |
+| `MONEYOWED_TELEGRAPH_DAY_USD` | `0.10` | daily cap on Telegraph answers bought by the MCP tool `ask_telegraph` and `resolve --telegraph 1`, using `TELEGRAPH_PRIVATE_KEY` from `~/.moneyowed/.env` |
+| `NVIDIA_API_KEY` | none | for the [NeMo agent](agents/nemo) and `scripts/model-bench.js` on NVIDIA's API |
+| `MODEL_API_KEY` | none | key for `scripts/model-bench.js` on any OpenAI-compatible API ([how to re-run the model test](evidence/bench)) |
 
 MONEY OWED drafts claims and never sends them. MIT licence.
