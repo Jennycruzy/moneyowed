@@ -11,7 +11,7 @@ TOOL CALLS, IN ORDER
 3. ask_telegraph({'intent': 'SLA_COMPLIANCE_GENERAL', 'question': "What was Netlify's uptime for August 2026 against its SLA?", 'service': 'Netlify', 'period': 'August 2026'})
 
 TELEGRAPH PURCHASE (from ~/.moneyowed/telegraph-purchases.jsonl)
-2026-12-01T01:14:25Z SLA_COMPLIANCE_GENERAL, routed by Telegraph to miner 774921 (VeriReceipt Deterministic Oracle), HTTP 200, paid $0.01 test USDC through the escrow path, answer sha256 15f95cdd74309ee1673a2351617cb6204efe94e1feed1bcb76dab2d730eb17c4
+2026-12-01T01:14:25Z SLA_COMPLIANCE_GENERAL, routed by Telegraph to miner 774921, HTTP 200, paid $0.01 test USDC through the escrow path, answer sha256 15f95cdd74309ee1673a2351617cb6204efe94e1feed1bcb76dab2d730eb17c4
 
 ANSWER
 **Buildkite (covered by MONEY OWED)**  
@@ -31,7 +31,7 @@ ANSWER
 - **Uptime reported by Telegraph miner:** **99.9462 %**  
 - **SLA target:** *Not provided* (the miner returned `null` for `sla_target_pct` and `compliant`).  
 - **Interpretation:** The uptime figure is below common SLA thresholds (e.g., 99.95 % or 99.99 %), but without a confirmed SLA target we cannot say whether Netlify missed its own commitment.  
-- **Source:** Telegraph answer from miner "VeriReceipt Deterministic Oracle" (cost $0.01, answer hash `15f95cdd...`).  
+- **Source:** Telegraph answer from miner [name removed: we do not name other builders] (cost $0.01, answer hash `15f95cdd...`).  
 - **Note:** This is a **second-source** answer, not a MONEY OWED verdict. MONEY OWED does not have a rule card for Netlify, so it cannot independently verify the SLA terms or compliance.
 
 ---
