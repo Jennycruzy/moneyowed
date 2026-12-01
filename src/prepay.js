@@ -72,7 +72,7 @@ export async function prepayCheck(req, io, { now = new Date(), rules = RULES } =
     try { out.payment = await io.pay({ vendor: req.vendor, vendor_name: card.name, plan: plan.plan, amount_usd: req.amount }); }
     catch (e) { out.payment = { status: 'FAILED', error: e.message }; }
   } else {
-    out.payment = { status: 'NOT_PAID', why: req.amount == null ? 'no amount given' : 'no payment method connected' };
+    out.payment = { status: 'NOT_PAID', why: `your payment for this plan was not sent: ${req.amount == null ? 'no amount given' : 'no payment method connected'}` };
   }
   out.watch = { vendor: req.vendor, plan: plan.plan, ...(req.amount != null && { spend: Number(req.amount) }), ...(req.regions?.length && { regions: req.regions }) };
   return out;
@@ -86,7 +86,7 @@ export function prepayText(r, { watching = false } = {}) {
   if (r.plans_with_sla) lines.push(`  Plans with an SLA: ${r.plans_with_sla.map((p) => p.label).join(', ')}.`);
   if (r.promise && r.decision !== 'HOLD') lines.push(`  Promise: ${r.promise.map((p) => `${p.service} ${p.threshold_pct}%`).join(', ')}.`);
   for (const h of r.history.filter((x) => x.missed)) lines.push(`  ${h.period}: ${h.services.map((s) => `${s.service} ${s.uptime_pct}% (${s.covered_minutes} min down)`).join(', ')}`);
-  if (r.payment) lines.push(r.payment.status === 'NOT_PAID' ? `  Payment: not made (${r.payment.why}).` : `  Payment: ${r.payment.status}${r.payment.reference ? ` ${r.payment.reference}` : ''}${r.payment.error ? ` (${r.payment.error})` : ''}.`);
+  if (r.payment) lines.push(r.payment.status === 'NOT_PAID' ? `  Payment: ${r.payment.why.replace('your payment for this plan was not sent: ', 'not made (')}).` : `  Payment: ${r.payment.status}${r.payment.reference ? ` ${r.payment.reference}` : ''}${r.payment.error ? ` (${r.payment.error})` : ''}.`);
   if (r.watch && !watching) lines.push(`  Delivery check: moneyowed watch add ${r.watch.vendor} --plan ${r.watch.plan}${r.watch.spend ? ` --spend ${r.watch.spend}` : ''}${r.watch.regions ? ` --region ${r.watch.regions.join(',')}` : ''}`);
   return lines.join('\n');
 }

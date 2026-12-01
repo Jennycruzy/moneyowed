@@ -1,0 +1,33 @@
+Agent: NVIDIA NeMo Agent Toolkit 1.9.0, tool_calling_agent, model nvidia/nemotron-3-ultra-550b-a55b (NVIDIA API), temperature 0
+Tools: MONEY OWED MCP server (bin/moneyowed-mcp.js) over stdio
+Run: 2026-12-01 01:15:25 to 2026-12-01 01:15:45 UTC
+
+QUESTION
+We paid Atlassian $1,000 for Jira Premium in June 2026. Are we owed a credit, how much, and by when must we claim?
+
+TOOL CALLS, IN ORDER
+1. check_credit({'vendor': 'jira', 'period': '2026-06', 'plan': 'premium', 'spend': 1000})
+
+ANSWER
+**Result from MONEY OWED check (id `fy2xl35I`)**
+
+| Item | Value |
+|------|-------|
+| **Verdict** | `WINDOW_CLOSED` - a credit was due, but the claim period has expired |
+| **Period** | June 2026 (Jira Premium) |
+| **Spend** | $1,000 |
+| **Uptime on covered service** | 98.97 % (threshold: 99.9 %) |
+| **Minutes counted below threshold** | 445 |
+| **Credit tier triggered** | 25 % |
+| **Credit amount** | **$250** |
+| **Last day to claim (inclusive)** | **2026-07-15** |
+| **Days past deadline** | 138 days (window closed 2026-07-16 00:00 UTC) |
+| **Rule** | "15 days after the period ends" |
+| **Check page** | https://moneyowed.38-49-216-59.sslip.io/check/fy2xl35I |
+| **Proof JSON** | https://moneyowed.38-49-216-59.sslip.io/check/fy2xl35I/proof.json |
+
+**What this means**  
+Atlassian's Jira Premium SLA was missed in June 2026 (uptime 98.97 % vs. 99.9 % promise), so a **25 % service credit ($250)** was owed. However, the contract requires claims to be filed within **15 days of the period's end**-by **15 July 2026**. That window is now closed.
+
+**Next step**  
+Because the claim deadline has passed, you cannot recover this credit through the standard SLA process. If you believe there are exceptional circumstances (e.g., you were not notified of the outage), you could contact Atlassian support and reference the check above, but they are not obligated to pay after the contractual window.

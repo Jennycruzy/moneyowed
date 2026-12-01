@@ -18,7 +18,8 @@ One engine, reached from wherever the people who pay vendors already work. Each 
 | **Agent payments (Visa CLI and any script)** | before an agent pays for a plan: PAY, DO NOT PAY or HOLD, with exit codes 0 / 3 / 4 to gate the payment | `moneyowed prepay jira --plan standard --amount 900` | [Before you pay a vendor](#before-you-pay-a-vendor) |
 | **NVIDIA Nemotron** | three NVIDIA-hosted models against the engine on 120 hand-counted service-periods: accuracy, owed credits caught, false claims, time and cost | `cat evidence/nvidia/result.json` | [write-up, prompt, every answer](evidence/nvidia) |
 | **OpenClaw and Hermes** | a weekly watch inside your agent that speaks only when money is owed, a window is closing or terms changed | `agents/install.sh openclaw` | [Inside your agent](#inside-your-agent-openclaw-and-hermes) |
-| **Claude, Cursor and any MCP client** | 7 tools: check a credit, list incidents, read the terms, draft the claim, ask the miner, pre-pay check, list vendors | `claude mcp add moneyowed -- node bin/moneyowed-mcp.js` | [MCP set-up](#from-claude-cursor-or-any-mcp-client) |
+| **NVIDIA NeMo Agent Toolkit** | a Nemotron agent with the MONEY OWED tools: credit owed, pay or not, and second opinions bought on Telegraph for vendors we do not cover | `nat run --config_file agents/nemo/config.yml --input "..."` | [three jobs, every tool call](agents/nemo) |
+| **Claude, Cursor and any MCP client** | 8 tools: check a credit, list incidents, read the terms, draft the claim, ask the miner, pre-pay check, buy a Telegraph answer, list vendors | `claude mcp add moneyowed -- node bin/moneyowed-mcp.js` | [MCP set-up](#from-claude-cursor-or-any-mcp-client) |
 | **GitHub Actions** | checks your vendors on the 2nd of each month and opens an issue when a credit is owed | `uses: Jennycruzy/moneyowed@build` | [issue #1](https://github.com/Jennycruzy/moneyowed/issues/1) |
 | **Telegram** | `/check jira 2026-09 2000` in chat | [@moneyowed_claims_bot](https://t.me/moneyowed_claims_bot) | |
 | **Command line** | every check, the proof re-check, the claim email and the watch list | `node bin/moneyowed.js verify proof.json` | [Command reference](#command-reference) |
@@ -183,6 +184,8 @@ From a clone (after `npm install`), add the server to your client's MCP config. 
 
 For Claude Code: `claude mcp add moneyowed -- node /full/path/to/moneyowed/bin/moneyowed-mcp.js`.
 
+The same server runs inside NVIDIA's NeMo Agent Toolkit: see [agents/nemo](agents/nemo) for the config, set-up and three recorded agent runs.
+
 Then ask, for example, *"Did GitHub owe us a credit for 2026-Q3 on a $6,000 bill?"* or *"Should we buy Jira Standard for $900?"*. The tools:
 
 | Tool | What it returns |
@@ -193,6 +196,7 @@ Then ask, for example, *"Did GitHub owe us a credit for 2026-Q3 on a $6,000 bill
 | `draft_claim` | the claim email for a check, ready to send |
 | `sla_compliance` | the answer our Telegraph miner gives for `SLA_COMPLIANCE_GENERAL` |
 | `prepay_check` | PAY, DO NOT PAY or HOLD for a plan you are about to buy, with the reason |
+| `ask_telegraph` | buys one answer from Telegraph's ranked miners (about $0.01, your own testnet key in `~/.moneyowed/.env`, capped by `MONEYOWED_TELEGRAPH_DAY_USD`, default $0.10 a day), for vendors and questions MONEY OWED does not cover; each purchase is logged in `~/.moneyowed/telegraph-purchases.jsonl` |
 | `list_vendors` | vendor ids and plans |
 
 ## Command reference

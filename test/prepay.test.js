@@ -40,7 +40,7 @@ test('a vendor that kept its promise is allowed; nothing is paid without a payme
   const r = await prepayCheck({ vendor: 'jira', plan: 'premium', amount: 2000 }, x, { now: NOW });
   assert.equal(r.decision, 'ALLOW');
   assert.deepEqual(x.calls, ['2026-10', '2026-09', '2026-08', '2026-07', '2026-06', '2026-05']);
-  assert.deepEqual(r.payment, { status: 'NOT_PAID', why: 'no payment method connected' });
+  assert.deepEqual(r.payment, { status: 'NOT_PAID', why: 'your payment for this plan was not sent: no payment method connected' });
   assert.deepEqual(r.watch, { vendor: 'jira', plan: 'premium', spend: 2000 });
 });
 
@@ -69,7 +69,7 @@ test('missed in 2 of 6 months: allowed, with the misses named', async () => {
   const r = await prepayCheck({ vendor: 'jira', plan: 'premium' }, io({ check: (p) => (bad.has(p) ? missed(p) : met(p)) }), { now: NOW });
   assert.equal(r.decision, 'ALLOW');
   assert.match(r.reason, /2 of the last 6 months/);
-  assert.equal(r.payment.why, 'no amount given');
+  assert.equal(r.payment.why, 'your payment for this plan was not sent: no amount given');
 });
 
 test('hold: unknown vendor, unknown plan, several plans and none named, cloud without regions, too little record, changed terms', async () => {
