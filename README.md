@@ -263,7 +263,9 @@ Spending is capped per user and per day. A fresh answer to the same question is 
 - **Minimum-quantity duties** ("at least 1,000 units a quarter"): each period against the minimum, the shortfall, and whether a carry-forward clause changes it.
 - **Questions with no contract text**: the answer says no clause was given and names what decides the duty, deadline, exception and breach outcome for that topic. It never invents a clause.
 
-Every number in these answers is worked out in code ([src/slacredit.js](src/slacredit.js), [src/contractcases.js](src/contractcases.js), [src/obligations.js](src/obligations.js)); no model is called. The app buys from it through the same escrow as from everyone else, so the seller is used by a real product: by 27 Nov 2026, 16 of the app's 52 paid answers (8 SLA, 8 contract) came from miner 2611217, each one labelled as ours on the result page and listed in [/purchases.json](https://moneyowed.vercel.app/purchases.json). Its registration, the daily public accuracy check (17 of 17 hand-counted vendor-months) and our evaluation material (443 pairs in three pools) are in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**.
+Every number in these answers is worked out in code ([src/slacredit.js](src/slacredit.js), [src/contractcases.js](src/contractcases.js), [src/obligations.js](src/obligations.js)); no model is called.
+
+The app buys from the miner through the same escrow as from everyone else, so the seller is used by a real product: by 27 Nov 2026, 16 of the app's 52 paid answers (8 SLA, 8 contract) came from miner 2611217, each one labelled as ours on the result page and listed in [/purchases.json](https://moneyowed.vercel.app/purchases.json). Its registration, the daily public accuracy check (17 of 17 hand-counted vendor-months) and our evaluation material (443 pairs in three pools) are in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**.
 
 **New to Telegraph?** [Sell an answer on Telegraph](docs/sell-an-answer-on-telegraph.md) walks through how we built, registered and priced this miner, with the mistakes that cost us points.
 
