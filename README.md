@@ -92,8 +92,16 @@ A team that pays for developer and cloud tools. Each month, MONEY OWED tells the
 | **Telegram** | `/check github 2026-Q3 6000`, `/owed` (claim windows open now), `/watch jira` (a message when a watched vendor misses in a way that owes a credit). |
 | **Browser extension** | Open a vendor invoice in Gmail and click the icon: *"This invoice is $2,000. You are owed $200 (10%) for 2026-10. Claim before paying."* [Download](https://moneyowed.vercel.app/extension.zip) (unzip, then "Load unpacked" in `chrome://extensions`), try it on the [sample invoice](https://moneyowed.vercel.app/sample-invoice). |
 | **OpenClaw and Hermes** | `agents/install.sh openclaw` or `agents/install.sh hermes` adds the skill and a weekly job. Your agent messages you only when money is owed, a promise is already missed this period, or your SLA terms change. [Set-up below](#inside-your-agent-openclaw-and-hermes). |
-| **AI agents (MCP)** | `node bin/moneyowed-mcp.js` gives Claude, Cursor or any MCP client the tools `check_credit`, `list_incidents`, `get_rule_card`, `draft_claim`, `sla_compliance`, `prepay_check`, `list_vendors`. [Set-up below](#from-claude-cursor-or-any-mcp-client). |
+| **AI agents (MCP)** | `node bin/moneyowed-mcp.js` gives Claude, Cursor or any MCP client nine tools: `check_credit`, `list_incidents`, `get_rule_card`, `draft_claim`, `sla_compliance`, `prepay_check`, `resolve_complaint`, `ask_telegraph`, `list_vendors`. [Set-up below](#from-claude-cursor-or-any-mcp-client). |
+| **Cloud bill** | Drop an AWS, Google Cloud or Azure bill export on [/bill](https://moneyowed.vercel.app/bill): every month in it is checked on what you paid per service and region. The file stays in your browser. [More below](#from-your-cloud-bill-aws-google-cloud-azure). |
 | **Command line** | `node bin/moneyowed.js check jira 2026-06 --spend 1000`, `verify <proof.json>`, `vendors`, `claim <check id>`, `prepay <vendor>`, `watch add / run / list`. [Every command below](#command-reference). |
+
+### What it is worth, and what it costs
+
+- **Money at stake.** A team paying $2,000 a month to each of the 17 vendors covered (GitHub Enterprise Cloud $6,000 a quarter), about $408,000 a year, was owed credits in **44 vendor-periods worth $14,384** in the record (fourth quarter of 2025 to November 2026), about 3.5% of the spend ([the record](https://moneyowed.vercel.app/record)). Every one of those credits is paid only if claimed in time; unclaimed, it expires.
+- **What a check costs us.** The decision itself is plain code on data we already hold: no model call. The Telegraph second opinions cost a median **$0.03 per check** (15 checks that bought answers, at most $0.05), with a median 5.3 s per paid answer ([every purchase](https://moneyowed.vercel.app/purchases.json)).
+- **How it charges.** Checking is free. For claims, a share of what the vendor actually credits (for example 20%), and nothing when the vendor credits nothing, so the fee only exists when the customer has already got money back. Teams that prefer a fixed cost pay a flat monthly fee per watched vendor instead.
+- **Before production.** Telegraph payments on mainnet, and more vendors on the same rule-card method. The bill import that replaces a typed amount with the real invoice is built ([cloud bill](#from-your-cloud-bill-aws-google-cloud-azure)).
 | **HTTP API** | `POST /api/check`, `GET /check/<id>.json`, `GET /check/<id>/proof.json`, `GET /api/cards/<vendor>`, `GET /api/vendors`. |
 
 ## In your own repo, every month
