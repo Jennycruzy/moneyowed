@@ -292,6 +292,7 @@ MONEY OWED is both a buyer and a seller on Telegraph.
 
 **As a buyer (every check).** The app pays through Telegraph's escrow path, $0.01 per answer, and stores each purchase with the miner, route, cost, latency and answer hash ([all purchases](https://moneyowed.vercel.app/purchases.json)):
 - `SLA_COMPLIANCE_GENERAL`: one answer from Telegraph's own routing, direct picks from ranked SLA miners, and our own miner (labelled as ours). Each is shown beside the contract-scoped result, with disagreements explained. The verdict always comes from the vendor's records and contract, never from a bought answer.
+- **Paid in USDC on Solana.** The node's payment offer lists Solana devnet beside escrow. With `TELEGRAPH_PAY=solana` and a Solana devnet wallet holding test USDC, the app signs a USDC transfer to Telegraph's own pay-to address through that offer ([src/solanapay.js](src/solanapay.js), the official `@x402/svm` client). Telegraph's facilitator pays the network fee and submits it, and the answer comes back with the transaction. Each Solana-paid answer shows "USDC on Solana devnet" on the check page, linked to its transaction, and the transaction is kept in the purchase log. If the Solana payment is refused, the same question is paid through escrow and the reason is kept. First live payment, 3 Dec 2026: 0.01 USDC for an `SLA_COMPLIANCE_GENERAL` answer from miner 6198 ([transaction](https://explorer.solana.com/tx/cw4LqRCmw5S3mXMPBruaC5jxx1cwKn2M8X2KLjfGsRw9ShxxHLL9rDxSDub12RuKrf4FrP7wsAHQW5Mid3BD7JW?cluster=devnet)).
 - `CONTRACT_OBLIGATION_AUDIT_GENERAL`: the vendor's own claim clause. The page shows whether each answer gives the same claim window and the same place to send the claim.
 
 Spending is capped per user and per day. A fresh answer to the same question is reused for an hour instead of being bought twice.
@@ -365,6 +366,8 @@ The repo ships the SLA texts (`data/sla`) and the test fixtures, not the inciden
 | Setting | Default | What it does |
 |---|---|---|
 | `TELEGRAPH_PRIVATE_KEY` | none | a Sepolia test wallet with test USDC deposited in Telegraph escrow; without it the app buys no answers and everything else works |
+| `TELEGRAPH_PAY` | `escrow` | `solana` pays each answer in USDC on Solana devnet first (needs `SOLANA_PRIVATE_KEY`), with escrow as the fallback |
+| `SOLANA_PRIVATE_KEY` | none | a Solana devnet wallet (base58 secret key) holding test USDC from [faucet.circle.com](https://faucet.circle.com); Telegraph pays the network fee, so it needs no SOL |
 | `TELEGRAPH_NODE` | `https://devnode.telegraphprotocol.com/engine` | the Telegraph node to buy from |
 | `SEPOLIA_RPC` | `https://ethereum-sepolia-rpc.publicnode.com` | RPC for escrow and receipts |
 | `OWN_SLA_MINER_ID` | none | your own miner's id (comma-separated if Telegraph has listed it under more than one; the first is pinned), so its answers are labelled as yours |
