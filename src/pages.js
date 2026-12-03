@@ -158,7 +158,7 @@ ${ctHtml}
     <p class="link-check ${l.label.tone}">${esc(l.label.text)}${l.asklens?.signal_hash ? ` <span class="fine mono">Telegraph answer ${esc(l.asklens.signal_hash.slice(0, 10))}…</span>` : ''}</p>`;
   }
 
-  function claimPage(id) {
+  function claimPage(id, { human = true } = {}) {
     const row = db.getCheck(id);
     if (!row) return null;
     let d;
@@ -174,7 +174,7 @@ ${ctHtml}
 <div class="split claim-split">
   <div><div class="panel letter"><div class="letter-bar"><span class="fine">${esc(d.subject)}</span><button type="button" class="btn small ghost" data-copy="#claimtext">Copy</button></div><pre id="claimtext">${esc(d.body)}</pre></div></div>
   <aside class="side">
-    <h2 class="side-h">Send to</h2><p>${esc(d.to)}</p>${linkHtml(claimLinkView(r.vendor))}
+    <h2 class="side-h">Send to</h2><p>${esc(d.to)}</p>${linkHtml(claimLinkView(r.vendor, { refresh: human }))}
     <p><a class="btn" href="${esc(mailto)}">Open in my email</a></p>
     <h2 class="side-h">Track it</h2>
     <ol class="track">${steps.map(([k, label], i) => `<li class="${at >= i ? 'done' : ''}">${label}</li>`).join('')}${status === 'refused' ? '<li class="done red">Refused</li>' : ''}${status === 'declined' ? '<li class="done">Not claiming</li>' : ''}</ol>
@@ -214,7 +214,7 @@ ${rows.map((r) => `<tr data-v="${esc(r.vendor_name)}"><td class="mono">${esc(r.p
     const st = db.minerStats();
     let ib = null; try { ib = JSON.parse(fs.readFileSync(path.join(ROOT, 'evidence', 'telegraph', 'independent-buyers.json'), 'utf8')); } catch {}
     const tx = (h) => `<a class="mono" href="https://sepolia.etherscan.io/tx/${esc(h)}">${esc(h.slice(0, 10))}…</a>`;
-    return `<section class="block" id="miner"><div class="block-head"><h2>Our SLA miner on Telegraph</h2><p>The same engine answers <b>${esc(reg.intent)}</b> for any Telegraph buyer, as miner <b class="mono">${esc(reg.miner_id)}</b>. It is run by the MONEY OWED team, so when a check here buys its answer the row says so, and it never counts as an outside opinion.</p></div>
+    return `<section class="block" id="miner"><div class="block-head"><h2>Our SLA miner on Telegraph</h2><p>The same engine answers <b>${esc(reg.intent)}</b> for any Telegraph buyer, as miner <b class="mono">${esc(reg.telegraph_id || reg.miner_id)}</b>${reg.telegraph_id && reg.telegraph_id !== reg.miner_id ? ` (YAML id ${esc(reg.miner_id)}, the number Telegraph used until 3 Dec 2026)` : ''}. It is run by the MONEY OWED team, so when a check here buys its answer the row says so, and it never counts as an outside opinion.</p></div>
 <dl class="facts"><div><dt>Registration</dt><dd>${esc(reg.registration_id)} on ${esc(reg.chain)} · ${tx(reg.register_tx)} · updated ${tx(reg.update_tx)}</dd></div>
 <div><dt>Miner file</dt><dd><a href="/miner.yaml">miner.yaml</a> · sha256 <span class="mono">${esc(yamlHash.slice(0, 16))}…</span>, the hash stored on chain</dd></div>
 <div><dt>Ask it directly</dt><dd><a class="mono" href="/miner/sla?service=GitHub&amp;period=2026-Q3&amp;detail=full">/miner/sla?service=GitHub&amp;period=2026-Q3&amp;detail=full</a></dd></div>

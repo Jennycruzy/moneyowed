@@ -117,10 +117,13 @@ function loadRecord() {
 }
 // where each claim goes, with AskLens's check of that link (kept a day; asked again in the background when older)
 const linkChecks = new LinkChecks({ file: path.join(DATA, 'linkchecks.json') });
-function claimLinkView(vendor) {
+// AskLens is asked only for people: crawlers, link previews and scripts see the saved answer and never trigger a call
+const BOT = /bot|crawl|spider|slurp|preview|fetch|curl|wget|python|go-http|node|axios|headless|monitor|uptime|scan/i;
+export const isHuman = (req) => { const ua = req.headers['user-agent'] || ''; return /mozilla/i.test(ua) && !BOT.test(ua); };
+function claimLinkView(vendor, { refresh = false } = {}) {
   const l = claimLink(vendor);
   if (!l) return null;
-  if (linkChecks.stale(l.check)) linkChecks.refresh(l.check).catch(() => {});
+  if (refresh && linkChecks.stale(l.check)) linkChecks.refresh(l.check).catch(() => {});
   const c = linkChecks.get(l.check);
   return { vendor, ...l, asklens: c, label: linkLabel(c) };
 }
@@ -187,7 +190,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && (m = /^\/check\/([\w-]+)\.json$/.exec(p))) { const r = db.getCheck(m[1]); return r ? json(res, 200, { id: m[1], ...r.result, purchases: db.purchasesFor(m[1]) }) : json(res, 404, { error: 'not found' }); }
     if (req.method === 'GET' && (m = /^\/check\/([\w-]+)$/.exec(p))) { const b = pages.checkPage(m[1]); return b ? html(res, 200, b) : html(res, 404, pages.notFound()); }
-    if (req.method === 'GET' && (m = /^\/claim\/([\w-]+)$/.exec(p))) { const b = pages.claimPage(m[1]); return b ? html(res, 200, b) : html(res, 404, pages.notFound()); }
+    if (req.method === 'GET' && (m = /^\/claim\/([\w-]+)$/.exec(p))) { const b = pages.claimPage(m[1], { human: isHuman(req) }); return b ? html(res, 200, b) : html(res, 404, pages.notFound()); }
     if (req.method === 'POST' && (m = /^\/claim\/([\w-]+)\/status$/.exec(p))) {
       const body = await readBody(req);
       if (!['sent', 'credited', 'refused', 'declined'].includes(body.status)) return json(res, 400, { error: 'bad status' });
@@ -283,7 +286,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/evidence') return html(res, 200, pages.evidencePage());
     if (req.method === 'GET' && p === '/purchases.json') return json(res, 200, db.allPurchases(500).map(({ answer, ...x }) => x));
     if (req.method === 'GET' && (m = /^\/api\/cards\/([\w-]+)$/.exec(p))) { const c = listCards().find((x) => x.vendor === m[1]); return c ? json(res, 200, c) : json(res, 404, { code: 'VENDOR_NOT_COVERED', error: `no rule card for ${m[1]}` }); }
-    if (req.method === 'GET' && (m = /^\/api\/claim-link\/([\w-]+)$/.exec(p))) { const v = claimLinkView(m[1]); return v ? json(res, 200, v) : json(res, 404, { error: `no claim address for ${m[1]}` }); }
+    if (req.method === 'GET' && (m = /^\/api\/claim-link\/([\w-]+)$/.exec(p))) { const v = claimLinkView(m[1], { refresh: isHuman(req) }); return v ? json(res, 200, v) : json(res, 404, { error: `no claim address for ${m[1]}` }); }
     if (req.method === 'GET' && p === '/api/vendors') return json(res, 200, listCards().map((c) => ({ vendor: c.vendor, name: c.name, plans: c.plans.map((pl) => ({ plan: pl.plan, label: pl.label, period: pl.period, per_region: Boolean(pl.per_region), services: pl.services.map((s) => s.service) })), regions: REGION_CHOICES[c.vendor] || null })));
     return html(res, 404, pages.notFound());
   } catch (e) {

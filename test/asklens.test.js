@@ -50,13 +50,14 @@ test('the live AskLens answer shape is read (0 of 3 answered = not confirmed, wi
   assert.equal(c.answered, 0); assert.equal(c.asked, 3);
   assert.equal(c.signal_hash, '0xfc66');
   assert.equal(c.scanners[1].verdict, 'no answer');
-  assert.match(linkLabel(c).text, /could not confirm this link on 2026-12-03 \(0 of 3 scanners answered\)/);
+  assert.match(linkLabel(c).text, /^Not checked by AskLens \(its scanners did not answer on 2026-12-03\)/);
   assert.equal(linkLabel(c).tone, 'none');
 });
 
 test('labels: safe and warning say so plainly; AskLens down is not a warning', async () => {
   const safe = await askLensUrl('https://x.com', { fetchFn: fakeFetch({ overall: 'safe', answeredCount: 2, safe: 2, totalCount: 3 }) });
-  assert.match(linkLabel(safe).text, /^Link checked by AskLens on .*: safe \(2 of 3 scanners/);
+  assert.match(linkLabel(safe).text, /^No scam signs found by AskLens on .* \(2 of 3 scanners on Telegraph\)\. AskLens looks for scam signs; that this is the vendor's own address comes from the vendor's SLA text\./);
+  assert.doesNotMatch(linkLabel(safe).text, /\bsafe\b/);
   const bad = await askLensUrl('https://x.com', { fetchFn: fakeFetch({ overall: 'suspicious', answeredCount: 2, suspicious: 1, safe: 1, totalCount: 3 }) });
   assert.equal(linkLabel(bad).tone, 'warn');
   assert.match(linkLabel(bad).text, /Do not paste the claim there/);
@@ -79,7 +80,8 @@ test('link checks are kept a day and asked once at a time', async () => {
   assert.equal(calls, 2);
   await lc.refresh('https://b'); assert.equal(calls, 3);
   t = new Date('2026-12-04T01:30:00Z'); await lc.refresh('https://b'); assert.equal(calls, 3);
-  t = new Date('2026-12-04T02:01:00Z'); await lc.refresh('https://b'); assert.equal(calls, 4);
+  t = new Date('2026-12-04T06:30:00Z'); await lc.refresh('https://b'); assert.equal(calls, 3); // no answer: asked again after 6 h, not sooner
+  t = new Date('2026-12-04T07:01:00Z'); await lc.refresh('https://b'); assert.equal(calls, 4);
   const again = new LinkChecks({ file, check, now: () => t });
   assert.equal(again.get('https://a').status, 'safe');
 });
@@ -122,7 +124,7 @@ test('prepay: a clean wallet goes ahead, with the check in the answer', async ()
   const r = await prepayCheck({ vendor: 'jira', plan: 'premium', amount: 900, pay_to: WALLET, chain: 'base' }, io('safe', paid), { now: NOW });
   assert.equal(r.decision, 'ALLOW');
   assert.equal(r.pay_to_check.chain, 'base');
-  assert.match(r.reason, /AskLens found no fraud signals/);
+  assert.match(r.reason, /No scam signs found by AskLens on the wallet it is paid to .*A clean wallet does not prove it belongs to Jira/);
   assert.equal(paid.length, 1);
 });
 
@@ -132,4 +134,29 @@ test('prepay: something that is not a wallet address is held, not sent to AskLen
   const r = await prepayCheck({ vendor: 'jira', plan: 'premium', pay_to: 'pay me at bitcoin-help.net' }, x, { now: NOW });
   assert.equal(r.decision, 'HOLD');
   assert.equal(asked, false);
+});
+
+test('our share of AskLens limits: 5 calls in 10 minutes, 20 a day, links and wallets together; over it nothing is sent', async () => {
+  const { CallBudget } = await import('../src/asklens.js');
+  let t = 0; const b = new CallBudget({ now: () => t });
+  let sent = 0; const fetchFn = async () => { sent++; return { ok: true, json: async () => ({ overall: 'safe', answeredCount: 2, safe: 2, totalCount: 2 }) }; };
+  for (let i = 0; i < 6; i++) await askLensUrl('https://x.com', { fetchFn, budget: b });
+  assert.equal(sent, 5);
+  const over = await askLensWallet('0x' + '1'.repeat(40), { fetchFn, budget: b });
+  assert.equal(over.status, 'unchecked'); assert.match(over.reason, /within its share of AskLens's call limits/); assert.equal(sent, 5);
+  for (let k = 1; k <= 4; k++) { t = k * 11 * 60000; for (let i = 0; i < 5; i++) await askLensUrl('https://x.com', { fetchFn, budget: b }); }
+  assert.equal(sent, 20);
+  t = 5 * 11 * 60000; const day = await askLensUrl('https://x.com', { fetchFn, budget: b });
+  assert.equal(day.overall, 'not_asked'); assert.equal(sent, 20);
+  assert.match(linkLabel(day).text, /^Not checked by AskLens \(not asked yet\)/);
+  t = 25 * 3600000; await askLensUrl('https://x.com', { fetchFn, budget: b }); assert.equal(sent, 21);
+});
+
+test('a budget refusal is not saved, so the next real visitor can still get a check', async () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lc-')), 'linkchecks.json');
+  let n = 0;
+  const check = async (url, { now }) => (++n === 1 ? { url, checked_at: now().toISOString(), status: 'unconfirmed', overall: 'not_asked', answered: 0 } : { url, checked_at: now().toISOString(), status: 'safe', safe: 2, answered: 2, asked: 2 });
+  const lc = new LinkChecks({ file, check, now: () => new Date('2026-12-03T00:00:00Z') });
+  await lc.refresh('https://a'); assert.equal(lc.get('https://a'), null);
+  await lc.refresh('https://a'); assert.equal(lc.get('https://a').status, 'safe');
 });

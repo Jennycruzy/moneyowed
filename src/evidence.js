@@ -5,13 +5,24 @@ import { VENDORS } from './vendors.js';
 
 export const SECOND_OPINION_MINERS = (process.env.SLA_SECOND_OPINION_MINERS || '7410311,20260828').split(',').filter(Boolean);
 
+// Our own miner's ids: the first is the one to pin. Telegraph now names our miner by its registration id (6198);
+// before 3 Dec 2026 it used the YAML id (2611217). Answers under either id are ours and are labelled so.
+const SAME_MINER = ['6198', '2611217'];
+export const ownIds = (v) => {
+  const ids = String(v || '').split(',').map((x) => x.trim()).filter(Boolean);
+  // settings saved before 3 Dec name only 2611217: either id brings the other, and 6198 is pinned first
+  return ids.some((x) => SAME_MINER.includes(x)) ? [...SAME_MINER, ...ids.filter((x) => !SAME_MINER.includes(x))] : ids;
+};
+export const isOwn = (ids, minerId) => ids.length > 0 && ids.includes(String(minerId));
+
 export async function buySecondOpinions(tg, result, { bucket, checkId, ownMinerId = process.env.OWN_SLA_MINER_ID || null, reuse = null } = {}) {
   const s = result.services.find((x) => x.credit_pct > 0) || result.services[0];
   const v = VENDORS.find((x) => x.vendor === result.vendor);
   const q = slaQuestion({ vendorName: v?.telegraph_service || result.vendor_name, serviceName: s.service, threshold: s.threshold_pct, periodStart: new Date(result.period_start), periodEnd: new Date(result.period_end), periodKey: result.period, regions: result.regions || [] });
   const plan = [{ minerId: null, label: 'Telegraph routing (auto)' }];
   for (const m of SECOND_OPINION_MINERS) plan.push({ minerId: m, label: `direct pick ${m}` });
-  if (ownMinerId) plan.push({ minerId: ownMinerId, label: 'our scoped SLA miner (disclosed: run by the same team)' });
+  const own = ownIds(ownMinerId);
+  if (own.length) plan.push({ minerId: own[0], label: 'our scoped SLA miner (disclosed: run by the same team)' });
   const out = [];
   const asked = new Set();
   for (const p of plan) {
@@ -20,7 +31,7 @@ export async function buySecondOpinions(tg, result, { bucket, checkId, ownMinerI
       const cached = reuse?.(q, p.minerId);
       const purchase = cached || await tg.ask(q, { minerId: p.minerId, bucket, checkId });
       if (purchase.miner_id) asked.add(String(purchase.miner_id));
-      out.push({ ...compare(purchase, result, s, q, { own: ownMinerId && String(purchase.miner_id) === String(ownMinerId) }), label: p.label, reused: Boolean(cached) });
+      out.push({ ...compare(purchase, result, s, q, { own: isOwn(own, purchase.miner_id) }), label: p.label, reused: Boolean(cached) });
     } catch (e) {
       if (e instanceof SpendLimitError) { out.push({ label: p.label, error: e.message, code: 'LIMIT_REACHED' }); break; }
       out.push({ label: p.label, error: e.message });
@@ -84,7 +95,8 @@ export async function buyContractTerms(tg, result, { bucket, checkId, ownMinerId
   const q = contractQuestion(result);
   const terms = claimTerms(result);
   const plan = [{ minerId: null, label: 'Telegraph routing (auto)' }];
-  if (ownMinerId) plan.push({ minerId: ownMinerId, label: 'our contract reader (disclosed: same team)' });
+  const own = ownIds(ownMinerId);
+  if (own.length) plan.push({ minerId: own[0], label: 'our contract reader (disclosed: same team)' });
   const out = []; const asked = new Set();
   for (const p of plan) {
     if (p.minerId && asked.has(String(p.minerId))) { out.push({ label: p.label, skipped: 'Telegraph routing already bought this answer; not paying twice' }); continue; }
@@ -92,7 +104,7 @@ export async function buyContractTerms(tg, result, { bucket, checkId, ownMinerId
       const cached = reuse?.(q, p.minerId);
       const purchase = cached || await tg.ask(q, { minerId: p.minerId, bucket, checkId });
       if (purchase.miner_id) asked.add(String(purchase.miner_id));
-      out.push({ ...compareTerms(purchase, terms, { own: ownMinerId && String(purchase.miner_id) === String(ownMinerId) }), label: p.label, reused: Boolean(cached) });
+      out.push({ ...compareTerms(purchase, terms, { own: isOwn(own, purchase.miner_id) }), label: p.label, reused: Boolean(cached) });
     } catch (e) {
       if (e instanceof SpendLimitError) { out.push({ label: p.label, error: e.message, code: 'LIMIT_REACHED' }); break; }
       out.push({ label: p.label, error: e.message });

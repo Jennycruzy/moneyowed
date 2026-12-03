@@ -76,7 +76,7 @@ export async function prepayCheck(req, io, { now = new Date(), rules = RULES } =
     out.pay_to_check = { ...w, by: 'AskLens' };
     if (w.status === 'dangerous') return done('BLOCK', `AskLens flagged the wallet this bill asks to be paid to (${w.address}): ${w.label || 'high risk'}${w.reason ? `. ${w.reason}` : ''}. Do not pay it; confirm the address with ${card.name} another way.`);
     if (w.status !== 'safe') return done('HOLD', `${note} The wallet this bill asks to be paid to (${w.address}) could not be checked by AskLens just now${w.reason ? ` (${w.reason.replace(/[.\s]+$/, '')})` : ''}; run the check again before paying.`);
-    out.reason = `${note} AskLens found no fraud signals on the wallet it is paid to (${w.address}).`;
+    out.reason = `${note} No scam signs found by AskLens on the wallet it is paid to (${w.address}). A clean wallet does not prove it belongs to ${card.name}; confirm the address with ${card.name} if it is new to you.`;
   }
   // pay: only through a connected payment method; nothing is ever paid without one
   if (io.pay && req.amount != null) {
@@ -97,7 +97,7 @@ export function prepayText(r, { watching = false } = {}) {
   if (r.plans_with_sla) lines.push(`  Plans with an SLA: ${r.plans_with_sla.map((p) => p.label).join(', ')}.`);
   if (r.promise && r.decision !== 'HOLD') lines.push(`  Promise: ${r.promise.map((p) => `${p.service} ${p.threshold_pct}%`).join(', ')}.`);
   for (const h of r.history.filter((x) => x.missed)) lines.push(`  ${h.period}: ${h.services.map((s) => `${s.service} ${s.uptime_pct}% (${s.covered_minutes} min down)`).join(', ')}`);
-  if (r.pay_to_check) lines.push(`  Pay-to wallet ${r.pay_to_check.address} (${r.pay_to_check.chain}), AskLens: ${{ safe: 'no fraud signals', dangerous: 'flagged', unchecked: 'no answer' }[r.pay_to_check.status] || r.pay_to_check.status}${r.pay_to_check.signal_hash ? `, Telegraph answer ${r.pay_to_check.signal_hash}` : ''}.`);
+  if (r.pay_to_check) lines.push(`  Pay-to wallet ${r.pay_to_check.address} (${r.pay_to_check.chain}), AskLens: ${{ safe: 'no scam signs found', dangerous: 'flagged', unchecked: 'not checked' }[r.pay_to_check.status] || r.pay_to_check.status}${r.pay_to_check.signal_hash ? `, Telegraph answer ${r.pay_to_check.signal_hash}` : ''}.`);
   if (r.payment) lines.push(r.payment.status === 'NOT_PAID' ? `  Payment: ${r.payment.why.replace('your payment for this plan was not sent: ', 'not made (')}).` : `  Payment: ${r.payment.status}${r.payment.reference ? ` ${r.payment.reference}` : ''}${r.payment.error ? ` (${r.payment.error})` : ''}.`);
   if (r.watch && !watching) lines.push(`  Delivery check: moneyowed watch add ${r.watch.vendor} --plan ${r.watch.plan}${r.watch.spend ? ` --spend ${r.watch.spend}` : ''}${r.watch.regions ? ` --region ${r.watch.regions.join(',')}` : ''}`);
   return lines.join('\n');

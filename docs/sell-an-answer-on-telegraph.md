@@ -97,7 +97,7 @@ An agent asks the node; the node replies `402 Payment Required` with an escrow o
 const tg = new Telegraph({ privateKey: process.env.TELEGRAPH_PRIVATE_KEY, ledger });
 const answer = await tg.ask(
   { intent: 'CONTRACT_OBLIGATION_AUDIT_GENERAL', params: { contract } },
-  { minerId: '2611217' }   // or null to let the network pick
+  { minerId: '6198' }   // our registration id (the YAML id 2611217 worked until 3 Dec 2026); or null to let the network pick
 );
 ```
 

@@ -4,7 +4,7 @@
 
 - App: **https://moneyowed.vercel.app**
 - Telegram: **[@moneyowed_claims_bot](https://t.me/moneyowed_claims_bot)**
-- Telegraph miner: **2611217** (`moneyowed-sla`): registration, accuracy evidence and evaluation material in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**
+- Telegraph miner: **6198** (`moneyowed-sla`; its YAML id 2611217 was the number Telegraph used until 3 Dec 2026): registration, accuracy evidence and evaluation material in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**
 - Network: Telegraph testnet (Ethereum Sepolia, test USDC)
 
 ## Where it plugs in
@@ -14,7 +14,7 @@ One engine, reached from wherever the people who pay vendors already work. Each 
 | Integration | What it does there | Try it | Proof |
 |---|---|---|---|
 | **Telegraph, as a buyer** | every check buys SLA and contract answers from ranked miners, $0.01 each, and shows them beside its own count | open any [check page](https://moneyowed.vercel.app/check/a4lYkfBx) | [every purchase](https://moneyowed.vercel.app/purchases.json) |
-| **Telegraph, as a seller** | miner 2611217 answers SLA compliance, server uptime, API health and contract obligation questions for any buyer; 50 paid asks so far came from 12 wallets that are not ours, 12 of them from Argus | [the four endpoints](#for-judges-run-and-verify-it-in-3-minutes) | [moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla) |
+| **Telegraph, as a seller** | miner 6198 answers SLA compliance, server uptime, API health and contract obligation questions for any buyer; 50 paid asks so far came from 12 wallets that are not ours, 12 of them from Argus | [the four endpoints](#for-judges-run-and-verify-it-in-3-minutes) | [moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla) |
 | **Agent payments (Visa CLI and any script)** | before an agent pays for a plan: PAY, DO NOT PAY or HOLD, with exit codes 0 / 3 / 4 to gate the payment | `moneyowed prepay jira --plan standard --amount 900` | [Before you pay a vendor](#before-you-pay-a-vendor) |
 | **Argus (execution for AI trading agents on Strike), both ways** | Argus asks our miner whether Strike's order-book API is healthy before every order, and stops the order if it is down. At Argus's request our `SLA_COMPLIANCE_GENERAL` miner also answers for Strike's API (for example "strike finance api" over "last 24 hours"), from our own one-minute probes, every one of them public. We ask Argus's miner (6262, CRYPTO_PRICE_USD) for the coin price when a vendor bill was paid in BTC, ETH, SOL, XRP or BNB: the credit stays in that coin, and its dollar value at check time is a paid Telegraph answer | `moneyowed check sanity 2026-10 --plan e1 --spend 0.8 --paid-in ETH` | [Argus proof page](https://tradeargusio.xyz/#/telegraph); [their code](https://github.com/softalpha0/argus/blob/telegraph-s2/server/src/telegraph/venueHealth.ts); [ours](src/argus.js); [every Strike probe](https://moneyowed.vercel.app/miner/probes/strike) |
 | **AskLens (link and wallet safety on Telegraph)** | the page or address each claim is sent to is checked by AskLens's scanners on Telegraph and labelled on the claim (safe, warning, or not confirmed); a bill's pay-to wallet is checked by AskLens before the pre-pay check says PAY | `moneyowed prepay buildkite --plan tier-2-3 --pay-to 0x...` | [a claim with its link check](https://moneyowed.vercel.app/claim/ngKkuzuI); [`/api/claim-link/bitbucket`](https://moneyowed.vercel.app/api/claim-link/bitbucket) |
@@ -296,7 +296,7 @@ MONEY OWED is both a buyer and a seller on Telegraph.
 
 Spending is capped per user and per day. A fresh answer to the same question is reused for an hour instead of being bought twice.
 
-**As a seller (miner 2611217).** The same engine answers four intents for any Telegraph buyer: `SLA_COMPLIANCE_GENERAL`, `SERVER_UPTIME_MONITOR_GENERAL`, `API_HEALTH_CHECK_GENERAL` and `CONTRACT_OBLIGATION_AUDIT_GENERAL`. For contract questions it reads each duty sentence (party, duty, deadline, condition, amounts, the clause quoted) and compares any stated facts with it. It also works three kinds of question all the way through:
+**As a seller (miner 6198, YAML id 2611217).** The same engine answers four intents for any Telegraph buyer: `SLA_COMPLIANCE_GENERAL`, `SERVER_UPTIME_MONITOR_GENERAL`, `API_HEALTH_CHECK_GENERAL` and `CONTRACT_OBLIGATION_AUDIT_GENERAL`. For contract questions it reads each duty sentence (party, duty, deadline, condition, amounts, the clause quoted) and compares any stated facts with it. It also works three kinds of question all the way through:
 - **SLA credit cases** (a monthly uptime target, credit tiers, exclusions, a claim window and what happened): minutes in the month, counted and excluded outage minutes (customer equipment, power or configuration; maintenance with enough notice), uptime, the credit tier, any add-on for a long outage, whether the claim was filed in time, and whether the credit claimed is right. Lost sales or slowness are not what an uptime SLA pays, and the answer says so.
 - **Minimum-quantity duties** ("at least 1,000 units a quarter"): each period against the minimum, the shortfall, and whether a carry-forward clause changes it.
 - **Questions with no contract text**: the answer says no clause was given and names what decides the duty, deadline, exception and breach outcome for that topic. It never invents a clause.
@@ -307,7 +307,7 @@ Every number in these answers is worked out in code ([src/slacredit.js](src/slac
 
 **Bought by others, not only by us.** Telegraph's own public records show who paid this miner. In the 360 hours to 3 Dec 2026, Telegraph routed 107 paid asks to it: 57 from our app's wallet and **50 from 12 other wallets** (25 `SLA_COMPLIANCE_GENERAL`, 19 `CONTRACT_OBLIGATION_AUDIT_GENERAL`, 6 `API_HEALTH_CHECK_GENERAL`), all answered. 12 of them are Argus's paid checks of Strike's API (6 API health, 6 Strike SLA over the last 24 hours), matching [its code](https://github.com/softalpha0/argus/blob/telegraph-s2/server/src/telegraph/venueHealth.ts); we do not know who the other buyers are; each ask's signal hash shows the paying wallet at `https://devnode.telegraphprotocol.com/engine/v1/signal/<hash>`. Re-count it yourself, no key needed: `node scripts/independent-buyers.js --hours 360` ([last result](evidence/telegraph/independent-buyers.json)).
 
-The app buys from the miner through the same escrow as from everyone else, so the seller is used by a real product: by 1 Dec 2026 the app had sent 58 requests through Telegraph and paid for 36 answers from 6 miners ($0.36 in test USDC); 13 of those paid answers (9 SLA, 4 contract) came from miner 2611217, each one labelled as ours on the result page and listed in [/purchases.json](https://moneyowed.vercel.app/purchases.json). Its registration, the daily public accuracy check (17 of 17 hand-counted vendor-months) and our evaluation material (443 pairs in three pools) are in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**.
+The app buys from the miner through the same escrow as from everyone else, so the seller is used by a real product: by 1 Dec 2026 the app had sent 58 requests through Telegraph and paid for 36 answers from 6 miners ($0.36 in test USDC); 13 of those paid answers (9 SLA, 4 contract) came from our miner (then listed as 2611217), each one labelled as ours on the result page and listed in [/purchases.json](https://moneyowed.vercel.app/purchases.json). Its registration, the daily public accuracy check (17 of 17 hand-counted vendor-months) and our evaluation material (443 pairs in three pools) are in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**.
 
 **New to Telegraph?** [Sell an answer on Telegraph](docs/sell-an-answer-on-telegraph.md) walks through how we built, registered and priced this miner, with the mistakes that cost us points.
 
@@ -367,7 +367,7 @@ The repo ships the SLA texts (`data/sla`) and the test fixtures, not the inciden
 | `TELEGRAPH_PRIVATE_KEY` | none | a Sepolia test wallet with test USDC deposited in Telegraph escrow; without it the app buys no answers and everything else works |
 | `TELEGRAPH_NODE` | `https://devnode.telegraphprotocol.com/engine` | the Telegraph node to buy from |
 | `SEPOLIA_RPC` | `https://ethereum-sepolia-rpc.publicnode.com` | RPC for escrow and receipts |
-| `OWN_SLA_MINER_ID` | none | your own miner's id, so its answers are labelled as yours |
+| `OWN_SLA_MINER_ID` | none | your own miner's id (comma-separated if Telegraph has listed it under more than one; the first is pinned), so its answers are labelled as yours |
 | `SLA_SECOND_OPINION_MINERS` | ranked SLA miners | comma-separated miner ids to ask directly for second opinions |
 | `LIMIT_PER_USER_USD` / `LIMIT_DAILY_USD` | `0.2` / `3` | Telegraph spend caps per visitor per day and for the whole server per day |
 | `TELEGRAM_BOT_TOKEN` | none | for `npm run bot` |

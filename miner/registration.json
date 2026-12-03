@@ -1,6 +1,8 @@
 {
  "intent": "SLA_COMPLIANCE_GENERAL, SERVER_UPTIME_MONITOR_GENERAL, API_HEALTH_CHECK_GENERAL, CONTRACT_OBLIGATION_AUDIT_GENERAL",
  "miner_id": "2611217",
+ "telegraph_id": "6198",
+ "note": "Telegraph names the miner by its registration id 6198; until 3 Dec 2026 it used the YAML id 2611217. Pin 6198.",
  "slug": "moneyowed-sla",
  "registration_id": "6198",
  "chain": "Ethereum Sepolia",

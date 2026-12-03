@@ -8,7 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 
 export const DEFAULT_API = 'https://moneyowed.38-49-216-59.sslip.io';
-export const DEFAULTS = { budget_usd_per_run: 0.05, budget_usd_per_month: 0.2, own_miner_id: '2611217', remind_days: 5 };
+export const DEFAULTS = { budget_usd_per_run: 0.05, budget_usd_per_month: 0.2, own_miner_id: '6198,2611217', remind_days: 5 };
 
 export function home() { return process.env.MONEYOWED_HOME || path.join(os.homedir(), '.moneyowed'); }
 const files = (dir = home()) => ({ dir, config: path.join(dir, 'watch.json'), state: path.join(dir, 'watch-state.json') });
