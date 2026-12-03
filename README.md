@@ -16,6 +16,7 @@ One engine, reached from wherever the people who pay vendors already work. Each 
 | **Telegraph, as a buyer** | every check buys SLA and contract answers from ranked miners, $0.01 each, and shows them beside its own count | open any [check page](https://moneyowed.vercel.app/check/a4lYkfBx) | [every purchase](https://moneyowed.vercel.app/purchases.json) |
 | **Telegraph, as a seller** | miner 2611217 answers SLA compliance, server uptime, API health and contract obligation questions for any buyer; 36 paid asks so far came from 9 wallets that are not ours | [the four endpoints](#for-judges-run-and-verify-it-in-3-minutes) | [moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla) |
 | **Agent payments (Visa CLI and any script)** | before an agent pays for a plan: PAY, DO NOT PAY or HOLD, with exit codes 0 / 3 / 4 to gate the payment | `moneyowed prepay jira --plan standard --amount 900` | [Before you pay a vendor](#before-you-pay-a-vendor) |
+| **AskLens (link and wallet safety on Telegraph)** | the page or address each claim is sent to is checked by AskLens's scanners on Telegraph and labelled on the claim (safe, warning, or not confirmed); a bill's pay-to wallet is checked by AskLens before the pre-pay check says PAY | `moneyowed prepay buildkite --plan tier-2-3 --pay-to 0x...` | [a claim with its link check](https://moneyowed.vercel.app/claim/ngKkuzuI); [`/api/claim-link/bitbucket`](https://moneyowed.vercel.app/api/claim-link/bitbucket) |
 | **NVIDIA Nemotron** | three NVIDIA-hosted models against the engine on 120 hand-counted service-periods: accuracy, owed credits caught, false claims, time and cost | `node scripts/model-bench.js --model <id>` re-runs it on any model | [write-up, prompt, every answer](evidence/nvidia); [re-run it](evidence/bench) |
 | **OpenClaw and Hermes (Mission 09)** | a weekly watch inside your agent that speaks only when money is owed, a window is closing, a saved answer went stale or terms changed; buys Telegraph answers inside a per-run and per-month budget | `agents/install.sh openclaw` | [five recorded runs](evidence/mission09) |
 | **Tencent Hunyuan** | a support team's customer requests (refunds, credits, outages) resolved: Hunyuan reads the message and writes the reply, MONEY OWED decides, and a reply with any number not in the decision is replaced | `moneyowed resolve "Jira was down in June 2026..."` | [24 cases, every reply, cost per case](evidence/tencent) |
@@ -203,6 +204,8 @@ PAY: Sanity Enterprise E1, $3,000
   Now watching sanity e1 every month for the uptime it promised.
 ```
 
+When the bill asks to be paid to a wallet, add `--pay-to 0x...` (and `--chain base` if it is on Base). [AskLens](https://github.com/Sireadell/asklens) checks the address with a fraud scanner on Telegraph first: a flagged wallet is DO NOT PAY whatever the vendor's record, a wallet it cannot check right now is HOLD, and the answer carries the Telegraph answer hash.
+
 Exit code 0 = pay, 3 = block, 4 = hold, so a script or agent can gate the payment on it. The same check is the `prepay_check` tool in the MCP server. Plans with no SLA are listed on each rule card (`no_sla_plans`), each with the sentence from the vendor's SLA text that leaves it out, and the card check fails if that sentence is no longer in the text.
 
 ## Resolve a customer's request (Tencent Hunyuan)
@@ -254,9 +257,9 @@ Then ask, for example, *"Did GitHub owe us a credit for 2026-Q3 on a $6,000 bill
 | `check_credit` | verdict, uptime, minutes counted, credit and last day to claim for one vendor and period, with the proof link |
 | `list_incidents` | every incident in the period, each marked counted or not, with the reason |
 | `get_rule_card` | the vendor's promise, credit tiers, cap and claim rules, each with the SLA sentence it comes from |
-| `draft_claim` | the claim email for a check, ready to send |
+| `draft_claim` | the claim email for a check, ready to send, with where to send it and AskLens's check of that link |
 | `sla_compliance` | the answer our Telegraph miner gives for `SLA_COMPLIANCE_GENERAL` |
-| `prepay_check` | PAY, DO NOT PAY or HOLD for a plan you are about to buy, with the reason |
+| `prepay_check` | PAY, DO NOT PAY or HOLD for a plan you are about to buy, with the reason; give `pay_to` and AskLens checks the wallet first |
 | `resolve_complaint` | a customer's message about an outage, refund or credit: the decision (ENTITLED, NOT_ENTITLED, WINDOW_CLOSED, NO_SLA, NOT_COVERED, NEED_INFO), the amount and last day to claim, and a reply ready to send (needs `OPENROUTER_API_KEY`) |
 | `ask_telegraph` | buys one answer from Telegraph's ranked miners (about $0.01, your own testnet key in `~/.moneyowed/.env`, capped by `MONEYOWED_TELEGRAPH_DAY_USD`, default $0.10 a day), for vendors and questions MONEY OWED does not cover; each purchase is logged in `~/.moneyowed/telegraph-purchases.jsonl` |
 | `list_vendors` | vendor ids and plans |
