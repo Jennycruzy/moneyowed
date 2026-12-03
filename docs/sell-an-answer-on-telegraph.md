@@ -91,7 +91,7 @@ Cost for us: under 0.0001 test ETH in gas per registration, plus the 2 test-USDC
 
 ## 5. Buy an answer yourself
 
-An agent asks the node; the node replies `402 Payment Required` with an escrow offer; the agent signs the offer and asks again with the signature in an `X-PAYMENT` header. Our client is 80 lines with one dependency (`viem`): [src/telegraph.js](../src/telegraph.js).
+An agent asks the node; the node replies `402 Payment Required` with its payment offers; the agent signs one and asks again with it in an `X-PAYMENT` header. On 3 Dec 2026 the offers were Telegraph escrow (Ethereum Sepolia), USDC on Base Sepolia, and USDC on Solana devnet. Our client pays escrow with `viem` ([src/telegraph.js](../src/telegraph.js)), and Solana with the official `@x402/svm` client ([src/solanapay.js](../src/solanapay.js)) when `TELEGRAPH_PAY=solana` and `SOLANA_PRIVATE_KEY` are set.
 
 ```js
 const tg = new Telegraph({ privateKey: process.env.TELEGRAPH_PRIVATE_KEY, ledger });
@@ -101,7 +101,7 @@ const answer = await tg.ask(
 );
 ```
 
-Before the first purchase, deposit test USDC into escrow on the Telegraph contract; it took about ten minutes to show as spendable. Each of the 21 answers our app has bought so far cost $0.01 and took between 2 and 30 seconds end to end. Keep the receipt the node returns and a hash of the answer; MONEY OWED shows both on every check, with what each miner said.
+For escrow, deposit test USDC on the Telegraph contract before the first purchase; it took about ten minutes to show as spendable. For Solana, put test USDC from [faucet.circle.com](https://faucet.circle.com) (network: Solana Devnet) in a devnet wallet; no SOL is needed, because Telegraph's facilitator pays the network fee, and each answer comes back with its Solana transaction ([our first one](https://explorer.solana.com/tx/cw4LqRCmw5S3mXMPBruaC5jxx1cwKn2M8X2KLjfGsRw9ShxxHLL9rDxSDub12RuKrf4FrP7wsAHQW5Mid3BD7JW?cluster=devnet)). Every answer our app has bought cost $0.01 and took between 2 and 30 seconds end to end. Keep the receipt the node returns and a hash of the answer; MONEY OWED shows both on every check, with what each miner said.
 
 ## 6. See how you rank
 
@@ -120,6 +120,9 @@ Scores are recomputed each epoch (a few hours). If a judgment intent has a publi
 | Registration script stops with "served YAML differs" | Server not redeployed after a YAML edit | Deploy first, then register |
 | `414` or `413` from your server | Long questions in the query string or body | Raise the proxy limits, accept POST |
 | Paid ask fails right after depositing | Escrow deposit not visible yet | Wait about ten minutes |
+| Solana payment answered with a plain `402 payment required` and no reason | The devnet wallet holds no USDC (or no USDC account yet) | Send test USDC to it from faucet.circle.com, network Solana Devnet |
+| `400 unknown param "plan"` on `SLA_COMPLIANCE_GENERAL` | The intent's input is `service` and `period` only | Put the plan in the service text: `"bitbucket premium"` |
+| `400 retired_miner_id` on a pinned ask | Telegraph now names miners by registration id | Pin the registration id (ours: 6198) |
 
 ## Try ours
 
