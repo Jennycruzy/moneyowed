@@ -19,6 +19,7 @@ import { claimLink } from './claimlinks.js';
 import { readCoin, priceFromArgus, applyCoin } from './argus.js';
 import { LinkChecks, linkLabel } from './asklens.js';
 import { answerSla, abstainSla, shortView, ERROR_STATUS } from './miner.js';
+import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
 import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer, apiHealthAnswer } from './probe.js';
 
@@ -201,6 +202,16 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'text/csv; charset=utf-8' });
       return res.end([cols.join(','), ...r.rows.map((x) => cols.map((c) => JSON.stringify(x[c] ?? '')).join(','))].join('\n'));
     }
+    let vm;
+    if (req.method === 'GET' && (vm = /^\/miner\/probes\/([a-z]+)$/.exec(p))) {
+      // Every probe behind a venue answer, so anyone can recount it. ?hours=N (default 24, at most 720).
+      const v = VENUES.find((x) => x.id === vm[1]);
+      if (!v) return json(res, 404, { error: { code: 'NOT_FOUND', message: 'unknown venue' } });
+      const hours = Math.min(720, Math.max(1, Number(url.searchParams.get('hours')) || 24));
+      const end = new Date(), start = new Date(+end - hours * 3600000);
+      const rows = readProbes(v.id, start, end);
+      return json(res, 200, { venue: v.name, url: v.url, rule: 'up = HTTP 200 with valid JSON within 8 s; one probe a minute', from: start.toISOString(), to: end.toISOString(), probes: rows.length, up: rows.filter((r) => r.up).length, rows });
+    }
     if ((p === '/miner/sla' || p === '/sla-compliance') && (req.method === 'GET' || req.method === 'POST')) {
       const t0 = Date.now();
       let q = Object.fromEntries(url.searchParams);
@@ -286,5 +297,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 const PORT = Number(process.env.PORT || 8787);
+if (process.env.MONEYOWED_VENUE_PROBES !== 'off' && !process.env.NODE_TEST_CONTEXT) startVenueProbes();
 server.listen(PORT, process.env.HOST || '127.0.0.1', () => console.log(`MONEY OWED on http://${process.env.HOST || '127.0.0.1'}:${PORT} (telegraph ${tg ? 'on' : 'off'})`));
 export default server;

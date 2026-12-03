@@ -4,6 +4,7 @@ import { listCards } from './cards.js';
 import { checkCredit, measureWindow, CheckError, METHOD_VERSION } from './engine.js';
 import { periodBounds } from './lib/time.js';
 import { VENDORS } from './vendors.js';
+import { venueFor, answerVenue } from './venues.js';
 
 const HISTORY_URL = { aws: 'https://health.aws.amazon.com/health/status', gcp: 'https://status.cloud.google.com/incidents.json', azure: 'https://azure.status.microsoft/en-us/status/history/' };
 
@@ -147,6 +148,12 @@ const iso = (d) => (d ? new Date(d).toISOString() : null);
 export function answerSla(q, { now = new Date() } = {}) {
   const serviceText = q.service || q.question || q.query || '';
   const periodText = q.period ?? (q.service ? '' : (String(q.question || q.query || '').match(/(last|past|previous)\s+\d*\s*\w+|\d{4}-q[1-4]|q[1-4]\s+\d{4}|\d{4}-\d{2}-\d{2}\s*(to|until|through)\s*\d{4}-\d{2}-\d{2}|\d{4}-\d{2}(?!-)|(january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{4}/i) || [''])[0]);
+  const venue = venueFor(serviceText);
+  if (venue) {
+    const pv = parsePeriod(periodText, now);
+    if (pv.start >= now) throw new CheckError('BAD_INPUT', `period "${String(periodText).slice(0, 60)}" has not started yet; uptime can only be measured for past time.`);
+    return answerVenue(venue, pv, { now, method: METHOD_VERSION });
+  }
   const { card, plan, service, regions, defaulted } = parseService(serviceText, q.plan);
   const p = parsePeriod(periodText, now);
   if (p.start >= now) throw new CheckError('BAD_INPUT', `period "${String(periodText).slice(0, 60)}" has not started yet; uptime can only be measured for past time.`);
@@ -244,18 +251,21 @@ export function shortView(a) {
     ? (a.already_missed
       ? `SLA BREACHED, PERIOD STILL RUNNING: ${a.downtime_minutes} min counted outage already exceeds the ${a.allowed_downtime_minutes} min the whole period allows`
       : `PERIOD IN PROGRESS: ${a.uptime_pct}% uptime so far against a ${a.sla_target_pct}% target, final on ${String(a.final_on).slice(0, 10)}`)
-    : `${a.compliant ? 'SLA MET' : 'SLA BREACHED'}: ${a.uptime_pct}% uptime against a ${a.sla_target_pct}% target`;
+    : a.probes != null
+      ? `${a.compliant ? 'SLA MET' : 'SLA BREACHED'}: ${a.uptime_pct}% uptime against a ${a.sla_target_pct}% reference target (no published SLA), from ${a.probes} one-minute probe${a.probes === 1 ? '' : 's'}${a.notes?.length ? ` since ${String(a.measured_from).slice(0, 16).replace('T', ' ')} UTC` : ''}`
+      : `${a.compliant ? 'SLA MET' : 'SLA BREACHED'}: ${a.uptime_pct}% uptime against a ${a.sla_target_pct}% target`;
   const reasons = a.in_progress
     ? [a.already_missed ? `counted outage already exceeds the whole period's allowance (${a.downtime_minutes} of ${a.allowed_downtime_minutes} min)` : `period still running: ${a.downtime_minutes} of ${a.allowed_downtime_minutes} allowed minutes used so far`]
     : a.compliant ? [] : [`uptime ${a.uptime_pct}% is below the ${a.sla_target_pct}% target (${a.downtime_minutes} min counted outage, ${a.allowed_downtime_minutes} min allowed)`];
   const extra = {};
-  for (const k of ['downtime_minutes', 'allowed_downtime_minutes', 'incidents_counted', 'credit_pct', 'claim_deadline', 'last_day_to_claim', 'claim_deadline_later', 'last_day_to_claim_later', 'in_progress', 'measured_to', 'final_on']) if (a[k] != null) extra[k] = a[k];
+  for (const k of ['downtime_minutes', 'allowed_downtime_minutes', 'probes', 'probe_coverage_pct', 'measured_from', 'latency_p95_ms', 'incidents_counted', 'credit_pct', 'claim_deadline', 'last_day_to_claim', 'claim_deadline_later', 'last_day_to_claim_later', 'in_progress', 'measured_to', 'final_on']) if (a[k] != null) extra[k] = a[k];
   return {
     summary: `${a.service} over ${a.period}: ${verdict}.`,
     sla: { breached: a.in_progress ? (a.already_missed ? true : null) : !a.compliant, target_pct: a.sla_target_pct, reasons, summary: verdict },
     ...head, ...extra,
     answer: a.answer,
-    status: a.in_progress ? 'in_progress' : 'assessed', data_source: DATA_SOURCE, method: METHOD_TEXT,
+    ...(a.target_note ? { target_note: a.target_note } : {}),
+    status: a.in_progress ? 'in_progress' : 'assessed', data_source: a.data_source || DATA_SOURCE, method: a.method_text || METHOD_TEXT,
   };
 }
 
