@@ -136,7 +136,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (req.method === 'GET' && p === '/') {
       try { return html(res, 200, renderLanding(landingData(DATA, db), { vendorsOptions: listCards().map((c) => `<option value="${esc(c.vendor)}">${esc(c.name)}</option>`).join('') })); }
-      catch (e) { console.error('landing', e); return html(res, 200, pages.checkForm()); }
+      catch (e) { console.error(e.code === 'ENOENT' ? 'home page: no data/record.json yet; run npm run collect, then npm run record' : e); return html(res, 200, pages.checkForm()); }
     }
     if (req.method === 'GET' && p === '/check') return html(res, 200, pages.checkForm(Object.fromEntries(url.searchParams)));
     if (req.method === 'GET' && p === '/bill') return html(res, 200, pages.billPage());

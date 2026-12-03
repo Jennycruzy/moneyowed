@@ -7,32 +7,26 @@
 - Telegraph miner: **6198** (`moneyowed-sla`; its YAML id 2611217 was the number Telegraph used until 3 Dec 2026): registration, accuracy evidence and evaluation material in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**
 - Network: Telegraph testnet (test USDC). Answers are paid on Solana devnet through Telegraph's own payment offer, with Telegraph escrow on Ethereum Sepolia as the fallback; the miner is registered on Ethereum Sepolia
 
-## Where it plugs in
+## About
 
-One engine, reached from wherever the people who pay vendors already work. Each line links to the section with the command and what you should see.
+Paid plans at GitHub, Atlassian, Vercel, AWS and others come with a written uptime promise. When the vendor misses it, part of the bill is owed back, but only if the customer claims it in time and in the vendor's format. Most never do, so the money expires.
 
-| Integration | What it does there | Try it | Proof |
-|---|---|---|---|
-| **Telegraph, as a buyer** | every check buys SLA and contract answers from ranked miners, $0.01 each, and shows them beside its own count | open any [check page](https://moneyowed.vercel.app/check/a4lYkfBx) | [every purchase](https://moneyowed.vercel.app/purchases.json) |
-| **Telegraph, as a seller** | miner 6198 answers SLA compliance, server uptime, API health and contract obligation questions for any buyer; 50 paid asks so far came from 12 wallets that are not ours, 12 of them from Argus | [the four endpoints](#for-judges-run-and-verify-it-in-3-minutes) | [moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla) |
-| **Agent payments (Visa CLI and any script)** | before an agent pays for a plan: PAY, DO NOT PAY or HOLD, with exit codes 0 / 3 / 4 to gate the payment | `moneyowed prepay jira --plan standard --amount 900` | [Before you pay a vendor](#before-you-pay-a-vendor) |
-| **Argus (execution for AI trading agents on Strike), both ways** | Argus asks our miner whether Strike's order-book API is healthy before every order, and stops the order if it is down. At Argus's request our `SLA_COMPLIANCE_GENERAL` miner also answers for Strike's API (for example "strike finance api" over "last 24 hours"), from our own one-minute probes, every one of them public. We ask Argus's miner (6262, CRYPTO_PRICE_USD) for the coin price when a vendor bill was paid in BTC, ETH, SOL, XRP or BNB: the credit stays in that coin, and its dollar value at check time is a paid Telegraph answer | `moneyowed check sanity 2026-10 --plan e1 --spend 0.8 --paid-in ETH` | [Argus proof page](https://tradeargusio.xyz/#/telegraph); [their code](https://github.com/softalpha0/argus/blob/telegraph-s2/server/src/telegraph/venueHealth.ts); [ours](src/argus.js); [every Strike probe](https://moneyowed.vercel.app/miner/probes/strike) |
-| **Solana (USDC payments)** | Each Telegraph answer a check buys is paid in test USDC on Solana devnet through Telegraph's own payment offer, and the check page links every payment's transaction; escrow is the fallback | `TELEGRAPH_PAY=solana SOLANA_PRIVATE_KEY=... npm start` | [a live check paid on Solana](https://moneyowed.vercel.app/check/EridXacw); [first transaction](https://explorer.solana.com/tx/cw4LqRCmw5S3mXMPBruaC5jxx1cwKn2M8X2KLjfGsRw9ShxxHLL9rDxSDub12RuKrf4FrP7wsAHQW5Mid3BD7JW?cluster=devnet); [code](src/solanapay.js) |
-| **AskLens (link and wallet safety on Telegraph)** | the page or address each claim is sent to is checked by AskLens's scanners on Telegraph and labelled on the claim (safe, warning, or not confirmed); a bill's pay-to wallet is checked by AskLens before the pre-pay check says PAY | `moneyowed prepay buildkite --plan tier-2-3 --pay-to 0x...` | [a claim with its link check](https://moneyowed.vercel.app/claim/ngKkuzuI); [`/api/claim-link/bitbucket`](https://moneyowed.vercel.app/api/claim-link/bitbucket) |
-| **NVIDIA Nemotron** | three NVIDIA-hosted models against the engine on 120 hand-counted service-periods: accuracy, owed credits caught, false claims, time and cost | `node scripts/model-bench.js --model <id>` re-runs it on any model | [write-up, prompt, every answer](evidence/nvidia); [re-run it](evidence/bench) |
-| **OpenClaw and Hermes (Mission 09)** | a weekly watch inside your agent that speaks only when money is owed, a window is closing, a saved answer went stale or terms changed; buys Telegraph answers inside a per-run and per-month budget | `agents/install.sh openclaw` | [five recorded runs](evidence/mission09) |
-| **Tencent Hunyuan** | a support team's customer requests (refunds, credits, outages) resolved: Hunyuan reads the message and writes the reply, MONEY OWED decides, and a reply with any number not in the decision is replaced | `moneyowed resolve "Jira was down in June 2026..."` | [24 cases, every reply, cost per case](evidence/tencent) |
-| **NVIDIA NeMo Agent Toolkit** | a Nemotron agent with the MONEY OWED tools: credit owed, pay or not, and second opinions bought on Telegraph for vendors we do not cover | `nat run --config_file agents/nemo/config.yml --input "..."` | [three jobs, every tool call](agents/nemo) |
-| **Claude, Cursor and any MCP client** | 9 tools: check a credit, list incidents, read the terms, draft the claim, ask the miner, pre-pay check, resolve a customer's request, buy a Telegraph answer, list vendors | `claude mcp add moneyowed -- node bin/moneyowed-mcp.js` | [MCP set-up](#from-claude-cursor-or-any-mcp-client) |
-| **GitHub Actions** | checks your vendors on the 2nd of each month and opens an issue when a credit is owed | `uses: Jennycruzy/moneyowed@build` | [issue #1](https://github.com/Jennycruzy/moneyowed/issues/1) |
-| **Telegram** | `/check jira 2026-09 2000` in chat | [@moneyowed_claims_bot](https://t.me/moneyowed_claims_bot) | |
-| **Command line** | every check, the proof re-check, the claim email and the watch list | `node bin/moneyowed.js verify proof.json` | [Command reference](#command-reference) |
+- **What it does.** For 17 vendors, MONEY OWED reads the vendor's own status history and SLA, works out whether the promise was missed, the credit and the last day to claim, and drafts the claim. Every result comes with a proof file anyone can re-check offline.
+- **How it decides.** Plain code counts only the minutes the vendor itself marked a covered service as down, under the contract's own words, each number next to the sentence it comes from. No model sets a number. Checked against hand counts: 57 of 57 service-periods, and 120 of 120 in the comparison with NVIDIA models.
+- **Telegraph, both ways.** Every check buys second opinions from other miners on Telegraph ($0.01 each, paid in USDC on Solana devnet). Our miner 6198 sells answers from the same engine: 55 paid asks from 13 wallets that are not ours, among them Argus, which checks Strike's API through it before every order.
+- **Where people use it.** The website, a Telegram bot, the command line, a GitHub Action, an MCP server, OpenClaw and Hermes agents, an NVIDIA NeMo agent, a pre-pay check for agent payments, and support replies with Tencent Hunyuan.
+- **Status.** Live on Telegraph testnet with test USDC. It drafts claims and never sends them. MIT licence.
 
----
+## For judges: verify it first (3 minutes)
 
-## For judges: run and verify it in 3 minutes
+No account, key or wallet needed. **One command checks all of it** from a clone and prints PASS or FAIL for each claim below (about 2 minutes):
 
-No account, key or wallet needed.
+```bash
+git clone https://github.com/Jennycruzy/moneyowed && cd moneyowed && npm install
+node scripts/judge.mjs
+```
+
+It ends with `18 of 18 passed`. Or check each step by hand:
 
 **1. See a real credit (30 s).** Open **[Jira Premium, June 2026, on a $1,000 bill](https://moneyowed.vercel.app/check/a4lYkfBx)**.
 You should see: *"$250.00 was owed. The last day to claim was 15 Jul 2026."*, Jira at **98.97%** against its 99.9% promise, and all 7 incidents in June. Each one is marked counted or not, with the reason (3 counted, 445 minutes). Open **The contract terms used** to read Atlassian's own sentences behind the 99.9% and the 25% credit.
@@ -62,10 +56,37 @@ You should see `VERIFIED: same verdict, uptime, minutes, credit and deadline as 
 | `CONTRACT_OBLIGATION_AUDIT_GENERAL` | [a minimum purchase duty](https://moneyowed.vercel.app/contract-obligations?contract=A%20distribution%20agreement%20requires%20the%20distributor%20to%20buy%20a%20minimum%20of%201%2C000%20units%20a%20quarter.%20It%20bought%20800%20in%20Q2%20and%201%2C300%20in%20Q3.%20The%20contract%20has%20no%20carry-forward%20clause.%20Is%20Q2%20a%20breach%3F) | **Yes, Q2 is a breach**: 800 units, 200 short of 1,000, and no carry-forward |
 | any | [a cloud-metadata address](https://moneyowed.vercel.app/server-uptime?url=http://169.254.169.254/) | refused, never fetched |
 
+**5. See who pays the miner (30 s).** [One of Argus's paid asks](https://devnode.telegraphprotocol.com/engine/v1/signal/0x270dcf5a66a12247d81c473c3696e75ab6f26eb13c128f27a41f370b8d6efcf4) on Telegraph's own record: Argus's wallet, our miner (`moneyowed-sla`, 6198), the Strike URL it asked about and the payment transaction. [Every paid ask to our miner](evidence/telegraph/independent-buyers.json), recounted from Telegraph's public feed on 3 Dec 2026: 120 in 360 hours, 55 of them from 13 wallets that are not ours. Recount it now with `node scripts/judge.mjs --buyers` (a few minutes; the window moves, so the numbers grow).
+
+**6. See an answer paid in USDC on Solana (30 s).** [This Bitbucket Premium check](https://moneyowed.vercel.app/check/EridXacw) bought its Telegraph answers in test USDC on Solana devnet; each row links its transaction ([the first one](https://explorer.solana.com/tx/cw4LqRCmw5S3mXMPBruaC5jxx1cwKn2M8X2KLjfGsRw9ShxxHLL9rDxSDub12RuKrf4FrP7wsAHQW5Mid3BD7JW?cluster=devnet)).
+
 **Optional, 2 more minutes:**
 - [Run your own check](https://moneyowed.vercel.app/check): pick a vendor, a period and your bill.
 - See the [GitHub Action](#in-your-own-repo-every-month) open a real claim issue: [issue #1](https://github.com/Jennycruzy/moneyowed/issues/1), from [this run](https://github.com/Jennycruzy/moneyowed/actions/workflows/sla-credits.yml).
 - Read every Telegraph purchase the app has made: [/purchases.json](https://moneyowed.vercel.app/purchases.json).
+
+---
+
+## Where it plugs in
+
+One engine, reached from wherever the people who pay vendors already work. Each line links to the section with the command and what you should see.
+
+| Integration | What it does there | Try it | Proof |
+|---|---|---|---|
+| **Telegraph, as a buyer** | every check buys SLA and contract answers from ranked miners, $0.01 each, and shows them beside its own count | open any [check page](https://moneyowed.vercel.app/check/a4lYkfBx) | [every purchase](https://moneyowed.vercel.app/purchases.json) |
+| **Telegraph, as a seller** | miner 6198 answers SLA compliance, server uptime, API health and contract obligation questions for any buyer; 55 paid asks so far came from 13 wallets that are not ours, 12 of them from Argus | [the four endpoints](#for-judges-verify-it-first-3-minutes) | [moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla) |
+| **Agent payments (Visa CLI and any script)** | before an agent pays for a plan: PAY, DO NOT PAY or HOLD, with exit codes 0 / 3 / 4 to gate the payment | `moneyowed prepay jira --plan standard --amount 900` | [Before you pay a vendor](#before-you-pay-a-vendor) |
+| **Argus (execution for AI trading agents on Strike), both ways** | Argus asks our miner whether Strike's order-book API is healthy before every order, and stops the order if it is down. At Argus's request our `SLA_COMPLIANCE_GENERAL` miner also answers for Strike's API (for example "strike finance api" over "last 24 hours"), from our own one-minute probes, every one of them public. We ask Argus's miner (6262, CRYPTO_PRICE_USD) for the coin price when a vendor bill was paid in BTC, ETH, SOL, XRP or BNB: the credit stays in that coin, and its dollar value at check time is a paid Telegraph answer | `moneyowed check sanity 2026-10 --plan e1 --spend 0.8 --paid-in ETH` | [Argus proof page](https://tradeargusio.xyz/#/telegraph); [their code](https://github.com/softalpha0/argus/blob/telegraph-s2/server/src/telegraph/venueHealth.ts); [ours](src/argus.js); [every Strike probe](https://moneyowed.vercel.app/miner/probes/strike) |
+| **Solana (USDC payments)** | Each Telegraph answer a check buys is paid in test USDC on Solana devnet through Telegraph's own payment offer, and the check page links every payment's transaction; escrow is the fallback | `TELEGRAPH_PAY=solana SOLANA_PRIVATE_KEY=... npm start` | [a live check paid on Solana](https://moneyowed.vercel.app/check/EridXacw); [first transaction](https://explorer.solana.com/tx/cw4LqRCmw5S3mXMPBruaC5jxx1cwKn2M8X2KLjfGsRw9ShxxHLL9rDxSDub12RuKrf4FrP7wsAHQW5Mid3BD7JW?cluster=devnet); [code](src/solanapay.js) |
+| **AskLens (link and wallet safety on Telegraph)** | the page or address each claim is sent to is checked by AskLens's scanners on Telegraph and labelled on the claim (safe, warning, or not confirmed); a bill's pay-to wallet is checked by AskLens before the pre-pay check says PAY | `moneyowed prepay buildkite --plan tier-2-3 --pay-to 0x...` | [a claim with its link check](https://moneyowed.vercel.app/claim/ngKkuzuI); [`/api/claim-link/bitbucket`](https://moneyowed.vercel.app/api/claim-link/bitbucket) |
+| **NVIDIA Nemotron** | three NVIDIA-hosted models against the engine on 120 hand-counted service-periods: accuracy, owed credits caught, false claims, time and cost | `node scripts/model-bench.js --model <id>` re-runs it on any model | [write-up, prompt, every answer](evidence/nvidia); [re-run it](evidence/bench) |
+| **OpenClaw and Hermes (Mission 09)** | a weekly watch inside your agent that speaks only when money is owed, a window is closing, a saved answer went stale or terms changed; buys Telegraph answers inside a per-run and per-month budget | `agents/install.sh openclaw` | [five recorded runs](evidence/mission09) |
+| **Tencent Hunyuan** | a support team's customer requests (refunds, credits, outages) resolved: Hunyuan reads the message and writes the reply, MONEY OWED decides, and a reply with any number not in the decision is replaced | `moneyowed resolve "Jira was down in June 2026..."` | [24 cases, every reply, cost per case](evidence/tencent) |
+| **NVIDIA NeMo Agent Toolkit** | a Nemotron agent with the MONEY OWED tools: credit owed, pay or not, and second opinions bought on Telegraph for vendors we do not cover | `nat run --config_file agents/nemo/config.yml --input "..."` | [three jobs, every tool call](agents/nemo) |
+| **Claude, Cursor and any MCP client** | 9 tools: check a credit, list incidents, read the terms, draft the claim, ask the miner, pre-pay check, resolve a customer's request, buy a Telegraph answer, list vendors | `claude mcp add moneyowed -- node bin/moneyowed-mcp.js` | [MCP set-up](#from-claude-cursor-or-any-mcp-client) |
+| **GitHub Actions** | checks your vendors on the 2nd of each month and opens an issue when a credit is owed | `uses: Jennycruzy/moneyowed@build` | [issue #1](https://github.com/Jennycruzy/moneyowed/issues/1) |
+| **Telegram** | `/check jira 2026-09 2000` in chat | [@moneyowed_claims_bot](https://t.me/moneyowed_claims_bot) | |
+| **Command line** | every check, the proof re-check, the claim email and the watch list | `node bin/moneyowed.js verify proof.json` | [Command reference](#command-reference) |
 
 ---
 
@@ -145,7 +166,7 @@ moneyowed watch run                 # once now; after that, every Monday 09:00
 
 The installer needs Node 22 or newer. It puts the `moneyowed` command on your path with `npm install -g`; if npm's global folder is not writable (common on Linux without sudo), it installs to `~/.moneyowed/npm/bin` instead and prints the line to add to your `~/.bashrc` or `~/.zshrc`. Without the installer, every command below also works from the clone as `node bin/moneyowed.js ...`.
 
-It also copies the skill (`agents/moneyowed/SKILL.md`) and schedules a weekly job that runs the check itself, with no model call. On OpenClaw it is a command automation; on Hermes it is a no-agent cron script. Nothing new means no message. A first run looks like this:
+It also copies the skill (`agents/moneyowed/SKILL.md`) and schedules a weekly job that runs the check itself, with no model call. On OpenClaw it is a command automation; on Hermes it is a no-agent cron script. Nothing new means no message. A first run on 26 Nov 2026 looked like this (Vercel's October claim window has since closed, so a run today reports only GitHub):
 
 ```
 Vercel owes you $200 for 2026-10 (Vercel Enterprise).
@@ -214,6 +235,8 @@ Exit code 0 = pay, 3 = block, 4 = hold, so a script or agent can gate the paymen
 ## Resolve a customer's request (Tencent Hunyuan)
 
 For a support team that gets "the service was down, we want our money back": paste the message, get the decision and a reply to send. Tencent Hunyuan reads the message (vendor, plan, period, bill) and writes the reply. MONEY OWED's check makes the decision from the vendor's own incident records and SLA. Code checks the model's reading against the vendor list, works out "last month" and "last quarter" from the date itself, and replaces any reply that uses a number or date that is not in the decision.
+
+It needs your own OpenRouter key. One run on 1 Dec 2026 (the decision and its numbers come from the check and are the same every time; the reply's wording can change):
 
 ```
 $ export OPENROUTER_API_KEY=sk-or-...
@@ -292,7 +315,7 @@ Every command talks to the public API at `https://moneyowed.38-49-216-59.sslip.i
 MONEY OWED is both a buyer and a seller on Telegraph.
 
 **As a buyer (every check).** The app pays $0.01 per answer, in test USDC on Solana devnet (below), or through Telegraph's escrow path when Solana is off or refused, and stores each purchase with the miner, route, cost, latency and answer hash ([all purchases](https://moneyowed.vercel.app/purchases.json)):
-- `SLA_COMPLIANCE_GENERAL`: one answer from Telegraph's own routing, direct picks from ranked SLA miners, and our own miner (labelled as ours). Each is shown beside the contract-scoped result, with disagreements explained. The verdict always comes from the vendor's records and contract, never from a bought answer.
+- `SLA_COMPLIANCE_GENERAL`: one answer from Telegraph's own routing, two SLA miners asked directly (`SLA_SECOND_OPINION_MINERS`), and our own miner (labelled as ours). Each is shown beside the contract-scoped result, with disagreements explained. The verdict always comes from the vendor's records and contract, never from a bought answer.
 - **Paid in USDC on Solana.** The node's payment offer lists Solana devnet beside escrow. With `TELEGRAPH_PAY=solana` and a Solana devnet wallet holding test USDC, the app signs a USDC transfer to Telegraph's own pay-to address through that offer ([src/solanapay.js](src/solanapay.js), the official `@x402/svm` client). Telegraph's facilitator pays the network fee and submits it, and the answer comes back with the transaction. Each Solana-paid answer shows "USDC on Solana devnet" on the check page, linked to its transaction, and the transaction is kept in the purchase log. If the Solana payment is refused, the same question is paid through escrow and the reason is kept. First live payment, 3 Dec 2026: 0.01 USDC for an `SLA_COMPLIANCE_GENERAL` answer from miner 6198 ([transaction](https://explorer.solana.com/tx/cw4LqRCmw5S3mXMPBruaC5jxx1cwKn2M8X2KLjfGsRw9ShxxHLL9rDxSDub12RuKrf4FrP7wsAHQW5Mid3BD7JW?cluster=devnet)).
 - `CONTRACT_OBLIGATION_AUDIT_GENERAL`: the vendor's own claim clause. The page shows whether each answer gives the same claim window and the same place to send the claim.
 
@@ -307,7 +330,7 @@ Spending is capped per user and per day. A fresh answer to the same question is 
 
 Every number in these answers is worked out in code ([src/slacredit.js](src/slacredit.js), [src/contractcases.js](src/contractcases.js), [src/obligations.js](src/obligations.js)); no model is called.
 
-**Bought by others, not only by us.** Telegraph's own public records show who paid this miner. In the 360 hours to 3 Dec 2026, Telegraph routed 107 paid asks to it: 57 from our app's wallet and **50 from 12 other wallets** (25 `SLA_COMPLIANCE_GENERAL`, 19 `CONTRACT_OBLIGATION_AUDIT_GENERAL`, 6 `API_HEALTH_CHECK_GENERAL`), all answered. 12 of them are Argus's paid checks of Strike's API (6 API health, 6 Strike SLA over the last 24 hours), matching [its code](https://github.com/softalpha0/argus/blob/telegraph-s2/server/src/telegraph/venueHealth.ts); we do not know who the other buyers are; each ask's signal hash shows the paying wallet at `https://devnode.telegraphprotocol.com/engine/v1/signal/<hash>`. Re-count it yourself, no key needed: `node scripts/independent-buyers.js --hours 360` ([last result](evidence/telegraph/independent-buyers.json)).
+**Bought by others, not only by us.** Telegraph's own public records show who paid this miner. In the 360 hours to 3 Dec 2026, Telegraph routed 120 paid asks to it: 60 from our app's wallet and **55 from 13 other wallets** (30 `SLA_COMPLIANCE_GENERAL`, 19 `CONTRACT_OBLIGATION_AUDIT_GENERAL`, 6 `API_HEALTH_CHECK_GENERAL`), all answered. 12 of them are Argus's paid checks of Strike's API (6 API health, 6 Strike SLA over the last 24 hours), matching [its code](https://github.com/softalpha0/argus/blob/telegraph-s2/server/src/telegraph/venueHealth.ts); we do not know who the other buyers are; each ask's signal hash shows the paying wallet at `https://devnode.telegraphprotocol.com/engine/v1/signal/<hash>`. Re-count it yourself, no key needed: `node scripts/independent-buyers.js --hours 360` ([last result](evidence/telegraph/independent-buyers.json)).
 
 The app buys from the miner the same way as from everyone else, so the seller is used by a real product: by 3 Dec 2026 the app had sent 118 requests through Telegraph and paid for 78 answers from 12 miners ($0.78 in test USDC; 51 SLA, 24 contract, 3 coin prices from Argus), 4 of them paid on Solana devnet; 26 of those paid answers came from our miner (listed as 2611217 until 3 Dec, 6198 since), each one labelled as ours on the result page and listed in [/purchases.json](https://moneyowed.vercel.app/purchases.json). Its registration, the daily public accuracy check (17 of 17 hand-counted vendor-months) and our evaluation material (443 pairs in three pools) are in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**.
 
@@ -343,6 +366,7 @@ GitHub Enterprise Cloud, Jira, Confluence, Jira Service Management, Bitbucket, V
 - 23 Nov 2026: the app, the miner and the evaluation pairs, with three findings for other SLA builders ([Telegraph Discord](https://discord.com/channels/1438396125609463881/1574417365095948360/1574417365095948360))
 - 25 Nov 2026: Sanity's October miss and its closing claim window, plus live uptime and API health answers ([X](https://x.com/jennyoliver57/status/2125708225823556027), [Telegraph Discord](https://discord.com/channels/1438396125609463881/1574417365095948360/1575267771506360472))
 - 27 Nov 2026: two builders checked the maths by hand, the last day to claim, and months still in progress ([X](https://x.com/jennyoliver57/status/2126298275871420621))
+- 3 Dec 2026: Argus and MONEY OWED use each other's miners, and Strike's API is measured by our own probes ([X](https://x.com/jennyoliver57/status/2128552296380277172), [Telegraph Discord](https://discord.com/channels/1438396125609463881/1575163695703527544/1578086334780674189))
 
 **Checked by other builders.** Two Telegraph builders tested MONEY OWED from a fresh clone and the live miner:
 - [Issue #2](https://github.com/Jennycruzy/moneyowed/issues/2): `npm test` failed on a fresh clone because the test data was not in the repo. Fixed in [38e0749](https://github.com/Jennycruzy/moneyowed/commit/38e0749); a fresh clone now passes every test.
@@ -358,6 +382,7 @@ Node 22 or newer.
 npm install
 npm test                           # unit and replay tests
 npm run collect                    # 13 months of vendor history into data/, archived with hashes
+npm run record                     # the year view on the home page, from that history
 node scripts/sla-sync.js --check   # re-read the SLA pages the cards quote and check every quote
 npm start                          # http://127.0.0.1:8787
 ```
@@ -372,7 +397,7 @@ The repo ships the SLA texts (`data/sla`) and the test fixtures, not the inciden
 | `TELEGRAPH_NODE` | `https://devnode.telegraphprotocol.com/engine` | the Telegraph node to buy from |
 | `SEPOLIA_RPC` | `https://ethereum-sepolia-rpc.publicnode.com` | RPC for escrow and receipts |
 | `OWN_SLA_MINER_ID` | none | your own miner's id (comma-separated if Telegraph has listed it under more than one; the first is pinned), so its answers are labelled as yours |
-| `SLA_SECOND_OPINION_MINERS` | ranked SLA miners | comma-separated miner ids to ask directly for second opinions |
+| `SLA_SECOND_OPINION_MINERS` | `7410311,20260828` | comma-separated SLA miner ids each check asks directly, beside Telegraph's own routing and your own miner |
 | `LIMIT_PER_USER_USD` / `LIMIT_DAILY_USD` | `0.2` / `3` | Telegraph spend caps per visitor per day and for the whole server per day |
 | `TELEGRAM_BOT_TOKEN` | none | for `npm run bot` |
 | `PORT` / `HOST` / `PUBLIC_URL` | `8787` / `127.0.0.1` / none | where the server listens and the address it puts in links |

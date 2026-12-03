@@ -2,11 +2,11 @@
   "summary": {
     "miner": "moneyowed-sla",
     "window_hours": 360,
-    "feed_asks_scanned": 42060,
-    "asks_routed_to_miner": 107,
-    "from_our_wallets": 57,
-    "from_other_wallets": 50,
-    "other_wallets": 12,
+    "feed_asks_scanned": 42235,
+    "asks_routed_to_miner": 120,
+    "from_our_wallets": 60,
+    "from_other_wallets": 55,
+    "other_wallets": 13,
     "by_wallet": {
       "0xf308f872796f5c1ca01c28541a366f7f9393dfb8": 5,
       "0x721ffb44b0e74451472a159ccb4ceec8d24b5f94": 6,
@@ -19,14 +19,15 @@
       "0x29476125898638c8634a97fdca8994530e8c9055": 18,
       "0x8d852189b649026afab3665fa02bbe016e526519": 1,
       "0x834b827fdd9dde99e96e80066bd666a726fb8c10": 12,
-      "0x0f172b94800a64523789997daeffad2c84be8872": 1
+      "0x0f172b94800a64523789997daeffad2c84be8872": 1,
+      "0xb545a45454754d5c8687231b52704cc689d2739d": 5
     },
     "by_intent": {
-      "SLA_COMPLIANCE_GENERAL": 25,
+      "SLA_COMPLIANCE_GENERAL": 30,
       "CONTRACT_OBLIGATION_AUDIT_GENERAL": 19,
       "API_HEALTH_CHECK_GENERAL": 6
     },
-    "checked_at": "2026-12-03T20:14:49.439Z",
+    "checked_at": "2026-12-03T23:04:02.319Z",
     "how_to_check_one": "https://devnode.telegraphprotocol.com/engine/v1/signal/<signal_hash> shows the paying wallet"
   },
   "asks": [
@@ -992,6 +993,123 @@
       "ours": false,
       "signal_hash": "0x82a70243aca4e7933d80909d4db758371db24eed7f6b998a7142a0c0d48903bd",
       "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-11\",\"service\":\"gpu-cluster-fresno\"}"
+    },
+    {
+      "at": "2026-12-03T21:05:38.226876Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x1271f4ac137694427513e372a51eb78f6004b40b50be4cdef2487f034c0453dd",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-07\",\"service\":\"jira premium\"}"
+    },
+    {
+      "at": "2026-12-03T21:05:39.162043Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x1911f2254b5a0c762b9c62283b2335184b434efcdbafe680498277b4076fabdc",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-07\",\"service\":\"jira premium\"}"
+    },
+    {
+      "at": "2026-12-03T21:56:50.841544Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x673b6959ef9b65b09db4ee5e6634d4c9c46a6871f3585217b918d8b5ce39cb8f",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-11\",\"service\":\"bitbucket premium\"}"
+    },
+    {
+      "at": "2026-12-03T22:03:12.069269Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0xb6001110ab8647b638fe22609a3981ba2fb2222fe15309196cdd10c166e4751c",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-11\",\"service\":\"bitbucket premium\"}"
+    },
+    {
+      "at": "2026-12-03T22:09:20.364369Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0x1bda57e8f2bd9ac02aaa35ec39d7b981904ad164838783f98cd711c6939e8d8a",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-11 (2026-11-01 to 2026-11-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-03T22:09:48.058412Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0xfa23e3bfe4f60580d664ef94132d190dbc21db9b117a8b256afcd74d02103b8b",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
+    },
+    {
+      "at": "2026-12-03T22:32:44.170934Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0xa00f205bc76bc6ed8c7c63b947a4fc0364101b4580a68ccfa9a1bd9eb4baf7f1",
+      "question": "Did Vercel Services (content serving) meet a 99.99% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the in"
+    },
+    {
+      "at": "2026-12-03T22:33:14.26472Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0xd2da057d1f5a58ecba3134090c06c6fd2f0e3f2d9d9fcce06dab8324eca999d5",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Vercel SLA (https://vercel.com/legal/sla). you mus"
+    },
+    {
+      "at": "2026-12-03T22:43:53.985652Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0xb545a45454754d5c8687231b52704cc689d2739d",
+      "ours": false,
+      "signal_hash": "0xef4bd967a68270842483e89398e584c3e75ea4cc3b89f75148214b50b36f6411",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"last 24 hours\",\"service\":\"https://x402-facilitator.molandak.org\"}"
+    },
+    {
+      "at": "2026-12-03T22:43:54.062326Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0xb545a45454754d5c8687231b52704cc689d2739d",
+      "ours": false,
+      "signal_hash": "0x1b57cfa29c5e591a0eee502f6142f0b7015a897b0a21482b601492bfa00538e0",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"last 24 hours\",\"service\":\"https://x402.org/facilitator\"}"
+    },
+    {
+      "at": "2026-12-03T22:44:30.877006Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0xb545a45454754d5c8687231b52704cc689d2739d",
+      "ours": false,
+      "signal_hash": "0x82e164dda60e6c47550b79343dd0b72f366ebde3ed90df2d1383c15627c163e7",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"last 24 hours\",\"service\":\"https://x402.org/facilitator/supported\"}"
+    },
+    {
+      "at": "2026-12-03T22:44:42.926581Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0xb545a45454754d5c8687231b52704cc689d2739d",
+      "ours": false,
+      "signal_hash": "0x50c948f17053fb00ccde5be45ab541261d56be260a457b5ccedf1fff0b4add03",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"last 30 days\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-12-03T22:45:24.587652Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0xb545a45454754d5c8687231b52704cc689d2739d",
+      "ours": false,
+      "signal_hash": "0x03abe73587e0ce5d5b2caa687b311ebfe546b658ed3d2e3f6e0a8202cf5c69e2",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"last 30 days\",\"service\":\"Vercel\"}"
     }
   ]
 }
