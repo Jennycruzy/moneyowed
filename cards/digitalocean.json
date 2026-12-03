@@ -5,14 +5,18 @@
   "sla_texts": [
     {
       "file": "digitalocean.txt",
-      "sha256": "0456c47d43e7974d34909f78798cee33ee7c6471aa20089d50fe412c4c53bfeb",
+      "sha256": "b8ed528badaefb6026bece9e00e50321251784afe4215543cb340def16365d50",
       "history": [
         {
           "sha256": "afc7ab0be34e569b13d9a521892686cdf831b1bb36c603562399ed10ee64e668",
           "replaced": "2026-11-26"
+        },
+        {
+          "sha256": "0456c47d43e7974d34909f78798cee33ee7c6471aa20089d50fe412c4c53bfeb",
+          "replaced": "2026-12-03"
         }
       ],
-      "quotes_rechecked": "2026-11-26"
+      "quotes_rechecked": "2026-12-03"
     }
   ],
   "checked_at": "2026-11-21",

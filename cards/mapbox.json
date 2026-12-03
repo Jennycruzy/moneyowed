@@ -5,14 +5,22 @@
   "sla_texts": [
     {
       "file": "mapbox.txt",
-      "sha256": "2e75b74006a4749398efb2881a66cad6c114caa1a131b901b5e7c64a42200e7e",
+      "sha256": "92e45d4dbc9f2f9cbbdac8cfc25b73c8878cbc313893022577d3faf7eb93cde1",
       "history": [
         {
           "sha256": "3c864dd402ec652cb5f23bdd618e35a878cc9757560d4c9ff4fe1d6a35b78ee7",
           "replaced": "2026-11-26"
+        },
+        {
+          "sha256": "2e75b74006a4749398efb2881a66cad6c114caa1a131b901b5e7c64a42200e7e",
+          "replaced": "2026-12-01"
+        },
+        {
+          "sha256": "d714f8bccffc969139a236968ecd1f31c02771af60497c20f4451fad7e57dfaa",
+          "replaced": "2026-12-03"
         }
       ],
-      "quotes_rechecked": "2026-11-26"
+      "quotes_rechecked": "2026-12-03"
     }
   ],
   "checked_at": "2026-11-21",
