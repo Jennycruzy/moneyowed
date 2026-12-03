@@ -9,6 +9,7 @@ import { evaluatePeriod, vendorWideSelector } from '../src/uptime.js';
 import { normalizeStatuspageIncident } from '../src/sources/statuspage.js';
 import { parseAzureWindow, normalizeAws, normalizeGcp } from '../src/sources/clouds.js';
 import { Archive } from '../src/archive.js';
+import { tmpDir } from './tmpdir.js';
 
 const D = (s) => new Date(s);
 
@@ -137,7 +138,7 @@ test('gcp products and locations', () => {
 });
 
 test('archive keeps bytes, hashes them, and refuses a file changed on disk', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mo-'));
+  const dir = tmpDir('mo-');
   const a = new Archive(dir);
   const rec = a.save('github', 'incident-1.json', '{"a":1}');
   assert.equal(rec.sha256, '015abd7f5cc57a2dd94b7590f04ad8084273905ee33ec5cebeae62276a97f862');

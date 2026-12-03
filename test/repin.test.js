@@ -5,11 +5,12 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { repinCards, checkCard } from '../src/cards.js';
+import { tmpDir } from './tmpdir.js';
 
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 function setup() {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'repin-'));
+  const root = tmpDir('repin-');
   const sla = path.join(root, 'sla'), cards = path.join(root, 'cards');
   fs.mkdirSync(sla); fs.mkdirSync(cards);
   const src = path.resolve('cards/sanity.json');

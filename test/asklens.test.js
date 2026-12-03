@@ -7,6 +7,7 @@ import { askLensUrl, askLensWallet, linkStatus, linkLabel, LinkChecks } from '..
 import { CLAIM_LINKS, claimLink, onVendorDomain } from '../src/claimlinks.js';
 import { listCards } from '../src/cards.js';
 import { prepayCheck, prepayText } from '../src/prepay.js';
+import { tmpDir } from './tmpdir.js';
 
 const fakeFetch = (body, status = 200) => async () => ({ ok: status < 400, status, json: async () => body });
 
@@ -68,7 +69,7 @@ test('labels: safe and warning say so plainly; AskLens down is not a warning', a
 });
 
 test('link checks are kept a day and asked once at a time', async () => {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lc-')), 'linkchecks.json');
+  const file = path.join(tmpDir('lc-'), 'linkchecks.json');
   let t = new Date('2026-12-03T00:00:00Z'); let calls = 0;
   const check = async (url, { now }) => { calls++; return { url, checked_at: now().toISOString(), status: url.endsWith('b') ? 'unconfirmed' : 'safe', safe: url.endsWith('b') ? 0 : 2, answered: url.endsWith('b') ? 0 : 2, asked: 2 }; };
   const lc = new LinkChecks({ file, check, now: () => t });
@@ -153,7 +154,7 @@ test('our share of AskLens limits: 5 calls in 10 minutes, 20 a day, links and wa
 });
 
 test('a budget refusal is not saved, so the next real visitor can still get a check', async () => {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'lc-')), 'linkchecks.json');
+  const file = path.join(tmpDir('lc-'), 'linkchecks.json');
   let n = 0;
   const check = async (url, { now }) => (++n === 1 ? { url, checked_at: now().toISOString(), status: 'unconfirmed', overall: 'not_asked', answered: 0 } : { url, checked_at: now().toISOString(), status: 'safe', safe: 2, answered: 2, asked: 2 });
   const lc = new LinkChecks({ file, check, now: () => new Date('2026-12-03T00:00:00Z') });

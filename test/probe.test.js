@@ -4,9 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { tmpDir } from './tmpdir.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'mo-probe-'));
+const tmp = tmpDir('mo-probe-');
 process.env.MONEYOWED_DATA = tmp;
 fs.mkdirSync(path.join(tmp, 'incidents'), { recursive: true });
 fs.cpSync(path.join(here, '..', 'data', 'sla'), path.join(tmp, 'sla'), { recursive: true });

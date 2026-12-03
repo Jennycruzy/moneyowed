@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { tmpDir } from './tmpdir.js';
 
-process.env.MONEYOWED_DATA = fs.mkdtempSync(path.join(os.tmpdir(), 'moneyowed-post-'));
+process.env.MONEYOWED_DATA = tmpDir('moneyowed-post-');
 process.env.PORT = String(20000 + Math.floor(Math.random() * 20000));
 delete process.env.TELEGRAPH_PRIVATE_KEY;
 const { default: server } = await import('../src/server.js');
