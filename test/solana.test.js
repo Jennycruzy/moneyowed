@@ -60,3 +60,12 @@ test('explorer links by cluster', () => {
   assert.equal(clusterOf(DEVNET), 'devnet'); assert.ok(isSolana(DEVNET)); assert.ok(!isSolana('eip155:84532'));
   assert.equal(explorerTx('abc', 'solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp'), 'https://explorer.solana.com/tx/abc');
 });
+
+test('a miner error after a Solana payment is recorded, not charged, and not asked again through escrow', async () => {
+  let n = 0;
+  const fetchImpl = async () => (++n === 1 ? res(402, CHALLENGE) : res(500, { error: "miner error 400 [unsupported_service]: unsupported service 'bitbucket'" }));
+  const tg = new Telegraph({ privateKey: KEY, ledger: ledger(), fetchImpl, solana: payer() });
+  const p = await tg.ask({ intent: 'SLA_COMPLIANCE_GENERAL', params: { service: 'bitbucket', period: '2026-11' } }, { minerId: '7410311' });
+  assert.equal(n, 2); assert.equal(p.paid, false); assert.equal(p.cost_usd, 0); assert.equal(p.status, 500);
+  assert.match(p.error, /unsupported service/); assert.equal(p.payment.scheme, 'exact');
+});

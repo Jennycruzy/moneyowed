@@ -72,7 +72,9 @@ export class Telegraph {
     this.#checkLimits(bucket, offer.cost_usd);
     const r = await this.fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...offer.headers }, body: JSON.stringify(body) });
     const text = await r.text();
-    if (!r.ok) return { error: `Solana payment not accepted (HTTP ${r.status}${r.status === 402 ? ': the node did not take it; is the wallet funded with devnet USDC?' : `: ${text.slice(0, 120)}`})` };
+    // refused payment: fall back to escrow. Any other failure is the miner's or the node's: record it, do not ask again.
+    if (r.status === 402) return { error: 'Solana payment not accepted (HTTP 402: the node did not take it; is the wallet funded with devnet USDC?)' };
+    if (!r.ok) return { purchase: this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: 0, ms: Date.now() - t0, paid: false, payment: { network: offer.network, scheme: 'exact', payer: payer.address }, from: payer.address }) };
     const settle = payer.settled(r);
     const tx = settle?.transaction || null;
     const payment = { network: offer.network, scheme: 'exact', asset: offer.asset, pay_to: offer.pay_to, payer: payer.address, tx, tx_url: tx ? explorerTx(tx, offer.network) : null };

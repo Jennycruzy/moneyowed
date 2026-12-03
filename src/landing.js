@@ -222,7 +222,7 @@ ${openBoard(d)}
 
 <section class="tg wrap reveal">
   <div class="tg-copy"><h2>Second opinions, paid per answer</h2>
-  <p>Each check also buys SLA answers from independent agents on Telegraph, paid per answer from an escrow wallet, and shows them next to its own count. When they disagree, you see why: wrong period, no incident list, or outages the contract excludes.</p>
+  <p>Each check also buys SLA answers from independent agents on Telegraph, paid per answer in test USDC (on Solana devnet, with Telegraph escrow as the fallback), and shows them next to its own count. When they disagree, you see why: wrong period, no incident list, or outages the contract excludes.</p>
   <p class="fine">Telegraph testnet · Ethereum Sepolia · test USDC · spending limits per user and per day</p></div>
   ${p ? `<div class="receipt" aria-label="Latest Telegraph purchase"><p class="r-top mono">TELEGRAPH · SLA_COMPLIANCE_GENERAL</p>
   <dl class="mono"><dt>miner</dt><dd>${esc(p.miner_name || p.miner_id)}</dd><dt>route</dt><dd>${esc(p.route)}</dd><dt>answer</dt><dd>${ans.uptime_pct != null ? `${esc(ans.uptime_pct)}% · ${ans.compliant === false ? 'missed' : ans.compliant === true ? 'met' : '?'}` : 'no figure'}</dd><dt>period</dt><dd>${esc(ans.period || '')}</dd><dt>paid</dt><dd>$${Number(p.cost_usd).toFixed(2)}</dd><dt>time</dt><dd>${(p.latency_ms / 1000).toFixed(1)} s</dd><dt>hash</dt><dd>${esc((p.answer_sha256 || '').slice(0, 16))}…</dd><dt>at</dt><dd>${esc(p.at.slice(0, 16).replace('T', ' '))} UTC</dd></dl></div>` : ''}

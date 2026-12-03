@@ -113,7 +113,7 @@ ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you c
       : ev ? `<div class="tscroll"><table class="ev-t"><thead><tr><th>Asked</th><th>Answered by</th><th>Their answer</th><th>Same verdict?</th><th>Notes</th><th class="num">Paid</th><th class="num">Time</th><th>Answer hash</th></tr></thead><tbody>${ev.opinions.map((o) => o.skipped ? `<tr class="out"><td>${esc(o.label)}</td><td colspan="7">${esc(o.skipped)}</td></tr>`
         : o.error ? `<tr class="out"><td>${esc(o.label)}</td><td colspan="7">${esc(o.error)}</td></tr>`
           : `<tr><td>${esc(o.label)}${o.reused ? '<br><span class="fine">reused, under 1 h old</span>' : ''}</td><td>${esc(o.miner_name || '')}<br><span class="fine mono">${esc(o.miner_id || '')}</span></td><td class="mono">${verdictOf(o)}<br><span class="fine">${esc(o.period_label || '')}</span></td><td>${o.agrees === true ? '<span class="pill pill-open">yes</span>' : o.agrees === false ? '<span class="pill pill-red">no</span>' : '<span class="pill">?</span>'}</td><td class="why">${esc((o.notes || []).join('; '))}</td><td class="num mono">${money(o.cost_usd)}${paidOnHtml(o)}</td><td class="num mono">${(o.latency_ms / 1000).toFixed(1)} s</td><td class="mono">${esc((o.answer_sha256 || '').slice(0, 12))}</td></tr>`).join('')}</tbody></table></div>
-<p class="fine">Question sent: <code>${esc(JSON.stringify(ev.question.params))}</code>. Paid through Telegraph escrow on testnet (Ethereum Sepolia, test USDC). The verdict above comes from the vendor's records and contract; bought answers are shown beside it, never instead of it.</p>`
+<p class="fine">Question sent: <code>${esc(JSON.stringify(ev.question.params))}</code>. ${paidVia(ev.opinions)} The verdict above comes from the vendor's records and contract; bought answers are shown beside it, never instead of it.</p>`
         : job ? `<p class="panel pad">${esc(job)}</p>` : '<p class="fine">No Telegraph purchase for this check.</p>';
     const ct = r.contract_terms;
     const pi = r.paid_in;
@@ -123,7 +123,7 @@ ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you c
 <div class="tscroll"><table class="ev-t"><thead><tr><th>Asked</th><th>Answered by</th><th>Their first obligation</th><th>Same terms?</th><th>Notes</th><th class="num">Paid</th><th class="num">Time</th></tr></thead><tbody>${ct.opinions.map((o) => o.skipped ? `<tr class="out"><td>${esc(o.label)}</td><td colspan="6">${esc(o.skipped)}</td></tr>`
   : o.error ? `<tr class="out"><td>${esc(o.label)}</td><td colspan="6">${esc(o.error)}</td></tr>`
     : `<tr><td>${esc(o.label)}</td><td>${esc(o.miner_name || '')}<br><span class="fine mono">${esc(o.miner_id || '')}</span></td><td class="why">${esc(o.first_obligation || '')}</td><td>${o.agrees === true ? '<span class="pill pill-open">yes</span>' : o.agrees === false ? '<span class="pill pill-red">no</span>' : '<span class="pill">?</span>'}</td><td class="why">${esc((o.notes || []).join('; '))}</td><td class="num mono">${money(o.cost_usd)}${paidOnHtml(o)}</td><td class="num mono">${(o.latency_ms / 1000).toFixed(1)} s</td></tr>`).join('')}</tbody></table></div>
-<p class="fine">What the clause says: claim within ${ct.terms.days ? `${ct.terms.days} days` : 'the window shown above'}${ct.terms.where ? `, sent to ${esc(ct.terms.where)}` : ''}. Intent CONTRACT_OBLIGATION_AUDIT_GENERAL, paid through Telegraph escrow on testnet.</p></section>`;
+<p class="fine">What the clause says: claim within ${ct.terms.days ? `${ct.terms.days} days` : 'the window shown above'}${ct.terms.where ? `, sent to ${esc(ct.terms.where)}` : ''}. Intent CONTRACT_OBLIGATION_AUDIT_GENERAL. ${paidVia(ct.opinions || [])}</p></section>`;
     return page(`${r.vendor_name} ${r.period}`, `${phead(`${badge(r.code)} ${esc(r.plan_label)} · ${esc(r.period)} · ${dayOnly(r.period_start)} to ${dayOnly(new Date(+new Date(r.period_end) - 1))}${r.regions.length ? ` · ${esc(r.regions.join(', '))}` : ''}`, title, lede)}
 <div class="actions">${actions}</div>
 ${r.spend_note ? `<p class="note">${esc(r.spend_note)}</p>` : ''}${(r.card.page_changed || []).length ? '<p class="note">The SLA page changed since its rule card was checked. Every quoted term is still on it word for word.</p>' : ''}
@@ -158,6 +158,13 @@ ${ctHtml}
     <p class="link-check ${l.label.tone}">${esc(l.label.text)}${l.asklens?.signal_hash ? ` <span class="fine mono">Telegraph answer ${esc(l.asklens.signal_hash.slice(0, 10))}…</span>` : ''}</p>`;
   }
 
+  // how this check's answers were paid: USDC on Solana devnet, Telegraph escrow (Sepolia), or both
+  const paidVia = (rows) => {
+    const sol = rows.filter((o) => o.paid_on).length, esc_ = rows.filter((o) => !o.paid_on && !o.skipped && o.cost_usd > 0).length;
+    if (sol && !esc_) return 'Paid in test USDC on Solana devnet through Telegraph\'s own payment offer; each payment links its transaction.';
+    if (sol && esc_) return 'Paid in test USDC: on Solana devnet where linked, otherwise through Telegraph escrow (Ethereum Sepolia).';
+    return 'Paid through Telegraph escrow on testnet (Ethereum Sepolia, test USDC).';
+  };
   // a Solana-paid answer links its transaction on the explorer
   const paidOnHtml = (o) => (o.paid_on ? `<br><span class="fine">USDC on ${o.paid_on.tx_url ? `<a href="${esc(o.paid_on.tx_url)}" rel="noopener">${esc(o.paid_on.chain)}</a>` : esc(o.paid_on.chain)}</span>` : '');
   function claimPage(id, { human = true } = {}) {
