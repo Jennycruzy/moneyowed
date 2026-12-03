@@ -1,7 +1,17 @@
-// Buying intelligence on Telegraph (testnet) through the escrow payment path.
+// Buying intelligence on Telegraph (testnet): through the escrow payment path, or in USDC on Solana devnet when a
+// Solana payer is given (src/solanapay.js), with escrow as the fallback.
 // Every purchase is recorded with miner, route, cost, latency and the answer's hash; spending stops at the limits.
 import crypto from 'node:crypto';
 import { privateKeyToAccount } from 'viem/accounts';
+import { explorerTx, solanaPayer } from './solanapay.js';
+
+// TELEGRAPH_PAY=solana with SOLANA_PRIVATE_KEY set: pay in USDC on Solana devnet first, escrow if that is refused
+function solanaFromEnv() {
+  if (process.env.TELEGRAPH_PAY !== 'solana' || !process.env.SOLANA_PRIVATE_KEY) return null;
+  const p = solanaPayer(process.env.SOLANA_PRIVATE_KEY);
+  p.catch(() => {});
+  return p;
+}
 
 export const NODE = process.env.TELEGRAPH_NODE || 'https://devnode.telegraphprotocol.com/engine';
 
@@ -9,13 +19,15 @@ export class SpendLimitError extends Error { constructor(m) { super(m); this.cod
 
 export class Telegraph {
   // ledger: { spentToday(bucket) -> usd, record(purchase) }
-  constructor({ privateKey, ledger, limits = { perBucketUsd: 0.2, globalUsd: 3 }, fetchImpl = fetch } = {}) {
+  // solana: a payer from solanaPayer() (or a promise of one); when set, each ask is paid on Solana first
+  constructor({ privateKey, ledger, limits = { perBucketUsd: 0.2, globalUsd: 3 }, fetchImpl = fetch, solana = solanaFromEnv() } = {}) {
     if (!privateKey) throw new Error('TELEGRAPH_PRIVATE_KEY is not set');
     this.acct = privateKeyToAccount(privateKey);
     this.from = this.acct.address.toLowerCase();
     this.ledger = ledger;
     this.limits = limits;
     this.fetch = fetchImpl;
+    this.solana = solana;
   }
 
   // body: { intent, query, params }. minerId: direct pick, or null for the node's own routing.
@@ -28,13 +40,17 @@ export class Telegraph {
       return this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: 0, ms: Date.now() - t0, paid: false });
     }
     const challenge = await r.json();
+    let solanaError = null;
+    if (this.solana) {
+      const paid = await this.#paySolana(url, body, r, challenge, { minerId, bucket, checkId, t0 }).catch((err) => ({ error: err.message }));
+      if (paid?.purchase) return paid.purchase;
+      solanaError = paid?.error || 'no Solana payment option offered';
+    }
     const e = (challenge.accepts || []).find((a) => a.scheme === 'escrow');
     if (!e) return this.#done({ body, minerId, bucket, checkId, status: 402, text: JSON.stringify(challenge), cost: 0, ms: Date.now() - t0, paid: false, error: 'no escrow payment option offered' });
     const amount = (e.extra.message.match(/Amount: (\d+) uUSDC/) || [])[1];
     const cost = Number(amount) / 1e6;
-    const spentBucket = this.ledger.spentToday(bucket), spentAll = this.ledger.spentToday(null);
-    if (spentBucket + cost > this.limits.perBucketUsd) throw new SpendLimitError(`daily limit for this user reached ($${spentBucket.toFixed(2)} of $${this.limits.perBucketUsd.toFixed(2)})`);
-    if (spentAll + cost > this.limits.globalUsd) throw new SpendLimitError(`daily service limit reached ($${spentAll.toFixed(2)} of $${this.limits.globalUsd.toFixed(2)})`);
+    this.#checkLimits(bucket, cost);
     const now = Math.floor(Date.now() / 1000);
     const va = String(now - 30), vb = String(now + 80), nonce = crypto.randomBytes(16).toString('hex'); // node accepts windows up to 2 minutes
     const msg = e.extra.message.replace('{from}', this.from).replace('{nonce}', nonce).replace('{validAfter}', va).replace('{validBefore}', vb);
@@ -45,7 +61,28 @@ export class Telegraph {
     const rh = r.headers.get('x-telegraph-receipt');
     let receipt = null;
     if (rh) { try { receipt = JSON.parse(Buffer.from(rh, 'base64').toString('utf8')); } catch { receipt = rh; } }
-    return this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: r.ok ? cost : 0, ms: Date.now() - t0, paid: r.ok, receipt, nonce });
+    return this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: r.ok ? cost : 0, ms: Date.now() - t0, paid: r.ok, receipt, nonce, payment: { network: e.network, scheme: 'escrow', ...(solanaError && { solana_error: solanaError.slice(0, 200) }) } });
+  }
+
+  // Pay this ask in USDC on Solana. Returns { purchase } when the node answered, or { error } to fall back to escrow.
+  async #paySolana(url, body, res402, challenge, { minerId, bucket, checkId, t0 }) {
+    const payer = await this.solana;
+    const offer = await payer.pay(res402, challenge);
+    if (!offer) return { error: 'no Solana payment option offered' };
+    this.#checkLimits(bucket, offer.cost_usd);
+    const r = await this.fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...offer.headers }, body: JSON.stringify(body) });
+    const text = await r.text();
+    if (!r.ok) return { error: `Solana payment not accepted (HTTP ${r.status}${r.status === 402 ? ': the node did not take it; is the wallet funded with devnet USDC?' : `: ${text.slice(0, 120)}`})` };
+    const settle = payer.settled(r);
+    const tx = settle?.transaction || null;
+    const payment = { network: offer.network, scheme: 'exact', asset: offer.asset, pay_to: offer.pay_to, payer: payer.address, tx, tx_url: tx ? explorerTx(tx, offer.network) : null };
+    return { purchase: this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: offer.cost_usd, ms: Date.now() - t0, paid: true, payment, from: payer.address }) };
+  }
+
+  #checkLimits(bucket, cost) {
+    const spentBucket = this.ledger.spentToday(bucket), spentAll = this.ledger.spentToday(null);
+    if (spentBucket + cost > this.limits.perBucketUsd) throw new SpendLimitError(`daily limit for this user reached ($${spentBucket.toFixed(2)} of $${this.limits.perBucketUsd.toFixed(2)})`);
+    if (spentAll + cost > this.limits.globalUsd) throw new SpendLimitError(`daily service limit reached ($${spentAll.toFixed(2)} of $${this.limits.globalUsd.toFixed(2)})`);
   }
 
   #done(p) {
@@ -56,7 +93,8 @@ export class Telegraph {
       requested_miner: p.minerId, miner_id: parsed?.miner_id ?? p.minerId, miner_name: parsed?.miner_name ?? null,
       status: p.status, paid: p.paid, cost_usd: p.cost, latency_ms: p.ms, error: p.error || (p.status >= 400 ? (parsed?.error || p.text.slice(0, 300)) : null),
       question_sha256: crypto.createHash('sha256').update(JSON.stringify(p.body)).digest('hex'), answer: parsed?.result ?? null, answer_sha256: crypto.createHash('sha256').update(p.text).digest('hex'),
-      node_cost_usd: parsed?.cost_usd ?? null, node_timestamp: parsed?.timestamp ?? null, receipt: p.receipt || null, payment_nonce: p.nonce || null, from: this.from,
+      node_cost_usd: parsed?.cost_usd ?? null, node_timestamp: parsed?.timestamp ?? null, receipt: p.receipt || null, payment_nonce: p.nonce || null, from: p.from || this.from,
+      ...(p.payment && { payment: p.payment }),
     };
     this.ledger?.record(purchase);
     return purchase;

@@ -40,8 +40,15 @@ export async function buySecondOpinions(tg, result, { bucket, checkId, ownMinerI
   return { question: q, opinions: out };
 }
 
+// where a paid answer was settled: USDC on Solana (with its transaction) or Telegraph escrow
+function paidOn(purchase) {
+  const p = purchase.payment;
+  if (!p || p.scheme !== 'exact' || !String(p.network).startsWith('solana:')) return {};
+  return { paid_on: { network: p.network, chain: 'Solana devnet', tx: p.tx || null, tx_url: p.tx_url || null } };
+}
+
 export function compare(purchase, result, service, question, { own = false } = {}) {
-  const base = { miner_id: purchase.miner_id, miner_name: purchase.miner_name, route: purchase.route, cost_usd: purchase.cost_usd, latency_ms: purchase.latency_ms, answer_sha256: purchase.answer_sha256 };
+  const base = { miner_id: purchase.miner_id, miner_name: purchase.miner_name, route: purchase.route, cost_usd: purchase.cost_usd, latency_ms: purchase.latency_ms, answer_sha256: purchase.answer_sha256, ...paidOn(purchase) };
   if (purchase.status !== 200) return { ...base, agrees: null, notes: [`not answered: ${String(purchase.error || `HTTP ${purchase.status}`).slice(0, 160)} (not charged)`], raw: null };
   const a = readSlaAnswer(purchase.answer);
   if (a.uptime_pct === null && a.compliant === null) return { ...base, agrees: null, period_label: a.period_label, notes: ['paid, but the answer carried no uptime figure and no verdict'], raw: purchase.answer };
@@ -77,7 +84,7 @@ export function claimTerms(result) {
 }
 
 export function compareTerms(purchase, terms, { own = false } = {}) {
-  const base = { miner_id: purchase.miner_id, miner_name: purchase.miner_name, route: purchase.route, cost_usd: purchase.cost_usd, latency_ms: purchase.latency_ms, answer_sha256: purchase.answer_sha256 };
+  const base = { miner_id: purchase.miner_id, miner_name: purchase.miner_name, route: purchase.route, cost_usd: purchase.cost_usd, latency_ms: purchase.latency_ms, answer_sha256: purchase.answer_sha256, ...paidOn(purchase) };
   if (purchase.status !== 200) return { ...base, agrees: null, notes: [`not answered: ${String(purchase.error || `HTTP ${purchase.status}`).slice(0, 160)} (not charged)`] };
   const a = purchase.answer || {};
   const said = JSON.stringify([a.obligations, a.clauses, a.summary]).toLowerCase();
