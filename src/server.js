@@ -16,6 +16,7 @@ import { page, esc, money, pct, dt, dayOnly, badge } from './views.js';
 import { landingData, renderLanding } from './landing.js';
 import { makePages } from './pages.js';
 import { claimLink } from './claimlinks.js';
+import { readCoin, priceFromArgus, applyCoin } from './argus.js';
 import { LinkChecks, linkLabel } from './asklens.js';
 import { answerSla, abstainSla, shortView, ERROR_STATUS } from './miner.js';
 import { buildProof } from './proof.js';
@@ -66,7 +67,18 @@ function parseInput(src) {
   let spend = src.spend;
   if (typeof spend === 'string') spend = spend.trim() === '' ? undefined : Number(spend.replace(/[$,\s]/g, ''));
   if (typeof spend === 'number' && !(spend >= 0)) throw new CheckError('BAD_INPUT', 'spend must be a positive number (your bill for this period)');
-  return { vendor, plan: src.plan || undefined, period: String(src.period || '').trim(), spend, regions: regions.length ? regions : undefined, mode: src.mode === 'lower' ? 'lower' : 'upper' };
+  const paid_in = readCoin(src.paid_in);
+  if (paid_in === undefined) throw new CheckError('BAD_INPUT', 'paid_in must be USD, BTC, ETH, SOL, XRP or BNB');
+  return { vendor, plan: src.plan || undefined, period: String(src.period || '').trim(), spend, regions: regions.length ? regions : undefined, mode: src.mode === 'lower' ? 'lower' : 'upper', ...(paid_in && { paid_in }) };
+}
+
+// A bill paid in crypto: the credit stays in that coin; its dollar value at check time is bought from Argus's miner.
+async function runCoinCheck(input, { bucket }) {
+  const { paid_in: symbol, ...rest } = input;
+  if (typeof rest.spend !== 'number') return runCheck(rest);
+  const quote = await priceFromArgus(tg, symbol, { bucket });
+  const r = runCheck({ ...rest, spend: quote.price_usd ? rest.spend * quote.price_usd : undefined });
+  return applyCoin(r, { symbol, amount: rest.spend, quote });
 }
 
 // For a single typed spend on a multi-service card, apply it to the first service with a credit, and say so.
@@ -150,7 +162,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && (p === '/check' || p === '/api/check')) {
       const body = await readBody(req);
       const input = parseInput(body);
-      const result = runCheck(input);
+      const bucket0 = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'anon').split(',')[0].trim();
+      const result = input.paid_in ? await runCoinCheck(input, { bucket: `ip:${bucket0}` }) : runCheck(input);
       const id = db.newId();
       db.saveCheck(id, input, result, p === '/api/check' ? 'api' : 'web');
       const bucket = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'anon').split(',')[0].trim();

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // MONEY OWED command line.
-//   moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--region us-east-1] [--api https://...]
+//   moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--paid-in ETH] [--region us-east-1] [--api https://...]
 //   moneyowed verify <proof.json>        recompute a downloaded proof offline, no network
 //   moneyowed vendors [--api https://...]
 //   moneyowed claim <check id> [--customer "Acme Ltd"] [--account org-123]
@@ -31,11 +31,12 @@ async function main() {
   if (cmd === 'check') {
     const [vendor, period] = args;
     if (!vendor || !period) return usage();
-    const body = { vendor, period, plan: flags.plan, spend: flags.spend, regions: flags.region, evidence: 'none' };
+    const body = { vendor, period, plan: flags.plan, spend: flags.spend, paid_in: flags['paid-in'], regions: flags.region, evidence: 'none' };
     const r = await (await fetch(`${api}/api/check`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })).json();
     if (r.error) { console.error(`${r.code}: ${r.error}`); process.exit(2); }
     console.log(`${r.vendor_name} ${r.plan_label}, ${r.period}: ${r.code}`);
-    for (const s of r.services) console.log(`  ${s.service}: ${s.uptime_pct}% vs ${s.threshold_pct}% promised, ${s.covered_minutes} min counted, credit ${s.credit_pct}%${s.credit_usd != null ? ` = $${s.credit_usd}` : ''}`);
+    for (const s of r.services) console.log(`  ${s.service}: ${s.uptime_pct}% vs ${s.threshold_pct}% promised, ${s.covered_minutes} min counted, credit ${s.credit_pct}%${s.credit_coin != null ? ` = ${s.credit_coin} ${r.paid_in.symbol}${s.credit_usd != null ? ` (about $${s.credit_usd})` : ''}` : s.credit_usd != null ? ` = $${s.credit_usd}` : ''}`);
+    if (r.paid_in) console.log(r.paid_in.price_usd ? `  1 ${r.paid_in.symbol} = $${r.paid_in.price_usd}, bought from Argus (miner ${r.paid_in.miner_id}) on Telegraph for $${r.paid_in.cost_usd}` : `  no ${r.paid_in.symbol} price this time (${r.paid_in.error}); credit shown in ${r.paid_in.symbol} only`);
     if (r.deadline) console.log(`  claim by ${String(r.deadline).slice(0, 10)} (${r.deadline_rule})`);
     console.log(`  details ${api}/check/${r.id}   proof ${api}/check/${r.id}/proof.json`);
     return;
@@ -222,7 +223,7 @@ async function watch() {
   usage();
 }
 function usage() {
-  console.log('usage:\n  moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--region us-east-1]\n  moneyowed verify <proof.json>\n  moneyowed vendors\n  moneyowed claim <check id> [--customer name] [--account id]\n  moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region r]\n  moneyowed watch remove <vendor> | list | budget --run 0.05 --month 0.20\n  moneyowed watch run [--silent-token NO_REPLY] [--dry-run 1]\n  moneyowed resolve "<customer message>" [--json] [--telegraph 1]   (needs OPENROUTER_API_KEY; model tencent/hy4)\n  moneyowed prepay <vendor> --plan p [--amount 2000] [--region r] [--pay-to 0x... --chain eth|base] [--watch] [--json]   (exit 0 pay, 3 block, 4 hold)\n  moneyowed bill <export.csv> [--json]   (AWS CUR, Google Cloud or Azure cost export; read locally)   (buys Telegraph evidence only when TELEGRAPH_PRIVATE_KEY is set)');
+  console.log('usage:\n  moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--paid-in ETH] [--region us-east-1]\n  moneyowed verify <proof.json>\n  moneyowed vendors\n  moneyowed claim <check id> [--customer name] [--account id]\n  moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region r]\n  moneyowed watch remove <vendor> | list | budget --run 0.05 --month 0.20\n  moneyowed watch run [--silent-token NO_REPLY] [--dry-run 1]\n  moneyowed resolve "<customer message>" [--json] [--telegraph 1]   (needs OPENROUTER_API_KEY; model tencent/hy4)\n  moneyowed prepay <vendor> --plan p [--amount 2000] [--region r] [--pay-to 0x... --chain eth|base] [--watch] [--json]   (exit 0 pay, 3 block, 4 hold)\n  moneyowed bill <export.csv> [--json]   (AWS CUR, Google Cloud or Azure cost export; read locally)   (buys Telegraph evidence only when TELEGRAPH_PRIVATE_KEY is set)');
   process.exit(cmd ? 2 : 0);
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });

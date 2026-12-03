@@ -6,6 +6,7 @@ import crypto from 'node:crypto';
 import { listCards } from './cards.js';
 import { NOT_COVERED } from './vendors.js';
 import { draftClaim } from './claim.js';
+import { fmtCoin, COINS } from './argus.js';
 import { page, phead, esc, money, pct, dt, dayOnly, longDay, closesAt, badge } from './views.js';
 import { lastDay, checkCredit } from './engine.js';
 // Checks saved before last_day existed still read right.
@@ -37,7 +38,7 @@ export function makePages({ db, jobs, loadRecord, ROOT, DEFAULT_REGIONS, REGION_
     <label class="f-wide"><span>Vendor</span><select name="vendor" required id="f-vendor">${vendorOpts}</select></label>
     <label><span>Plan</span><select name="plan" id="f-plan"><option value="">The vendor's plan with an SLA</option></select></label>
     <label><span>Billing period</span><input name="period" required id="f-period" value="${esc(prefill.period || '')}" placeholder="${lastMonth}" autocomplete="off"><em id="f-period-hint">A month, written ${lastMonth}. GitHub bills SLAs per quarter: 2026-Q3.</em></label>
-    <label><span>What you paid (USD)</span><input name="spend" inputmode="decimal" placeholder="2000" autocomplete="off"><em>Optional. Gives the credit in dollars.</em></label>
+    <label><span>What you paid</span><span class="paid-row"><input name="spend" inputmode="decimal" placeholder="2000" autocomplete="off"><select name="paid_in" aria-label="Currency"><option>USD</option>${COINS.map((c) => `<option>${c}</option>`).join('')}</select></span><em>Optional. Gives the credit in that currency; a crypto bill is priced in dollars by Argus on Telegraph.</em></label>
     <label class="f-wide" id="f-regions-wrap"><span>Your regions</span><input name="regions" id="f-regions" placeholder="us-east-1, eu-west-1"><em>AWS, Google Cloud and Azure credit each region separately.</em></label>
     <button class="btn f-wide">Check</button>
   </form>
@@ -66,7 +67,8 @@ ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you c
     const job = jobs.get(id);
     const owed = r.services.filter((s) => s.credit_pct > 0);
     // one bill: dollars or one percentage; several services: each percentage names its own bill
-    const amount = r.credit_usd_total != null ? money(r.credit_usd_total)
+    const coinAmt = r.paid_in && r.credit_coin_total ? `${fmtCoin(r.credit_coin_total, r.paid_in.symbol)}${r.credit_usd_total != null ? ` (about ${money(r.credit_usd_total)})` : ''}` : null;
+    const amount = coinAmt ? esc(coinAmt) : r.credit_usd_total != null ? money(r.credit_usd_total)
       : owed.length === 1 ? `${owed[0].credit_pct}% of the ${esc(owed[0].service)} bill`
       : owed.map((s) => `${s.credit_pct}% of the ${esc(s.service)} bill`).join(' and ');
     const title = {
@@ -94,7 +96,7 @@ ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you c
       const allowPos = s.covered_minutes > s.allowed_minutes ? (s.allowed_minutes / s.covered_minutes) * 100 : 100;
       return `<article class="panel svc">
   <div class="svc-head"><div><p class="k">${esc(s.service)}</p><p class="big mono">${pct(s.uptime_pct)}<span class="vs">against a ${pct(s.threshold_pct)} promise</span></p></div>
-  <div class="owe"><p class="k">Credit</p><p class="big mono ${s.credit_pct > 0 ? 'red' : ''}">${s.credit_pct}%</p>${s.credit_usd != null ? `<p class="fine">${money(s.credit_usd)} of ${money(s.fee)}</p>` : s.credit_pct > 0 ? '<p class="fine">add your bill for dollars</p>' : ''}</div></div>
+  <div class="owe"><p class="k">Credit</p><p class="big mono ${s.credit_pct > 0 ? 'red' : ''}">${s.credit_pct}%</p>${s.credit_coin != null ? `<p class="fine">${esc(fmtCoin(s.credit_coin, r.paid_in.symbol))} of ${esc(fmtCoin(s.fee_coin, r.paid_in.symbol))}${s.credit_usd != null ? `, about ${money(s.credit_usd)}` : ''}</p>` : s.credit_usd != null ? `<p class="fine">${money(s.credit_usd)} of ${money(s.fee)}</p>` : s.credit_pct > 0 ? '<p class="fine">add your bill for dollars</p>' : ''}</div></div>
   <div class="budget" role="img" aria-label="${s.covered_minutes} minutes counted, ${s.allowed_minutes} allowed"><i style="width:${over.toFixed(2)}%" class="${s.covered_minutes > s.allowed_minutes ? 'over' : ''}"></i><b style="left:${allowPos.toFixed(2)}%"></b></div>
   <p class="budget-l"><span><b>${s.covered_minutes}</b> min of covered outage counted</span><span>${s.allowed_minutes} min allowed${s.minutes_to_next_tier ? ` · ${s.minutes_to_next_tier} more would owe a credit` : ''}</span></p>
   ${s.config_note ? `<p class="fine">Configuration: ${esc(s.config_note)}</p>` : ''}${s.measure_note ? `<p class="fine">${esc(s.measure_note)}</p>` : ''}
@@ -114,6 +116,9 @@ ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you c
 <p class="fine">Question sent: <code>${esc(JSON.stringify(ev.question.params))}</code>. Paid through Telegraph escrow on testnet (Ethereum Sepolia, test USDC). The verdict above comes from the vendor's records and contract; bought answers are shown beside it, never instead of it.</p>`
         : job ? `<p class="panel pad">${esc(job)}</p>` : '<p class="fine">No Telegraph purchase for this check.</p>';
     const ct = r.contract_terms;
+    const pi = r.paid_in;
+    const piHtml = !pi ? '' : `<section class="block"><div class="block-head"><h2>Paid in ${esc(pi.symbol)}</h2><p>The bill was ${esc(fmtCoin(pi.bill, pi.symbol))} for ${esc(pi.service)}, so the credit is in ${esc(pi.symbol)} too. Its dollar value at the time of this check was bought from Argus on Telegraph: the mid price on Strike's live order book.</p></div>
+<p class="mono">${pi.price_usd ? `1 ${esc(pi.symbol)} = ${money(pi.price_usd)}${pi.best_bid && pi.best_ask ? ` (bid ${money(pi.best_bid)}, ask ${money(pi.best_ask)})` : ''} · as of ${esc(String(pi.as_of || '').replace('T', ' ').slice(0, 16))} UTC · miner ${esc(pi.miner_name || pi.miner_id || '')} · $${Number(pi.cost_usd || 0).toFixed(2)} · answer ${esc(String(pi.answer_sha256 || '').slice(0, 12))}…` : `No price this time (${esc(pi.error || 'no answer')}), so the credit is shown in ${esc(pi.symbol)} only.`}</p></section>`;
     const ctHtml = !ct ? '' : `<section class="block"><div class="block-head"><h2>Contract terms from Telegraph</h2><p>The claim clause from ${esc(r.vendor_name)}'s own SLA, sent to contract readers on Telegraph. An answer agrees when it gives the same claim window${ct.terms.where ? ' and the same place to send the claim' : ''}.</p></div>
 <div class="tscroll"><table class="ev-t"><thead><tr><th>Asked</th><th>Answered by</th><th>Their first obligation</th><th>Same terms?</th><th>Notes</th><th class="num">Paid</th><th class="num">Time</th></tr></thead><tbody>${ct.opinions.map((o) => o.skipped ? `<tr class="out"><td>${esc(o.label)}</td><td colspan="6">${esc(o.skipped)}</td></tr>`
   : o.error ? `<tr class="out"><td>${esc(o.label)}</td><td colspan="6">${esc(o.error)}</td></tr>`
@@ -124,6 +129,7 @@ ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you c
 ${r.spend_note ? `<p class="note">${esc(r.spend_note)}</p>` : ''}${(r.card.page_changed || []).length ? '<p class="note">The SLA page changed since its rule card was checked. Every quoted term is still on it word for word.</p>' : ''}
 <div class="stack">${svc}</div>
 <section class="block"><div class="block-head"><h2>Second opinions from Telegraph</h2><p>SLA answers bought from agents on Telegraph for this exact question, with what each one cost.</p></div>${evHtml}</section>
+${piHtml}
 ${ctHtml}
 <section class="block meta"><p class="fine">Contract: <a href="${esc(r.card.sla_url)}">${esc(r.card.sla_url)}</a>, rule card checked ${esc(r.card.checked_at)}. ${r.card.notes.map(esc).join(' ')}</p>
 <p class="fine">Incident history collected ${dt(r.history.collected_at)} UTC · method ${esc(r.method_version)} · counting: ${r.mode === 'lower' ? 'major outages only' : 'partial and major outages'}. Recompute this result offline: <code>node bin/moneyowed.js verify moneyowed-proof-${esc(id)}.json</code></p></section>`, { active: 'check' });
@@ -164,7 +170,7 @@ ${ctHtml}
     const mailto = `mailto:?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(d.body)}`;
     const steps = [['drafted', 'Drafted'], ['sent', 'Sent'], ['credited', 'Credited']];
     const at = status === 'refused' || status === 'declined' ? -1 : steps.findIndex(([k]) => k === status);
-    return page('Claim draft', `${phead(`Claim · ${esc(r.vendor_name)} · ${esc(r.period)}`, `Ask ${esc(r.vendor_name)} for ${r.credit_usd_total != null ? money(r.credit_usd_total) : 'your credit'}`, `Send it yourself. MONEY OWED never sends anything.${r.deadline ? ` Last day: <b>${longDay(r.last_day || lastDay(r.deadline))}</b>.` : ''}`)}
+    return page('Claim draft', `${phead(`Claim · ${esc(r.vendor_name)} · ${esc(r.period)}`, `Ask ${esc(r.vendor_name)} for ${r.paid_in && r.credit_coin_total ? esc(fmtCoin(r.credit_coin_total, r.paid_in.symbol)) : r.credit_usd_total != null ? money(r.credit_usd_total) : 'your credit'}`, `Send it yourself. MONEY OWED never sends anything.${r.deadline ? ` Last day: <b>${longDay(r.last_day || lastDay(r.deadline))}</b>.` : ''}`)}
 <div class="split claim-split">
   <div><div class="panel letter"><div class="letter-bar"><span class="fine">${esc(d.subject)}</span><button type="button" class="btn small ghost" data-copy="#claimtext">Copy</button></div><pre id="claimtext">${esc(d.body)}</pre></div></div>
   <aside class="side">
