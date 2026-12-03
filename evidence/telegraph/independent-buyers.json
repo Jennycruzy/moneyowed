@@ -1,12 +1,12 @@
 {
   "summary": {
     "miner": "moneyowed-sla",
-    "window_hours": 300,
-    "feed_asks_scanned": 34842,
-    "asks_routed_to_miner": 78,
-    "from_our_wallets": 42,
-    "from_other_wallets": 36,
-    "other_wallets": 9,
+    "window_hours": 360,
+    "feed_asks_scanned": 42060,
+    "asks_routed_to_miner": 107,
+    "from_our_wallets": 57,
+    "from_other_wallets": 50,
+    "other_wallets": 12,
     "by_wallet": {
       "0xf308f872796f5c1ca01c28541a366f7f9393dfb8": 5,
       "0x721ffb44b0e74451472a159ccb4ceec8d24b5f94": 6,
@@ -16,13 +16,17 @@
       "0x965c6ce7c0ed8d804eff46842d5a50c3faf55296": 1,
       "0x82dfa988235d35ff75ae38ada34cb2f26de4bf45": 1,
       "0xc5d89844c7a128330a86484f0d6b86859fafe8a4": 1,
-      "0x29476125898638c8634a97fdca8994530e8c9055": 18
+      "0x29476125898638c8634a97fdca8994530e8c9055": 18,
+      "0x8d852189b649026afab3665fa02bbe016e526519": 1,
+      "0x834b827fdd9dde99e96e80066bd666a726fb8c10": 12,
+      "0x0f172b94800a64523789997daeffad2c84be8872": 1
     },
     "by_intent": {
-      "SLA_COMPLIANCE_GENERAL": 18,
-      "CONTRACT_OBLIGATION_AUDIT_GENERAL": 18
+      "SLA_COMPLIANCE_GENERAL": 25,
+      "CONTRACT_OBLIGATION_AUDIT_GENERAL": 19,
+      "API_HEALTH_CHECK_GENERAL": 6
     },
-    "checked_at": "2026-12-01T13:13:51.545Z",
+    "checked_at": "2026-12-03T20:14:49.439Z",
     "how_to_check_one": "https://devnode.telegraphprotocol.com/engine/v1/signal/<signal_hash> shows the paying wallet"
   },
   "asks": [
@@ -727,6 +731,267 @@
       "ours": true,
       "signal_hash": "0x69de160155f6da06d8d65bbbd440d17d835dbd1ae9951186379976a6e6013e51",
       "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
+    },
+    {
+      "at": "2026-12-01T13:40:46.747956Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xe48f62c00a0eb0f599de356089366aabf622590956c70fd45c0f1ebde0ebe0f8",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-11 (2026-11-01 to 2026-11-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-01T13:41:01.665434Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x6a658226e4abd90e09f9274e558f2e11eb516ae2912e6d368116872456973a2a",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
+    },
+    {
+      "at": "2026-12-01T13:41:20.857911Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xf5fcea6f616acf5e94057b599a8c1808ee9bebc1eb71b76498d2f1958c9779aa",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-11 (2026-11-01 to 2026-11-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-01T13:41:24.855216Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x83ee37f5e1db7e1a29d1265439b556e59d39d7181a04c90f063219a7ef6496bf",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
+    },
+    {
+      "at": "2026-12-01T15:03:22.246569Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x3c4548bd852c52470f1a3e45084b54b065d79681f31f51a33fe7006cf27382df",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-11 (2026-11-01 to 2026-11-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-01T15:03:30.092975Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xe519f233213df547483e1c46b74c3a158dc4d9968177597c7b980bfd0b2bcdb1",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
+    },
+    {
+      "at": "2026-12-01T16:58:48.737984Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x94d16e279479d72fb5ec26522319a26f55edb7bf333fa2e7b515cfe80f6d8aac",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-11 (2026-11-01 to 2026-11-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-01T16:58:58.837489Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x1b6da6f6530f1648b1c19f5ef038ee9de8c136a1a562b0d0533e584aafbefc71",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
+    },
+    {
+      "at": "2026-12-01T16:59:55.225506Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x714b10211b658c269469e4e419564aa4aa283f344f59a2770ce296110cd5e190",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-12 (2026-12-01 to 2026-12-31 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-01T17:00:49.918542Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x4f2b255ec56d9d188ddbfe08e4976d2db8980aef05636e19b381533c7269c401",
+      "question": "Did GitHub Enterprise Cloud meet a 99.9% uptime SLA for 2026-Q3 (2026-07-01 to 2026-09-30 UTC)? Give the uptime percentage, outage minutes and the incidents cou"
+    },
+    {
+      "at": "2026-12-01T17:01:06.753301Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x2141fa67802868c8aefbf38331f5807157cd4e42748eb7fcb2cfcd7dbdced6f3",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? GitHub SLA (https://github.com/customer-terms/gith"
+    },
+    {
+      "at": "2026-12-02T08:11:12.135387Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x8d852189b649026afab3665fa02bbe016e526519",
+      "ours": false,
+      "signal_hash": "0xc5455d85645a4058d62fc1d2920e61e4527fca42159f601e7b89da4b4bfa66c2",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"Service Level Agreement between Contoso Retail Ltd (\\\"Customer\\\") and Northwind Fibre (\\\"Provider\\\") f"
+    },
+    {
+      "at": "2026-12-03T11:49:25.087897Z",
+      "intent": "API_HEALTH_CHECK_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x34462918da2157da3bfda6e75b11ee6770e35d09a5f06b2615062dd14a44d021",
+      "question": "Is this API healthy? https://api.strikefinance.org/v2/l3/snapshot?symbol=BTC-USD"
+    },
+    {
+      "at": "2026-12-03T14:29:38.30761Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xfa760955056d7cef46a62a31ccb5fec438e8665f3e4b10bbc458fb818f7ea6da",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-11 (2026-11-01 to 2026-11-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-03T14:29:49.167373Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x9a6d112ef5e4762174529303d5a68554b973f4f22d5c7f13571521dd7ff56e0d",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
+    },
+    {
+      "at": "2026-12-03T15:05:45.947727Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x8be9a4cce5825c3aaf34bec0ac6a750d7f8d989aa9ce4b2ba5d87ba056b7fcaf",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"last 24 hours\",\"service\":\"strike finance api\"}"
+    },
+    {
+      "at": "2026-12-03T15:18:40.498653Z",
+      "intent": "API_HEALTH_CHECK_GENERAL",
+      "status": "success",
+      "wallet": "0x834b827fdd9dde99e96e80066bd666a726fb8c10",
+      "ours": false,
+      "signal_hash": "0x270dcf5a66a12247d81c473c3696e75ab6f26eb13c128f27a41f370b8d6efcf4",
+      "question": "Is this API healthy? https://api.strikefinance.org/v2/l3/snapshot?symbol=BTC-USD"
+    },
+    {
+      "at": "2026-12-03T15:18:42.244853Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x834b827fdd9dde99e96e80066bd666a726fb8c10",
+      "ours": false,
+      "signal_hash": "0xa0e77cf82eed3e7438bd63ba17ff63b506a88a14b326a99e4d72fa9d1c07bcff",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"last 24 hours\",\"service\":\"strike finance api\"}"
+    },
+    {
+      "at": "2026-12-03T15:22:11.598099Z",
+      "intent": "API_HEALTH_CHECK_GENERAL",
+      "status": "success",
+      "wallet": "0x834b827fdd9dde99e96e80066bd666a726fb8c10",
+      "ours": false,
+      "signal_hash": "0x2a44db084a4c2837ea1bce506eb362860e3b80b54d3f6e3041edc22efd61543a",
+      "question": "Is this API healthy? https://api.strikefinance.org/v2/l3/snapshot?symbol=ETH-USD"
+    },
+    {
+      "at": "2026-12-03T15:22:13.592424Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x834b827fdd9dde99e96e80066bd666a726fb8c10",
+      "ours": false,
+      "signal_hash": "0x3b8d345735642df5b9cf8bffafd02121833710ed38bbcd847ce9e3cf5684b62c",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"last 24 hours\",\"service\":\"strike finance api\"}"
+    },
+    {
+      "at": "2026-12-03T15:22:25.404371Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x834b827fdd9dde99e96e80066bd666a726fb8c10",
+      "ours": false,
+      "signal_hash": "0xaf3c07c016ece9c084daea917fad96ab19e0f3cf74481ca7dc961619bcc568cd",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"last 24 hours\",\"service\":\"strike finance api\"}"
+    },
+    {
+      "at": "2026-12-03T15:22:25.901516Z",
+      "intent": "API_HEALTH_CHECK_GENERAL",
+      "status": "success",
+      "wallet": "0x834b827fdd9dde99e96e80066bd666a726fb8c10",
+      "ours": false,
+      "signal_hash": "0xbb13bef5712979d0e5c67899fe2a6726d74f8506b6566142e5b1bf67e5b12921",
+      "question": "Is this API healthy? https://api.strikefinance.org/v2/l3/snapshot?symbol=ETH-USD"
+    },
+    {
+      "at": "2026-12-03T15:23:19.818249Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x834b827fdd9dde99e96e80066bd666a726fb8c10",
+      "ours": false,
+      "signal_hash": "0x8e2c6e65320f94277b078df65750276d916f3d3184629c631eb8bf7456215010",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"last 24 hours\",\"service\":\"strike finance api\"}"
+    },
+    {
+      "at": "2026-12-03T15:23:19.838973Z",
+      "intent": "API_HEALTH_CHECK_GENERAL",
+      "status": "success",
+      "wallet": "0x834b827fdd9dde99e96e80066bd666a726fb8c10",
+      "ours": false,
+      "signal_hash": "0x4bd12733007371ad605e0caaea8a54673a599a00c1f2e47d69b43d322c20ffc2",
+      "question": "Is this API healthy? https://api.strikefinance.org/v2/l3/snapshot?symbol=BTC-USD"
+    },
+    {
+      "at": "2026-12-03T15:25:18.159916Z",
+      "intent": "API_HEALTH_CHECK_GENERAL",
+      "status": "success",
+      "wallet": "0x834b827fdd9dde99e96e80066bd666a726fb8c10",
+      "ours": false,
+      "signal_hash": "0x071bce7d2f832af9ff8b7022bdd66bcd2ef26019bfc158e51460b222a4cf76b5",
+      "question": "Is this API healthy? https://api.strikefinance.org/v2/l3/snapshot?symbol=ETH-USD"
+    },
+    {
+      "at": "2026-12-03T15:25:19.567827Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x834b827fdd9dde99e96e80066bd666a726fb8c10",
+      "ours": false,
+      "signal_hash": "0x564277a52c07bc2151130f2487ab524f21574417a0317753d28be5beba24f4e4",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"last 24 hours\",\"service\":\"strike finance api\"}"
+    },
+    {
+      "at": "2026-12-03T15:25:31.513211Z",
+      "intent": "API_HEALTH_CHECK_GENERAL",
+      "status": "success",
+      "wallet": "0x834b827fdd9dde99e96e80066bd666a726fb8c10",
+      "ours": false,
+      "signal_hash": "0x22a638739c01aabb9114033b96391101c89654f661d13e3275e7525afaeaa45a",
+      "question": "Is this API healthy? https://api.strikefinance.org/v2/l3/snapshot?symbol=ETH-USD"
+    },
+    {
+      "at": "2026-12-03T15:25:31.972131Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x834b827fdd9dde99e96e80066bd666a726fb8c10",
+      "ours": false,
+      "signal_hash": "0x7b10afc239a4963297d8af493901851d18bb278bd988c5acf1620708fcaa9c9f",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"last 24 hours\",\"service\":\"strike finance api\"}"
+    },
+    {
+      "at": "2026-12-03T17:19:36.372222Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x0f172b94800a64523789997daeffad2c84be8872",
+      "ours": false,
+      "signal_hash": "0x82a70243aca4e7933d80909d4db758371db24eed7f6b998a7142a0c0d48903bd",
+      "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"2026-11\",\"service\":\"gpu-cluster-fresno\"}"
     }
   ]
 }
