@@ -21,7 +21,7 @@ const windowCell = (deadline, last) => {
   return `<span class="pill ${open ? 'pill-open' : ''}">${open ? 'last day' : 'closed, last day was'} ${longDay(last || lastDay(deadline))}</span>`;
 };
 
-export function makePages({ db, jobs, loadRecord, ROOT, DEFAULT_REGIONS, REGION_CHOICES }) {
+export function makePages({ db, jobs, loadRecord, ROOT, DEFAULT_REGIONS, REGION_CHOICES, claimLinkView = () => null }) {
   // ---------- check form
   function checkForm(prefill = {}) {
     const cards = listCards();
@@ -145,6 +145,13 @@ ${ctHtml}
   }
 
   // ---------- claim
+  function linkHtml(l) {
+    if (!l) return '';
+    const shown = l.open.replace(/^mailto:/, '');
+    return `<p class="claim-link"><a href="${esc(l.open)}" rel="noopener">${esc(shown)}</a><br><span class="fine">${l.kind === 'email' ? 'Address' : 'Page'} ${esc(l.from)}${l.on_vendor_domain ? `, on ${esc(new URL(l.check).hostname.replace(/^www\./, ''))}` : ''}.</span></p>
+    <p class="link-check ${l.label.tone}">${esc(l.label.text)}${l.asklens?.signal_hash ? ` <span class="fine mono">Telegraph answer ${esc(l.asklens.signal_hash.slice(0, 10))}…</span>` : ''}</p>`;
+  }
+
   function claimPage(id) {
     const row = db.getCheck(id);
     if (!row) return null;
@@ -161,7 +168,7 @@ ${ctHtml}
 <div class="split claim-split">
   <div><div class="panel letter"><div class="letter-bar"><span class="fine">${esc(d.subject)}</span><button type="button" class="btn small ghost" data-copy="#claimtext">Copy</button></div><pre id="claimtext">${esc(d.body)}</pre></div></div>
   <aside class="side">
-    <h2 class="side-h">Send to</h2><p>${esc(d.to)}</p>
+    <h2 class="side-h">Send to</h2><p>${esc(d.to)}</p>${linkHtml(claimLinkView(r.vendor))}
     <p><a class="btn" href="${esc(mailto)}">Open in my email</a></p>
     <h2 class="side-h">Track it</h2>
     <ol class="track">${steps.map(([k, label], i) => `<li class="${at >= i ? 'done' : ''}">${label}</li>`).join('')}${status === 'refused' ? '<li class="done red">Refused</li>' : ''}${status === 'declined' ? '<li class="done">Not claiming</li>' : ''}</ol>

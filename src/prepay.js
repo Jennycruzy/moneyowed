@@ -1,3 +1,5 @@
+import { askLensWallet, isEvmAddress } from './asklens.js';
+
 // MONEY OWED pre-pay check: before an agent pays a software vendor, check what that plan actually promises
 // and whether the vendor has kept it. It blocks the payment when the plan has no SLA or the vendor keeps
 // missing its promise, and holds it when the terms cannot be checked. When the payment goes ahead, the same
@@ -67,6 +69,15 @@ export async function prepayCheck(req, io, { now = new Date(), rules = RULES } =
   }
   const note = missed.length ? `${card.name} missed its promise in ${missed.length} of the last ${checked.length} ${unit} (${missed.map((h) => h.period).join(', ')}); a credit was owed each time.` : `${card.name} kept its ${plan.label} promise in all of the last ${checked.length} ${unit}.`;
   done('ALLOW', note);
+  // a bill that asks to be paid to a wallet: AskLens checks that address before anything is paid
+  if (req.pay_to) {
+    if (!isEvmAddress(req.pay_to)) return done('HOLD', `The bill asks to be paid to "${String(req.pay_to).slice(0, 80)}", which is not a wallet address that can be checked (0x and 40 hex characters). Confirm the address with ${card.name} before paying.`);
+    const w = await (io.checkWallet || askLensWallet)(req.pay_to.trim(), { chain: req.chain || 'eth' });
+    out.pay_to_check = { ...w, by: 'AskLens' };
+    if (w.status === 'dangerous') return done('BLOCK', `AskLens flagged the wallet this bill asks to be paid to (${w.address}): ${w.label || 'high risk'}${w.reason ? `. ${w.reason}` : ''}. Do not pay it; confirm the address with ${card.name} another way.`);
+    if (w.status !== 'safe') return done('HOLD', `${note} The wallet this bill asks to be paid to (${w.address}) could not be checked by AskLens just now${w.reason ? ` (${w.reason.replace(/[.\s]+$/, '')})` : ''}; run the check again before paying.`);
+    out.reason = `${note} AskLens found no fraud signals on the wallet it is paid to (${w.address}).`;
+  }
   // pay: only through a connected payment method; nothing is ever paid without one
   if (io.pay && req.amount != null) {
     try { out.payment = await io.pay({ vendor: req.vendor, vendor_name: card.name, plan: plan.plan, amount_usd: req.amount }); }
@@ -86,6 +97,7 @@ export function prepayText(r, { watching = false } = {}) {
   if (r.plans_with_sla) lines.push(`  Plans with an SLA: ${r.plans_with_sla.map((p) => p.label).join(', ')}.`);
   if (r.promise && r.decision !== 'HOLD') lines.push(`  Promise: ${r.promise.map((p) => `${p.service} ${p.threshold_pct}%`).join(', ')}.`);
   for (const h of r.history.filter((x) => x.missed)) lines.push(`  ${h.period}: ${h.services.map((s) => `${s.service} ${s.uptime_pct}% (${s.covered_minutes} min down)`).join(', ')}`);
+  if (r.pay_to_check) lines.push(`  Pay-to wallet ${r.pay_to_check.address} (${r.pay_to_check.chain}), AskLens: ${{ safe: 'no fraud signals', dangerous: 'flagged', unchecked: 'no answer' }[r.pay_to_check.status] || r.pay_to_check.status}${r.pay_to_check.signal_hash ? `, Telegraph answer ${r.pay_to_check.signal_hash}` : ''}.`);
   if (r.payment) lines.push(r.payment.status === 'NOT_PAID' ? `  Payment: ${r.payment.why.replace('your payment for this plan was not sent: ', 'not made (')}).` : `  Payment: ${r.payment.status}${r.payment.reference ? ` ${r.payment.reference}` : ''}${r.payment.error ? ` (${r.payment.error})` : ''}.`);
   if (r.watch && !watching) lines.push(`  Delivery check: moneyowed watch add ${r.watch.vendor} --plan ${r.watch.plan}${r.watch.spend ? ` --spend ${r.watch.spend}` : ''}${r.watch.regions ? ` --region ${r.watch.regions.join(',')}` : ''}`);
   return lines.join('\n');

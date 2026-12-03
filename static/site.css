@@ -384,3 +384,6 @@ body.app tr.own td{background:var(--red-4)}
   .open-go { grid-column: 1 / -1; justify-self: stretch; }
   .open-go .btn { width: 100%; }
 }
+.claim-link{margin-top:6px;word-break:break-all}
+.link-check{font-size:14px;border-left:3px solid var(--mute);padding:6px 10px;margin:8px 0 14px}
+.link-check.ok{border-color:var(--green)}.link-check.warn{border-color:var(--red);color:var(--red)}

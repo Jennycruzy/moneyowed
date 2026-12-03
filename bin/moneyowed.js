@@ -6,7 +6,7 @@
 //   moneyowed claim <check id> [--customer "Acme Ltd"] [--account org-123]
 //   moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region us-east-1]   (also: remove, list, budget, run)
 //   moneyowed resolve "<customer message>" [--json] [--telegraph 1]   a customer's credit or refund request, resolved
-//   moneyowed prepay <vendor> --plan p [--amount 2000] [--region us-east-1] [--watch]   pay, block or hold before paying
+//   moneyowed prepay <vendor> --plan p [--amount 2000] [--region us-east-1] [--pay-to 0x...] [--watch]   pay, block or hold before paying
 //   moneyowed bill <export.csv> [--json]   your cloud bill (AWS CUR, Google Cloud or Azure export): the exact credit per month; the file never leaves your machine
 import fs from 'node:fs';
 
@@ -45,8 +45,11 @@ async function main() {
     const r = await fetch(`${api}/check/${encodeURIComponent(args[0])}.json`);
     if (!r.ok) { console.error(`no check ${args[0]} (HTTP ${r.status})`); process.exit(2); }
     const { draftClaim } = await import('../src/claim.js');
-    const d = draftClaim(await r.json(), { customer: flags.customer, account: flags.account });
+    const result = await r.json();
+    const d = draftClaim(result, { customer: flags.customer, account: flags.account });
     console.log(d.body);
+    const l = await fetch(`${api}/api/claim-link/${encodeURIComponent(result.vendor)}`).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+    if (l) console.log(`\n---\nSend it to: ${l.open.replace(/^mailto:/, '')} (${l.from})\n${l.label.text}`);
     return;
   }
   if (cmd === 'watch') return watch();
@@ -65,7 +68,7 @@ async function main() {
       }
     };
     const io = { getJson: (p) => call(p), postJson: (p, b) => call(p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) }) };
-    const r = await prepayCheck({ vendor: args[0], plan: flags.plan, amount: flags.amount != null ? Number(flags.amount) : undefined, regions: flags.region ? flags.region.split(',') : [] }, io);
+    const r = await prepayCheck({ vendor: args[0], plan: flags.plan, amount: flags.amount != null ? Number(flags.amount) : undefined, regions: flags.region ? flags.region.split(',') : [], pay_to: flags['pay-to'], chain: flags.chain }, io);
     if (flags.json) console.log(JSON.stringify(r, null, 1)); else console.log(prepayText(r, { watching: Boolean(flags.watch) }));
     if (r.decision === 'ALLOW' && flags.watch) {
       const W = await import('../src/watch.js');
@@ -219,7 +222,7 @@ async function watch() {
   usage();
 }
 function usage() {
-  console.log('usage:\n  moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--region us-east-1]\n  moneyowed verify <proof.json>\n  moneyowed vendors\n  moneyowed claim <check id> [--customer name] [--account id]\n  moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region r]\n  moneyowed watch remove <vendor> | list | budget --run 0.05 --month 0.20\n  moneyowed watch run [--silent-token NO_REPLY] [--dry-run 1]\n  moneyowed resolve "<customer message>" [--json] [--telegraph 1]   (needs OPENROUTER_API_KEY; model tencent/hy4)\n  moneyowed prepay <vendor> --plan p [--amount 2000] [--region r] [--watch] [--json]   (exit 0 pay, 3 block, 4 hold)\n  moneyowed bill <export.csv> [--json]   (AWS CUR, Google Cloud or Azure cost export; read locally)   (buys Telegraph evidence only when TELEGRAPH_PRIVATE_KEY is set)');
+  console.log('usage:\n  moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--region us-east-1]\n  moneyowed verify <proof.json>\n  moneyowed vendors\n  moneyowed claim <check id> [--customer name] [--account id]\n  moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region r]\n  moneyowed watch remove <vendor> | list | budget --run 0.05 --month 0.20\n  moneyowed watch run [--silent-token NO_REPLY] [--dry-run 1]\n  moneyowed resolve "<customer message>" [--json] [--telegraph 1]   (needs OPENROUTER_API_KEY; model tencent/hy4)\n  moneyowed prepay <vendor> --plan p [--amount 2000] [--region r] [--pay-to 0x... --chain eth|base] [--watch] [--json]   (exit 0 pay, 3 block, 4 hold)\n  moneyowed bill <export.csv> [--json]   (AWS CUR, Google Cloud or Azure cost export; read locally)   (buys Telegraph evidence only when TELEGRAPH_PRIVATE_KEY is set)');
   process.exit(cmd ? 2 : 0);
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });

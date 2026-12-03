@@ -15,6 +15,8 @@ import { buySecondOpinions, buyContractTerms } from './evidence.js';
 import { page, esc, money, pct, dt, dayOnly, badge } from './views.js';
 import { landingData, renderLanding } from './landing.js';
 import { makePages } from './pages.js';
+import { claimLink } from './claimlinks.js';
+import { LinkChecks, linkLabel } from './asklens.js';
 import { answerSla, abstainSla, shortView, ERROR_STATUS } from './miner.js';
 import { buildProof } from './proof.js';
 import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer, apiHealthAnswer } from './probe.js';
@@ -100,7 +102,16 @@ function loadRecord() {
   const f = path.join(DATA, 'record.json');
   return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
 }
-const pages = makePages({ db, jobs, loadRecord, ROOT, DEFAULT_REGIONS, REGION_CHOICES });
+// where each claim goes, with AskLens's check of that link (kept a day; asked again in the background when older)
+const linkChecks = new LinkChecks({ file: path.join(DATA, 'linkchecks.json') });
+function claimLinkView(vendor) {
+  const l = claimLink(vendor);
+  if (!l) return null;
+  if (linkChecks.stale(l.check)) linkChecks.refresh(l.check).catch(() => {});
+  const c = linkChecks.get(l.check);
+  return { vendor, ...l, asklens: c, label: linkLabel(c) };
+}
+const pages = makePages({ db, jobs, loadRecord, ROOT, DEFAULT_REGIONS, REGION_CHOICES, claimLinkView });
 
 // ---------- router
 const server = http.createServer(async (req, res) => {
@@ -248,6 +259,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/evidence') return html(res, 200, pages.evidencePage());
     if (req.method === 'GET' && p === '/purchases.json') return json(res, 200, db.allPurchases(500).map(({ answer, ...x }) => x));
     if (req.method === 'GET' && (m = /^\/api\/cards\/([\w-]+)$/.exec(p))) { const c = listCards().find((x) => x.vendor === m[1]); return c ? json(res, 200, c) : json(res, 404, { code: 'VENDOR_NOT_COVERED', error: `no rule card for ${m[1]}` }); }
+    if (req.method === 'GET' && (m = /^\/api\/claim-link\/([\w-]+)$/.exec(p))) { const v = claimLinkView(m[1]); return v ? json(res, 200, v) : json(res, 404, { error: `no claim address for ${m[1]}` }); }
     if (req.method === 'GET' && p === '/api/vendors') return json(res, 200, listCards().map((c) => ({ vendor: c.vendor, name: c.name, plans: c.plans.map((pl) => ({ plan: pl.plan, label: pl.label, period: pl.period, per_region: Boolean(pl.per_region), services: pl.services.map((s) => s.service) })), regions: REGION_CHOICES[c.vendor] || null })));
     return html(res, 404, pages.notFound());
   } catch (e) {
