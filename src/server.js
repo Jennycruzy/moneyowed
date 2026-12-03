@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { checkCredit, CheckError, METHOD_VERSION } from './engine.js';
+import { checkCredit, CheckError, METHOD_VERSION, asOf } from './engine.js';
 import { listCards } from './cards.js';
 import { VENDORS, NOT_COVERED } from './vendors.js';
 import { draftClaim } from './claim.js';
@@ -188,7 +188,7 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="moneyowed-proof-${m[1]}.json"` });
       return res.end(JSON.stringify(proof));
     }
-    if (req.method === 'GET' && (m = /^\/check\/([\w-]+)\.json$/.exec(p))) { const r = db.getCheck(m[1]); return r ? json(res, 200, { id: m[1], ...r.result, purchases: db.purchasesFor(m[1]) }) : json(res, 404, { error: 'not found' }); }
+    if (req.method === 'GET' && (m = /^\/check\/([\w-]+)\.json$/.exec(p))) { const r = db.getCheck(m[1]); return r ? json(res, 200, { id: m[1], ...asOf(r.result), purchases: db.purchasesFor(m[1]) }) : json(res, 404, { error: 'not found' }); }
     if (req.method === 'GET' && (m = /^\/check\/([\w-]+)$/.exec(p))) { const b = pages.checkPage(m[1]); return b ? html(res, 200, b) : html(res, 404, pages.notFound()); }
     if (req.method === 'GET' && (m = /^\/claim\/([\w-]+)$/.exec(p))) { const b = pages.claimPage(m[1], { human: isHuman(req) }); return b ? html(res, 200, b) : html(res, 404, pages.notFound()); }
     if (req.method === 'POST' && (m = /^\/claim\/([\w-]+)\/status$/.exec(p))) {

@@ -146,6 +146,17 @@ export function lastDay(date, offsetHours = 0) {
   return new Date(+new Date(date) - 1 + offsetHours * 3600000).toISOString().slice(0, 10);
 }
 
+// A saved check is shown days or weeks after it was made: the days left and whether the window is still open are
+// worked out again from the stored deadlines at the moment it is shown. The counted outage and credit never change.
+export function asOf(r, now = new Date()) {
+  if (!r || r.code !== 'OWED' || !r.deadline) return r;
+  const first = new Date(r.deadline);
+  const later = r.deadline_later ? new Date(r.deadline_later) : null;
+  if (now > (later || first)) return { ...r, code: 'WINDOW_CLOSED', days_left: 0 };
+  const active = later && now > first ? later : first;
+  return { ...r, days_left: Math.ceil((active - now) / DAY) };
+}
+
 export function claimDeadline(claim, { periodEnd, breachAt, firstIncidentStart }) {
   if (claim.deadline_unstated) return { date: null, rule: 'The SLA does not state a claim window; claim as soon as possible.' };
   if (claim.days_after_period_end !== undefined) return { date: new Date(+periodEnd + claim.days_after_period_end * DAY), rule: `${claim.days_after_period_end} days after the period ends` };

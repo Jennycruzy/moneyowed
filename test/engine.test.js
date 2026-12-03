@@ -12,7 +12,8 @@ process.env.MONEYOWED_DATA = tmp;
 fs.mkdirSync(path.join(tmp, 'incidents'), { recursive: true });
 fs.cpSync(path.join(here, '..', 'data', 'sla'), path.join(tmp, 'sla'), { recursive: true });
 
-const { checkCredit, tierFor, claimDeadline } = await import('../src/engine.js');
+const { checkCredit, tierFor, claimDeadline, asOf } = await import('../src/engine.js');
+const { makePages } = await import('../src/pages.js');
 const { writeIncidents } = await import('../src/store.js');
 
 const NOW = '2026-11-21T12:00:00Z';
@@ -166,6 +167,39 @@ test('"30 days from when you become eligible": both fair readings, never called 
   assert.equal(r.days_left, 10);
   assert.equal(checkCredit({ vendor: 'vercel', plan: 'enterprise', period: '2026-10', spend: 2000, now: '2026-12-02T00:00:00Z' }).code, 'WINDOW_CLOSED');
   assert.equal(checkCredit({ vendor: 'vercel', plan: 'enterprise', period: '2026-10', spend: 2000, now: '2026-11-02T00:00:00Z' }).days_left, 3);
+});
+
+test('a saved check shown later counts its days left again and closes when the last reading passes', () => {
+  seed('vercel', [sp('v', 'cdn', new Date('2026-10-05T00:00:00Z'), new Date('2026-10-05T06:00:00Z'), 'critical', [], { components: ['Functions'] })]);
+  const saved = JSON.parse(JSON.stringify(checkCredit({ vendor: 'vercel', plan: 'enterprise', period: '2026-10', spend: 2000, now: NOW })));
+  assert.equal(saved.days_left, 10);
+  assert.equal(asOf(saved, new Date('2026-11-25T12:00:00Z')).days_left, 6);
+  assert.equal(asOf(saved, new Date('2026-11-25T12:00:00Z')).code, 'OWED');
+  const closed = asOf(saved, new Date('2026-12-02T00:00:00Z'));
+  assert.equal(closed.code, 'WINDOW_CLOSED');
+  assert.equal(saved.code, 'OWED');                      // the stored result is not changed
+  assert.equal(asOf({ ...saved, code: 'NOT_OWED' }, new Date('2027-01-01')).code, 'NOT_OWED');
+  // the check page reads the stored result at the moment it is shown
+  const pages = makePages({ db: { getCheck: () => ({ result: saved }), purchasesFor: () => [], getClaim: () => null }, jobs: new Map(), loadRecord: () => null, ROOT: path.join(here, '..'), DEFAULT_REGIONS: {}, REGION_CHOICES: {} });
+  const realNow = Date.now;
+  const at = (iso) => { const t = Date.parse(iso); Date.now = () => t; global.Date = class extends realDate { constructor(...a) { super(...(a.length ? a : [t])); } static now() { return t; } }; };
+  const realDate = Date;
+  try {
+    at('2026-11-25T12:00:00Z');
+    let html = pages.checkPage('x');
+    assert.match(html, /30 Nov 2026<\/b>, 5 days from now/);
+    at('2026-11-30T09:00:00Z');
+    assert.match(pages.checkPage('x'), /30 Nov 2026<\/b>, which is today/);
+    at('2026-12-03T23:00:00Z');
+    html = pages.checkPage('x');
+    assert.match(html, /The last day to claim was/);
+    assert.doesNotMatch(html, /days from now/);
+    assert.match(pages.claimPage('x'), /The last day to claim was <b>30 Nov 2026<\/b>, so Vercel may refuse it now/);
+    at('2026-11-25T12:00:00Z');
+    assert.match(pages.claimPage('x'), /Last day: <b>30 Nov 2026<\/b>/);   // 4 Nov (earlier reading) has passed; the later one is open
+    at('2026-11-02T12:00:00Z');
+    assert.match(pages.claimPage('x'), /Last day: <b>4 Nov 2026<\/b>/);
+  } finally { global.Date = realDate; Date.now = realNow; }
 });
 
 test('mailgun per-30-minute credit after the first 0.01%, capped at 50%', () => {

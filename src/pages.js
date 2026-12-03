@@ -8,7 +8,7 @@ import { NOT_COVERED } from './vendors.js';
 import { draftClaim } from './claim.js';
 import { fmtCoin, COINS } from './argus.js';
 import { page, phead, esc, money, pct, dt, dayOnly, longDay, closesAt, badge } from './views.js';
-import { lastDay, checkCredit } from './engine.js';
+import { lastDay, checkCredit, asOf } from './engine.js';
 // Checks saved before last_day existed still read right.
 const lastOf = (r) => r.last_day || lastDay(r.deadline, r.period_utc_offset_hours || 0);
 
@@ -59,11 +59,18 @@ ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you c
 <ul class="chips">${cards.map((c) => `<li>${esc(c.name)} <span>${esc(c.plans.map((p) => planOnly(c.name, p.label)).join(' · '))}</span></li>`).join('')}</ul></section>`, { active: 'check' });
   }
 
+  // days from today to the last day to claim, both read as calendar days in the vendor's billing time zone
+  const daysFromNow = (r, day, now = new Date()) => {
+    const today = new Date(+now + (r.period_utc_offset_hours || 0) * 3600000).toISOString().slice(0, 10);
+    const n = Math.round((Date.parse(day) - Date.parse(today)) / 86400000);
+    return n <= 0 ? 'which is today' : n === 1 ? 'tomorrow' : `${n} days from now`;
+  };
+
   // ---------- one check
   function checkPage(id) {
     const row = db.getCheck(id);
     if (!row) return null;
-    const r = row.result;
+    const r = asOf(row.result);
     const job = jobs.get(id);
     const owed = r.services.filter((s) => s.credit_pct > 0);
     // one bill: dollars or one percentage; several services: each percentage names its own bill
@@ -79,8 +86,8 @@ ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you c
     }[r.code];
     const lede = {
       OWED: r.deadline_later && new Date(r.deadline) < new Date()
-        ? `Claim now. The SLA counts the window from when you become eligible but does not say when that is. Counting from when outage crossed the limit, the last day was ${longDay(lastOf(r))}. Counting from the end of the ${unit(r.period)}, it is <b>${longDay(r.last_day_later)}</b>, ${r.days_left} days from now. The vendor pays only if you ask.`
-        : `Last day to claim: <b>${longDay(lastOf(r))}</b>, ${r.days_left} days from now (${esc(r.deadline_rule)}; the window closes ${closesAt(r.deadline)}).${r.deadline_later ? ` The SLA does not say when eligibility starts; counted from the end of the ${unit(r.period)} it runs to ${longDay(r.last_day_later)}, so the earlier date is the safe one.` : ''} Worked out from ${esc(r.vendor_name)}'s own public status history against its SLA; the vendor decides the claim from its own monitoring, and pays only if you ask.`,
+        ? `Claim now. The SLA counts the window from when you become eligible but does not say when that is. Counting from when outage crossed the limit, the last day was ${longDay(lastOf(r))}. Counting from the end of the ${unit(r.period)}, it is <b>${longDay(r.last_day_later)}</b>, ${daysFromNow(r, r.last_day_later)}. The vendor pays only if you ask.`
+        : `Last day to claim: <b>${longDay(lastOf(r))}</b>, ${daysFromNow(r, lastOf(r))} (${esc(r.deadline_rule)}; the window closes ${closesAt(r.deadline)}).${r.deadline_later ? ` The SLA does not say when eligibility starts; counted from the end of the ${unit(r.period)} it runs to ${longDay(r.last_day_later)}, so the earlier date is the safe one.` : ''} Worked out from ${esc(r.vendor_name)}'s own public status history against its SLA; the vendor decides the claim from its own monitoring, and pays only if you ask.`,
       WINDOW_CLOSED: `${esc(r.deadline_rule)}: the window closed ${closesAt(r.deadline_later || r.deadline)}${r.deadline_later ? ', on either reading of when eligibility starts' : ''}. Below is what a claim would have said, and the proof behind it.`,
       NOT_OWED: 'Counted outage stayed inside what the contract allows.',
       PERIOD_OPEN: 'Figures so far. The verdict is final when the period ends.',
@@ -179,7 +186,7 @@ ${ctHtml}
     const mailto = `mailto:?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(d.body)}`;
     const steps = [['drafted', 'Drafted'], ['sent', 'Sent'], ['credited', 'Credited']];
     const at = status === 'refused' || status === 'declined' ? -1 : steps.findIndex(([k]) => k === status);
-    return page('Claim draft', `${phead(`Claim · ${esc(r.vendor_name)} · ${esc(r.period)}`, `Ask ${esc(r.vendor_name)} for ${r.paid_in && r.credit_coin_total ? esc(fmtCoin(r.credit_coin_total, r.paid_in.symbol)) : r.credit_usd_total != null ? money(r.credit_usd_total) : 'your credit'}`, `Send it yourself. MONEY OWED never sends anything.${r.deadline ? ` Last day: <b>${longDay(r.last_day || lastDay(r.deadline))}</b>.` : ''}`)}
+    return page('Claim draft', `${phead(`Claim · ${esc(r.vendor_name)} · ${esc(r.period)}`, `Ask ${esc(r.vendor_name)} for ${r.paid_in && r.credit_coin_total ? esc(fmtCoin(r.credit_coin_total, r.paid_in.symbol)) : r.credit_usd_total != null ? money(r.credit_usd_total) : 'your credit'}`, `Send it yourself. MONEY OWED never sends anything.${r.deadline ? (asOf(r).code === 'WINDOW_CLOSED' ? ` The last day to claim was <b>${longDay(r.last_day_later || r.last_day || lastDay(r.deadline))}</b>, so ${esc(r.vendor_name)} may refuse it now.` : ` Last day: <b>${longDay(r.last_day_later && new Date(r.deadline) < new Date() ? r.last_day_later : r.last_day || lastDay(r.deadline))}</b>.`) : ''}`)}
 <div class="split claim-split">
   <div><div class="panel letter"><div class="letter-bar"><span class="fine">${esc(d.subject)}</span><button type="button" class="btn small ghost" data-copy="#claimtext">Copy</button></div><pre id="claimtext">${esc(d.body)}</pre></div></div>
   <aside class="side">
