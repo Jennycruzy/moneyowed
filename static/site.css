@@ -392,3 +392,14 @@ body.app tr.own td{background:var(--red-4)}
 .link-check{font-size:14px;border-left:3px solid var(--mute);padding:6px 10px;margin:8px 0 14px}
 .link-check.ok{border-color:var(--green)}.link-check.warn{border-color:var(--red);color:var(--red)}
 .paid-row{display:flex;gap:8px}.paid-row input{flex:1;min-width:0}.paid-row select{width:auto;flex:0 0 auto}
+/* incidents on a phone: one block per incident, so the name and the reason are on screen, not off to the right */
+@media (max-width:640px){
+  body.app table.inc-t,body.app table.inc-t tbody{display:block}
+  body.app table.inc-t thead{display:none}
+  body.app table.inc-t tr{display:grid;grid-template-columns:12px auto 1fr;column-gap:10px;row-gap:4px;padding:12px 0;border-bottom:1px solid var(--line)}
+  body.app table.inc-t td{padding:0;border:0;min-width:0}
+  body.app table.inc-t td.num{grid-column:2/-1;text-align:left}
+  body.app table.inc-t td.num:empty{display:none}
+  body.app table.inc-t td.num:not(:empty)::after{content:" min counted"}
+  body.app table.inc-t td:nth-child(5),body.app table.inc-t td.why{grid-column:2/-1;white-space:normal}
+}
