@@ -2,7 +2,7 @@
 // Our verdict never silently follows a bought answer; every disagreement is shown with its reason.
 import { slaQuestion, readSlaAnswer, SpendLimitError } from './telegraph.js';
 import { networkInfo } from './networks.js';
-import { VENDORS } from './vendors.js';
+import { vendorInfo } from './vendors.js';
 
 export const SECOND_OPINION_MINERS = (process.env.SLA_SECOND_OPINION_MINERS || '7410311,20260828').split(',').filter(Boolean);
 
@@ -18,7 +18,7 @@ export const isOwn = (ids, minerId) => ids.length > 0 && ids.includes(String(min
 
 export async function buySecondOpinions(tg, result, { bucket, checkId, ownMinerId = process.env.OWN_SLA_MINER_ID || null, reuse = null } = {}) {
   const s = result.services.find((x) => x.credit_pct > 0) || result.services[0];
-  const v = VENDORS.find((x) => x.vendor === result.vendor);
+  const v = vendorInfo(result.vendor);
   const q = slaQuestion({ vendorName: v?.telegraph_service || result.vendor_name, serviceName: s.service, threshold: s.threshold_pct, periodStart: new Date(result.period_start), periodEnd: new Date(result.period_end), periodKey: result.period, regions: result.regions || [] });
   const plan = [{ minerId: null, label: 'Telegraph routing (auto)' }];
   for (const m of SECOND_OPINION_MINERS) plan.push({ minerId: m, label: `direct pick ${m}` });

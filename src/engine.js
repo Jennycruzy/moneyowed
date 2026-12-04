@@ -226,9 +226,9 @@ export function measureWindow({ vendor, plan: planId, service: serviceName, star
 
 // ---------- main entry
 // input: { vendor, plan, period, spend (number or {service: amount}), regions (clouds), mode: 'upper'|'lower', now }
-export function checkCredit(input, { slaDir = path.resolve(process.env.MONEYOWED_DATA || 'data', 'sla') } = {}) {
+export function checkCredit(input, { slaDir = path.resolve(process.env.MONEYOWED_DATA || 'data', 'sla'), card: givenCard = null } = {}) {
   const now = input.now ? new Date(input.now) : new Date();
-  const card = loadCard(input.vendor);
+  const card = givenCard || loadCard(input.vendor);
   const { problems, warnings } = checkCard(card, slaDir, { withWarnings: true });
   if (problems.length) throw new CheckError('TERMS_CHANGED', `${card.name}: rule card failed its check (${problems[0]}). Checks are paused until the card is re-checked.`);
   const plan = getPlan(card, input.plan || card.plans[0].plan);
@@ -288,7 +288,7 @@ export function checkCredit(input, { slaDir = path.resolve(process.env.MONEYOWED
     deadline_later: later ? later.date : null, deadline_later_rule: later ? later.rule : null, last_day_later: later ? lastDay(later.date, offH) : null,
     days_left: activeDeadline ? Math.ceil((activeDeadline - now) / DAY) : null,
     claim: { channel: plan.claim.channel, quote: plan.claim.quote || null, note: plan.claim.note || null },
-    cap: plan.cap || null, services, card: { sla_url: card.sla_url, texts: card.sla_texts, checked_at: card.checked_at, notes: card.notes || [], page_changed: warnings },
+    cap: plan.cap || null, services, card: { sla_url: card.sla_url, texts: card.sla_texts, checked_at: card.checked_at, notes: card.notes || [], page_changed: warnings, byo: Boolean(card.byo) },
     history: { collected_at: store.collected_at, coverage_from: store.coverage_from || null },
     method_version: METHOD_VERSION, computed_at: now,
   };

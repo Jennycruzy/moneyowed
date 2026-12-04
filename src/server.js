@@ -23,6 +23,7 @@ import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
 import { stamp, stampSettings } from './stamp.js';
 import { sellSettings, createSeller, txUrl } from './sell.js';
+import { byoCard, SlaReadError } from './byosla.js';
 import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer, apiHealthAnswer } from './probe.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -96,6 +97,23 @@ function runCheck(input) {
     r.spend_note = `The amount you typed was used as the bill for ${target.service}. Give one amount per service for the others.`;
   }
   return r;
+}
+
+// Bring your own SLA: the customer's pasted order-form terms become a card for this one check (src/byosla.js).
+function runByo(src) {
+  const card = byoCard({ provider: String(src.provider || ''), chains: src.chains, text: src.sla, dataDir: DATA });
+  let spend = src.spend;
+  if (typeof spend === 'string') spend = spend.trim() === '' ? undefined : Number(spend.replace(/[$,\s]/g, ''));
+  if (typeof spend === 'number' && !(spend >= 0)) throw new CheckError('BAD_INPUT', 'spend must be a positive number (your bill for this period)');
+  const input = { vendor: card.vendor, plan: 'order-form', period: String(src.period || '').trim(), spend, mode: 'upper' };
+  let r = checkCredit(input, { card });
+  if (typeof spend === 'number' && r.services.length > 1) {
+    const target = r.services.find((s) => s.credit_pct > 0) || r.services[0];
+    r = checkCredit({ ...input, spend: { [target.service]: spend } }, { card });
+    r.spend_note = `The amount you typed was used as the bill for ${target.service}. Give one amount per chain for the others.`;
+  }
+  r.byo_card = card;
+  return { input, result: r };
 }
 
 // The proof file is made once, when the check is made, and kept: its fingerprint is what gets stamped on Solana, so the
@@ -216,6 +234,24 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/health') {
       const stat = VENDORS.map((v) => { const f = path.join(DATA, 'incidents', `${v.vendor}.json`); return { vendor: v.vendor, collected_at: fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).collected_at : null }; });
       return json(res, 200, { ok: true, method: METHOD_VERSION, telegraph: Boolean(tg), wallet: tg?.from || null, spent_today_usd: db.spentToday(null), vendors: stat });
+    }
+    if (req.method === 'GET' && p === '/contract') return html(res, 200, pages.byoForm(Object.fromEntries(url.searchParams)));
+    if (req.method === 'POST' && (p === '/contract' || p === '/api/contract-check')) {
+      const body = await readBody(req);
+      let made;
+      try { made = runByo(body); } catch (e) {
+        if (!(e instanceof SlaReadError)) throw e;
+        if (p === '/api/contract-check') return json(res, 400, { code: e.code, error: e.message, read: e.read });
+        return html(res, 400, pages.byoForm(body, e));
+      }
+      const { input, result } = made;
+      const id = db.newId();
+      db.saveCheck(id, input, result, p === '/api/contract-check' ? 'api' : 'web');
+      const stamped = startStamp(id, result);
+      const bucket = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'anon').split(',')[0].trim();
+      const pr = body.evidence !== 'none' && body.evidence !== false ? startEvidence(id, result, `ip:${bucket}`) : null;
+      if (p === '/api/contract-check') { await pr; await stamped; return json(res, 200, { id, ...db.getCheck(id).result, stamp: db.getStamp(id) }); }
+      res.writeHead(303, { location: `/check/${id}` }); return res.end();
     }
     if (req.method === 'POST' && (p === '/check' || p === '/api/check')) {
       const body = await readBody(req);

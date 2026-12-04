@@ -1,7 +1,7 @@
 // Fetch and archive incident history for every covered vendor (default: last 13 months), then write normalized incidents.
 // Usage: node scripts/collect.js [vendor ...]
 import { Archive } from '../src/archive.js';
-import { VENDORS } from '../src/vendors.js';
+import { ALL_SOURCES as VENDORS } from '../src/vendors.js';
 import { collectStatuspage } from '../src/sources/statuspage.js';
 import { collectAws, collectGcp, collectAzure } from '../src/sources/clouds.js';
 import { writeIncidents } from '../src/store.js';

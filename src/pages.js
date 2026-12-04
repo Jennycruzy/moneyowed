@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { listCards } from './cards.js';
-import { NOT_COVERED } from './vendors.js';
+import { NOT_COVERED, RPC_PROVIDERS, CHAIN_NAMES } from './vendors.js';
 import { draftClaim } from './claim.js';
 import { fmtCoin, COINS } from './argus.js';
 import { page, phead, esc, money, pct, dt, dayOnly, longDay, closesAt, badge } from './views.js';
@@ -55,8 +55,41 @@ export function makePages({ db, jobs, loadRecord, ROOT, DEFAULT_REGIONS, REGION_
 </div>
 ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you can still make</h2><p>Breaches in the record whose claim window is still open.</p></div>
 <div class="cards4">${open.map((r) => `<a class="mini" href="/check?vendor=${esc(r.vendor)}&amp;period=${esc(r.period)}"><span class="k">${esc(r.vendor_name)} · ${esc(r.period)}</span><span class="mini-num mono">${r.credit_pct}%</span><span>of the ${unit(r.period)}'s bill · ${esc(r.service)}</span><span class="fine">last day to claim ${longDay(r.last_day || lastDay(r.deadline))}</span></a>`).join('')}</div></section>` : ''}
-<section class="block"><div class="block-head"><h2>Covered vendors</h2><p>Each has a written credit SLA and a public incident history a program can read. <a href="/evidence#not-covered">Not covered, and why</a></p></div>
+<section class="block"><div class="block-head"><h2>Covered vendors</h2><p>Each has a written credit SLA and a public incident history a program can read. <a href="/evidence#not-covered">Not covered, and why</a>. Pay Alchemy, QuickNode or Infura? Their SLA is in your order form: <a href="/contract">bring your own SLA</a>.</p></div>
 <ul class="chips">${cards.map((c) => `<li>${esc(c.name)} <span>${esc(c.plans.map((p) => planOnly(c.name, p.label)).join(' · '))}</span></li>`).join('')}</ul></section>`, { active: 'check' });
+  }
+
+  // ---------- bring your own SLA (RPC providers)
+  function byoForm(prefill = {}, err = null) {
+    const now = new Date();
+    const lastMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1)).toISOString().slice(0, 7);
+    const chosen = new Set([].concat(prefill.chains || ['ethereum']).flatMap((c) => String(c).split(',')));
+    const provOpts = RPC_PROVIDERS.map((x) => `<option value="${esc(x.vendor)}"${prefill.provider === x.vendor ? ' selected' : ''}>${esc(x.name)}</option>`).join('');
+    const chainBoxes = Object.entries(CHAIN_NAMES).map(([k, v]) => `<label class="chk"><input type="checkbox" name="chains" value="${k}"${chosen.has(k) ? ' checked' : ''}> ${esc(v)}</label>`).join(' ');
+    const read = err?.read;
+    const readList = read ? `<ul class="fine">${read.threshold ? `<li>Uptime promise: ${esc(String(read.threshold.threshold_pct))}% (“${esc(read.threshold.threshold_quote)}”)</li>` : '<li>Uptime promise: not found</li>'}${(read.tiers || []).map((t) => `<li>Credit ${esc(String(t.credit_pct))}% for uptime from ${esc(String(t.from_pct))}% to below ${esc(String(t.below_pct))}%</li>`).join('')}</ul>` : '';
+    return page('Bring your own SLA', `${phead('Bring your own SLA', 'Your RPC provider\'s SLA is in your order form. Paste it.', 'Alchemy, QuickNode and Infura publish no credit SLA: the terms are in each customer\'s own contract. Paste its service-level section, pick the chains you pay for, and MONEY OWED counts each chain\'s downtime from the provider\'s public status page against your terms.')}
+${err ? `<section class="panel"><p><b>Not read.</b> ${esc(err.message)}</p>${readList}</section>` : ''}
+<div class="split">
+  <form method="post" action="/contract" class="panel form">
+    <label><span>Provider</span><select name="provider" required>${provOpts}</select></label>
+    <label><span>Billing period</span><input name="period" required value="${esc(prefill.period || '')}" placeholder="${lastMonth}" autocomplete="off"></label>
+    <div class="f-wide"><span>Chains you pay for</span><p>${chainBoxes}</p></div>
+    <label><span>What you paid that period (USD)</span><input name="spend" inputmode="decimal" value="${esc(prefill.spend || '')}" placeholder="5000" autocomplete="off"></label>
+    <label class="f-wide"><span>The service-level section of your order form</span><textarea name="sla" rows="10" required placeholder="Uptime commitment, the credit table, how and when to claim">${esc(prefill.sla || '')}</textarea><em>Kept only with this check, so its proof file can be recomputed. Plain code reads it; every number is shown with the words it came from, and anything it cannot read for certain is refused, not guessed.</em></label>
+    <button class="btn f-wide">Check</button>
+  </form>
+  <aside class="side">
+    <h2 class="side-h">What it reads</h2>
+    <ol class="steps">
+      <li><b>The uptime promise</b>, for example “at least 99.9% each month”.</li>
+      <li><b>The credit table</b>: each uptime band and its credit.</li>
+      <li><b>The claim deadline and any cap</b>, when the text states them.</li>
+      <li><b>Each chain's downtime</b> from the provider's public status page: only that chain's mainnet RPC counts.</li>
+    </ol>
+    <p class="fine">API: <code>POST /api/contract-check</code> with <code>provider</code>, <code>chains</code>, <code>period</code>, <code>spend</code> and <code>sla</code>.</p>
+  </aside>
+</div>`, { active: 'check' });
   }
 
   // days from today to the last day to claim, both read as calendar days in the vendor's billing time zone
@@ -146,7 +179,7 @@ ${r.spend_note ? `<p class="note">${esc(r.spend_note)}</p>` : ''}${(r.card.page_
 <section class="block"><div class="block-head"><h2>Second opinions from Telegraph</h2><p>SLA answers bought from agents on Telegraph for this exact question, with what each one cost.</p></div>${evHtml}</section>
 ${piHtml}
 ${ctHtml}
-<section class="block meta"><p class="fine">Contract: <a href="${esc(r.card.sla_url)}">${esc(r.card.sla_url)}</a>, rule card checked ${esc(r.card.checked_at)}. ${r.card.notes.map(esc).join(' ')}</p>
+<section class="block meta"><p class="fine">${r.card.byo ? `Contract: your own order form, pasted ${esc(r.card.checked_at)}. ${r.card.notes.map(esc).join(' ')} <a href="/check/${esc(id)}/proof.json">The proof file</a> carries the pasted text.` : `Contract: <a href="${esc(r.card.sla_url)}">${esc(r.card.sla_url)}</a>, rule card checked ${esc(r.card.checked_at)}. ${r.card.notes.map(esc).join(' ')}`}</p>
 <p class="fine">Incident history collected ${dt(r.history.collected_at)} UTC · method ${esc(r.method_version)} · counting: ${r.mode === 'lower' ? 'major outages only' : 'partial and major outages'}. Recompute this result offline: <code>node bin/moneyowed.js verify moneyowed-proof-${esc(id)}.json</code></p>${stampHtml(id)}</section>`, { active: 'check' });
   }
 
@@ -312,5 +345,5 @@ ${salesSection()}
 <script type="module" src="/static/billpage.js"></script>`, { active: 'check', description: 'Check a cloud bill export for SLA credits owed. The file is read in your browser and never uploaded.' });
   }
 
-  return { checkForm, checkPage, claimPage, recordPage, evidencePage, sampleInvoice, notFound, errorPage, billPage };
+  return { checkForm, byoForm, checkPage, claimPage, recordPage, evidencePage, sampleInvoice, notFound, errorPage, billPage };
 }

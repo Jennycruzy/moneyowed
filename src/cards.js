@@ -33,6 +33,8 @@ function hasNumber(quote, n) {
   const body = f ? `${int}\\.${f}0*` : `${int}(?:\\.0+)?`;
   if (new RegExp(`(^|[^0-9.])${body}\\s?%`).test(quote)) return true;
   if (new RegExp(`(^|[^0-9.])${body}(?![0-9.])`).test(quote) && !Number.isInteger(n)) return true;
+  // a whole number of days, months or hours written in digits ("within 10 days", "thirty (30) days")
+  if (Number.isInteger(n) && new RegExp(`(^|[^0-9.])${body}\\)?\\s*(business |calendar |working )?(days?|months?|hours?)\\b`, 'i').test(quote)) return true;
   const words = { 2: ['two', 'second'], 5: ['five'], 15: ['fifteen'], 30: ['thirty', '30'], 60: ['sixty', '60'] };
   return (words[n] || []).some((w) => new RegExp(`\\b${w}\\b`, 'i').test(quote));
 }

@@ -77,6 +77,7 @@ One engine, reached from wherever the people who pay vendors already work. Each 
 | **Telegraph, as a seller** | miner 6198 answers SLA compliance, server uptime, API health and contract obligation questions for any buyer; 55 paid asks so far came from 13 wallets that are not ours, 12 of them from Argus | [the four endpoints](#for-judges-verify-it-first-3-minutes) | [moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla) |
 | **Agent payments (Visa CLI and any script)** | before an agent pays for a plan: PAY, DO NOT PAY or HOLD, with exit codes 0 / 3 / 4 to gate the payment | `moneyowed prepay jira --plan standard --amount 900` | [Before you pay a vendor](#before-you-pay-a-vendor) |
 | **Argus (execution for AI trading agents on Strike), both ways** | Argus asks our miner whether Strike's order-book API is healthy before every order, and stops the order if it is down. At Argus's request our `SLA_COMPLIANCE_GENERAL` miner also answers for Strike's API (for example "strike finance api" over "last 24 hours"), from our own one-minute probes, every one of them public. We ask Argus's miner (6262, CRYPTO_PRICE_USD) for the coin price when a vendor bill was paid in BTC, ETH, SOL, XRP or BNB: the credit stays in that coin, and its dollar value at check time is a paid Telegraph answer | `moneyowed check sanity 2026-10 --plan e1 --spend 0.8 --paid-in ETH` | [Argus proof page](https://tradeargusio.xyz/#/telegraph); [their code](https://github.com/softalpha0/argus/blob/telegraph-s2/server/src/telegraph/venueHealth.ts); [ours](src/argus.js); [every Strike probe](https://moneyowed.vercel.app/miner/probes/strike) |
+| **Blockchain RPC (bring your own SLA)** | Alchemy, QuickNode and Infura keep their credit terms in each customer's order form. Paste it, pick the chains you pay for, and each chain's mainnet RPC downtime is counted from the provider's own status history against your terms, with the same verdict, claim deadline and proof file | [moneyowed.vercel.app/contract](https://moneyowed.vercel.app/contract) or `POST /api/contract-check` | [Bring your own SLA](#bring-your-own-sla-alchemy-quicknode-infura); [code](src/byosla.js) |
 | **x402 (agents buy a check)** | any agent with an x402 client buys a full check for $0.05 in USDC on Base or Solana, with no account or key: it gets the result, the proof file and its Solana stamp, and every sale is listed with its payment on chain | `curl -i "https://moneyowed.vercel.app/x402/check?vendor=github&period=2026-Q3&spend=6000"` | [Agents buy a check](#agents-buy-a-check-x402); [every sale](https://moneyowed.vercel.app/sales.json); [code](src/sell.js) |
 | **Solana and Base (USDC payments)** | Each Telegraph answer a check buys is paid in test USDC through Telegraph's own payment offer, on Solana devnet or Base Sepolia in the order `TELEGRAPH_PAY` gives (`solana,base`); the check page links every payment's transaction, and escrow is the last fallback | `TELEGRAPH_PAY=solana SOLANA_PRIVATE_KEY=... npm start` | [a live check paid on Solana](https://moneyowed.vercel.app/check/EridXacw); [first transaction](https://explorer.solana.com/tx/cw4LqRCmw5S3mXMPBruaC5jxx1cwKn2M8X2KLjfGsRw9ShxxHLL9rDxSDub12RuKrf4FrP7wsAHQW5Mid3BD7JW?cluster=devnet); [code](src/solanapay.js); [an answer paid on Base](https://sepolia.basescan.org/tx/0x57a2db25cea7cbfa851ec44251332167707ed7c2b5eb2d4a8569b259b7ebaac2) ([code](src/basepay.js)) |
 | **AskLens (link and wallet safety on Telegraph)** | the page or address each claim is sent to is checked by AskLens's scanners on Telegraph and labelled on the claim (safe, warning, or not confirmed); a bill's pay-to wallet is checked by AskLens before the pre-pay check says PAY | `moneyowed prepay buildkite --plan tier-2-3 --pay-to 0x...` | [a claim with its link check](https://moneyowed.vercel.app/claim/ngKkuzuI); [`/api/claim-link/bitbucket`](https://moneyowed.vercel.app/api/claim-link/bitbucket) |
@@ -260,6 +261,34 @@ Customer Support
 The yearly bill is turned into the monthly one ($1,000), so the credit is $250; its last day to claim has passed. Decisions: `ENTITLED`, `NOT_ENTITLED`, `WINDOW_CLOSED`, `PERIOD_OPEN`, `NO_SLA` (the plan has none, with the vendor's sentence), `NOT_COVERED` (a person reviews it; `--telegraph 1` buys a second source on Telegraph) and `NEED_INFO` (what to ask the customer). The same flow is the `resolve_complaint` MCP tool. Any OpenAI-compatible endpoint works: set `MONEYOWED_LLM_BASE` and `--model`.
 
 **Measured on 24 fixed customer messages** ([cases, every reply and cost](evidence/tencent)), each with the right answer written down before the first run: Hunyuan `hy4` and `hy4-flash` both resolve 24 of 24, at $0.00064 and $0.00009 a case, about 5 seconds each. Asked to decide alone from the same incident records and counting rules (120 hand-counted service-periods), `hy4-flash` gets 114 of 120 with 8 of 10 owed credits caught, against the engine's 120 of 120 and 10 of 10; [the full table](evidence/bench#what-it-shows-so-far) also covers `hy4` and the NVIDIA models.
+
+## Bring your own SLA (Alchemy, QuickNode, Infura)
+
+Teams that build on a blockchain pay an RPC provider every month, and on enterprise plans the uptime promise and the credits are in their own order form, not on a public page. Paste that section at [/contract](https://moneyowed.vercel.app/contract), pick the chains you pay for (Ethereum, Solana, Base, Polygon, Arbitrum, Optimism), and the check runs exactly as it does for the public SLAs:
+
+- **Your terms, read by plain code.** The uptime promise, each credit band, the claim deadline and any cap are taken from your text, each shown with the words it came from. The result goes through the same card check as the hand-written cards. If a band is missing, the table has a gap, or the promise is only an aim ("we aim for high availability"), nothing is guessed: the page says what it read and why it stopped.
+- **Each chain held to it separately.** Downtime is counted from the provider's public status history, only on that chain's mainnet RPC parts (for Infura, the HTTPS and WebSocket JSON-RPC APIs; for QuickNode, `Solana - Mainnet` and so on).
+- **The same proof.** The proof file carries your pasted text, the provider's archived records and the card, so `moneyowed verify` recomputes it offline; its fingerprint is stamped on Solana like every other check.
+
+What the providers' own records show over the last 12 months, against a common 99.9% monthly order form (10% below 99.9%, 25% below 99%, 50% below 95%):
+
+| Provider | Month | Chain | Counted outage | Uptime | Credit |
+|---|---|---|---|---|---|
+| Infura | Mar 2026 | Solana | 17,596 min (WebSocket RPC marked partial outage 19 Mar to 2 Apr, [their record](https://stspg.io/q4y7zy3h64rk)) | 60.58% | 50% |
+| Infura | Feb 2026 | Polygon | 750 min | 98.14% | 25% |
+| Infura | Jun 2026 | Ethereum, Arbitrum | 308 min each | 99.29% | 10% |
+| Alchemy | Jul 2026 | Base | 126 min | 99.72% | 10% |
+| Alchemy | Aug 2026 | Solana | 45 min | 99.899% | 10% |
+| QuickNode | Mar 2026 | Optimism | 14 min | 99.97% | none |
+
+Your own order form decides: a 99.5% promise or a narrower definition of downtime gives different numbers, and the check shows which. Helius is not offered: its status page keeps no history and does not say which service an incident hit.
+
+```bash
+curl -s https://moneyowed.vercel.app/api/contract-check -H 'content-type: application/json' -d '{
+  "provider": "infura", "chains": ["solana"], "period": "2026-11", "spend": 4000,
+  "sla": "Uptime commitment: at least 99.9% each month. Less than 99.9% but greater than or equal to 99.0%: 10%. Less than 99.0% but greater than or equal to 95.0%: 25%. Less than 95.0%: 50%. Credits must be requested by email within 30 days after the end of the month."
+}'
+```
 
 ## Agents buy a check (x402)
 

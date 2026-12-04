@@ -19,6 +19,22 @@ export const VENDORS = [
   { vendor: 'azure', name: 'Microsoft Azure', source: 'azure' },
 ];
 
+// Blockchain RPC providers: public status history, but the credit SLA is in each customer's own order form. The customer
+// pastes it (src/byosla.js); these lists say which status-page parts are each chain's mainnet RPC.
+export const RPC_PROVIDERS = [
+  { vendor: 'alchemy', name: 'Alchemy', source: 'statuspage', host: 'status.alchemy.com', byo: true,
+    chains: { ethereum: ['Ethereum'], solana: ['Solana'], base: ['Base'], polygon: ['Polygon'], arbitrum: ['Arbitrum'], optimism: ['Optimism'] } },
+  { vendor: 'quicknode', name: 'QuickNode', source: 'statuspage', host: 'status.quicknode.com', byo: true,
+    chains: { ethereum: ['Ethereum - Mainnet'], solana: ['Solana - Mainnet'], base: ['Base - Mainnet'], polygon: ['Polygon - Mainnet'], arbitrum: ['Arbitrum - Mainnet Nitro'], optimism: ['Optimism - Mainnet'] } },
+  { vendor: 'infura', name: 'Infura', source: 'statuspage', host: 'status.infura.io', byo: true,
+    chains: { ethereum: ['Mainnet HTTPS JSON-RPC API', 'Mainnet WebSocket JSON-RPC API'], solana: ['Solana Mainnet HTTPS JSON-RPC API', 'Solana Mainnet WebSocket JSON-RPC API'], base: ['Base Mainnet'],
+      polygon: ['Polygon Mainnet HTTPS JSON-RPC API', 'Polygon Mainnet WebSocket JSON-RPC API'], arbitrum: ['Arbitrum Mainnet HTTPS JSON-RPC API', 'Arbitrum Mainnet WebSocket JSON-RPC API'], optimism: ['Optimism Mainnet HTTPS JSON-RPC API', 'Optimism Mainnet WebSocket JSON-RPC API'] } },
+];
+export const CHAIN_NAMES = { ethereum: 'Ethereum', solana: 'Solana', base: 'Base', polygon: 'Polygon', arbitrum: 'Arbitrum', optimism: 'Optimism' };
+// every source the collector reads: covered vendors and the RPC providers
+export const ALL_SOURCES = [...VENDORS, ...RPC_PROVIDERS];
+export const vendorInfo = (id) => ALL_SOURCES.find((x) => x.vendor === id);
+
 export const NOT_COVERED = [
   { name: 'Cloudflare', reason: 'publishes a credit SLA but no machine-readable incident history' },
   { name: 'Supabase', reason: 'no machine-readable incident history' },
@@ -27,7 +43,7 @@ export const NOT_COVERED = [
   { name: 'Fastly', reason: 'publishes a credit SLA; its status history is not machine-readable' },
   { name: 'Grafana Cloud', reason: 'SLA page could not be fetched or archived for checking' },
   { name: 'Netlify, Sentry, Render, CircleCI, Dropbox, Box, Elastic, npm', reason: 'no public SLA with service credits found' },
-  { name: 'Helius, Alchemy, QuickNode, Infura (blockchain RPC)', reason: 'machine-readable status history, but no public credit SLA: Helius and Alchemy put service levels only in a customer\'s own order form, QuickNode\'s and Infura\'s terms disclaim availability (read 4 Dec 2026)' },
+  { name: 'Helius', reason: 'its status page keeps no history and does not say which service an incident hit, so outages cannot be matched to a contract. Alchemy, QuickNode and Infura are checked against your own order form: see Bring your own SLA' },
   { name: 'Datadog, PagerDuty, Zoom, Slack, Okta, Heroku, MongoDB Atlas, SendGrid', reason: 'incident history not reachable as data' },
 ];
 

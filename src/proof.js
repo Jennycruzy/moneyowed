@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { Archive } from './archive.js';
-import { VENDORS } from './vendors.js';
+import { vendorInfo } from './vendors.js';
 
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const dataDir = () => path.resolve(process.env.MONEYOWED_DATA || 'data');
@@ -30,9 +30,10 @@ export function summary(r) {
 }
 
 export function buildProof(input, result) {
-  const card = JSON.parse(fs.readFileSync(path.join(cardDir(), `${result.vendor}.json`), 'utf8'));
+  // a pasted order-form SLA carries its own card; every other vendor's card is the file
+  const card = result.byo_card || JSON.parse(fs.readFileSync(path.join(cardDir(), `${result.vendor}.json`), 'utf8'));
   const sla_texts = card.sla_texts.map((t) => ({ file: t.file, text: fs.readFileSync(path.join(dataDir(), 'sla', t.file), 'utf8') }));
-  const v = VENDORS.find((x) => x.vendor === result.vendor);
+  const v = vendorInfo(result.vendor);
   const { a, m } = archiveBySha();
   const ids = new Set(result.services.flatMap((s) => s.incidents.map((i) => i.sha256)).filter(Boolean));
   let raw = null, normalized = null;

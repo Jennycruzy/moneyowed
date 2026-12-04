@@ -2,7 +2,7 @@
 // Proves every stored number can be recomputed from the archived bytes.
 // Usage: node scripts/rebuild.js [vendor ...]
 import { Archive } from '../src/archive.js';
-import { VENDORS } from '../src/vendors.js';
+import { ALL_SOURCES as VENDORS } from '../src/vendors.js';
 import { normalizeStatuspageIncident } from '../src/sources/statuspage.js';
 import { normalizeAws, normalizeGcp, parseAzurePirs, earliestStart } from '../src/sources/clouds.js';
 import { writeIncidents, readIncidents } from '../src/store.js';
