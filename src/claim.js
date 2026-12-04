@@ -22,12 +22,12 @@ export function draftClaim(result, { customer = '[your company]', account = '[yo
   lines.push('');
   const off = (result.period_utc_offset_hours || 0) * 3600000;
   const zone = off ? ', each day counted from the midnight your SLA names' : '';
-  lines.push(`${customer} (${account}) requests the service credit owed under your published SLA (${result.card.sla_url}) for ${result.plan_label}, period ${result.period} (${day(+new Date(result.period_start) + off)} to ${day(+new Date(result.period_end) + off - 1)}${zone}${result.regions.length ? `, regions: ${result.regions.join(', ')}` : ''}).`);
+  lines.push(`${customer} (${account}) requests the service credit owed under ${result.card.byo ? 'the service levels in our order form' : `your published SLA (${result.card.sla_url})`} for ${result.plan_label}, period ${result.period} (${day(+new Date(result.period_start) + off)} to ${day(+new Date(result.period_end) + off - 1)}${zone}${result.regions.length ? `, regions: ${result.regions.join(', ')}` : ''}).`);
   lines.push('');
   for (const s of owed) {
     const pi = result.paid_in;
     const amt = s.credit_coin != null
-      ? ` = ${fmtCoin(s.credit_coin, pi.symbol)} on fees of ${fmtCoin(s.fee_coin, pi.symbol)}${s.credit_usd != null ? ` (about $${s.credit_usd.toFixed(2)} at $${pi.price_usd.toLocaleString('en-US')} per ${pi.symbol} on ${day(pi.as_of)})` : ''}`
+      ? ` = ${fmtCoin(s.credit_coin, pi.symbol)} on fees of ${fmtCoin(s.fee_coin, pi.symbol)}${pi.symbol === 'USDC' ? '' : s.credit_usd != null ? ` (about $${s.credit_usd.toFixed(2)} at $${pi.price_usd.toLocaleString('en-US')} per ${pi.symbol} on ${day(pi.as_of)})` : ''}`
       : s.credit_usd != null ? ` = $${s.credit_usd.toFixed(2)} on fees of $${Number(s.fee).toFixed(2)}` : '';
     lines.push(`${s.service}: uptime ${s.uptime_pct}% against the ${s.threshold_pct}% commitment (${s.covered_minutes} minutes of unavailability; ${s.allowed_minutes} allowed). Credit tier: ${s.credit_pct}%${amt}.`);
     lines.push(`  Your SLA: "${trim(s.quotes.threshold)}"`);
@@ -45,6 +45,8 @@ export function draftClaim(result, { customer = '[your company]', account = '[yo
   }
   if (result.paid_in && result.credit_coin_total) lines.push(`Total credit requested: ${fmtCoin(result.credit_coin_total, result.paid_in.symbol)}, in the currency we paid in${result.cap ? ` (within the ${result.cap.pct_of_fee}% monthly cap)` : ''}.`);
   else if (result.credit_usd_total != null) lines.push(`Total credit requested: $${result.credit_usd_total.toFixed(2)}${result.cap ? ` (within the ${result.cap.pct_of_fee}% monthly cap)` : ''}.`);
+  const pay = result.paid_in?.payment;
+  if (pay && result.credit_coin_total) lines.push(`We paid this bill in USDC on ${pay.chain_name} (transaction ${pay.url}, from ${pay.from}). Please return the credit in USDC to that wallet, or as a credit on our account.`);
   const last = result.last_day || day(new Date(+new Date(result.deadline) - 1));
   if (!result.deadline) lines.push(`${result.deadline_rule}`);
   else if (result.deadline_later && new Date() > new Date(result.deadline)) lines.push(`This request is made within the claim window: the SLA allows ${result.deadline_later_rule.replace(', if eligibility starts when the period closes', '')}, as the credit became final when the period closed (last day ${result.last_day_later}).`);

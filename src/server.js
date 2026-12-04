@@ -17,6 +17,7 @@ import { landingData, renderLanding } from './landing.js';
 import { makePages } from './pages.js';
 import { claimLink } from './claimlinks.js';
 import { readCoin, priceFromArgus, applyCoin } from './argus.js';
+import { readUsdcPayment, usdcQuote } from './usdcbill.js';
 import { LinkChecks, linkLabel } from './asklens.js';
 import { answerSla, abstainSla, shortView, ERROR_STATUS } from './miner.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
@@ -72,14 +73,26 @@ function parseInput(src) {
   let spend = src.spend;
   if (typeof spend === 'string') spend = spend.trim() === '' ? undefined : Number(spend.replace(/[$,\s]/g, ''));
   if (typeof spend === 'number' && !(spend >= 0)) throw new CheckError('BAD_INPUT', 'spend must be a positive number (your bill for this period)');
-  const paid_in = readCoin(src.paid_in);
-  if (paid_in === undefined) throw new CheckError('BAD_INPUT', 'paid_in must be USD, BTC, ETH, SOL, XRP or BNB');
-  return { vendor, plan: src.plan || undefined, period: String(src.period || '').trim(), spend, regions: regions.length ? regions : undefined, mode: src.mode === 'lower' ? 'lower' : 'upper', ...(paid_in && { paid_in }) };
+  const usdc = /^usdc$/i.test(String(src.paid_in || '').trim());
+  const paid_in = usdc ? 'USDC' : readCoin(src.paid_in);
+  if (paid_in === undefined) throw new CheckError('BAD_INPUT', 'paid_in must be USD, USDC, BTC, ETH, SOL, XRP or BNB');
+  const paid_tx = usdc && String(src.paid_tx || '').trim() ? String(src.paid_tx).trim() : undefined;
+  const paid_chain = paid_tx ? String(src.paid_chain || '').trim().toLowerCase() : undefined;
+  return { vendor, plan: src.plan || undefined, period: String(src.period || '').trim(), spend, regions: regions.length ? regions : undefined, mode: src.mode === 'lower' ? 'lower' : 'upper', ...(paid_in && { paid_in }), ...(paid_tx && { paid_tx, paid_chain }) };
 }
 
 // A bill paid in crypto: the credit stays in that coin; its dollar value at check time is bought from Argus's miner.
 async function runCoinCheck(input, { bucket }) {
-  const { paid_in: symbol, ...rest } = input;
+  const { paid_in: symbol, paid_tx, paid_chain, ...rest } = input;
+  if (symbol === 'USDC') {
+    // the bill read from the chain when the payment is given; USDC counts at $1, so no price is bought
+    const payment = paid_tx ? await readUsdcPayment({ chain: paid_chain, tx: paid_tx }) : null;
+    const amount = payment ? payment.amount : rest.spend;
+    if (typeof amount !== 'number') return runCheck(rest);
+    const r = runCheck({ ...rest, spend: amount });
+    if (payment && typeof rest.spend === 'number' && Math.abs(rest.spend - payment.amount) > 0.005) r.spend_note = `${r.spend_note ? `${r.spend_note} ` : ''}The amount typed (${rest.spend} USDC) differs from the payment on chain; the chain's ${payment.amount} USDC was used.`;
+    return applyCoin(r, { symbol, amount, quote: usdcQuote(payment) });
+  }
   if (typeof rest.spend !== 'number') return runCheck(rest);
   const quote = await priceFromArgus(tg, symbol, { bucket });
   const r = runCheck({ ...rest, spend: quote.price_usd ? rest.spend * quote.price_usd : undefined });
