@@ -27,6 +27,7 @@ export const NOT_COVERED = [
   { name: 'Fastly', reason: 'publishes a credit SLA; its status history is not machine-readable' },
   { name: 'Grafana Cloud', reason: 'SLA page could not be fetched or archived for checking' },
   { name: 'Netlify, Sentry, Render, CircleCI, Dropbox, Box, Elastic, npm', reason: 'no public SLA with service credits found' },
+  { name: 'Helius, Alchemy, QuickNode, Infura (blockchain RPC)', reason: 'machine-readable status history, but no public credit SLA: Helius and Alchemy put service levels only in a customer\'s own order form, QuickNode\'s and Infura\'s terms disclaim availability (read 4 Dec 2026)' },
   { name: 'Datadog, PagerDuty, Zoom, Slack, Okta, Heroku, MongoDB Atlas, SendGrid', reason: 'incident history not reachable as data' },
 ];
 
