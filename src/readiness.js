@@ -60,13 +60,20 @@ export async function readiness({ env = process.env, fetchImpl = fetch, cwd = pr
   if (!evmKey) add('WARN', 'Telegraph key', 'TELEGRAPH_PRIVATE_KEY is not set: checks run on the vendor records alone, without second opinions from Telegraph', 'set it to buy second opinions');
   else if (!/^0x[0-9a-fA-F]{64}$/.test(evmKey.trim())) add('FAIL', 'Telegraph key', 'TELEGRAPH_PRIVATE_KEY is not a 0x-prefixed 32-byte hex key', 'fix the key');
   else { const { privateKeyToAccount } = await import('viem/accounts'); add('ok', 'Telegraph key', `escrow wallet ${privateKeyToAccount(evmKey.trim()).address}`); }
-  const solOn = env.TELEGRAPH_PAY === 'solana';
+  const payList = String(env.TELEGRAPH_PAY || '').toLowerCase().split(',').map((x) => x.trim());
+  const solOn = payList.includes('solana'), baseOn = payList.includes('base');
   let solAddr = solanaAddress;
-  if (solOn && !env.SOLANA_PRIVATE_KEY) add('FAIL', 'Solana key', 'TELEGRAPH_PAY=solana but SOLANA_PRIVATE_KEY is not set', 'set SOLANA_PRIVATE_KEY, or unset TELEGRAPH_PAY');
+  if (solOn && !env.SOLANA_PRIVATE_KEY) add('FAIL', 'Solana key', 'TELEGRAPH_PAY includes solana but SOLANA_PRIVATE_KEY is not set', 'set SOLANA_PRIVATE_KEY, or remove solana from TELEGRAPH_PAY');
   else if (solOn && !solAddr) {
     try { const { solanaPayer } = await import('./solanapay.js'); solAddr = (await solanaPayer(env.SOLANA_PRIVATE_KEY)).address; add('ok', 'Solana key', `payer ${solAddr}`); }
     catch (e) { add('FAIL', 'Solana key', `SOLANA_PRIVATE_KEY does not decode: ${e.message}`, 'use the base58 secret key of the payer wallet'); }
   } else if (solOn) add('ok', 'Solana key', `payer ${solAddr}`);
+
+  let baseAddr = null;
+  const baseKey = env.BASE_PRIVATE_KEY || env.TELEGRAPH_PRIVATE_KEY;
+  if (baseOn && !baseKey) add('FAIL', 'Base key', 'TELEGRAPH_PAY includes base but neither BASE_PRIVATE_KEY nor TELEGRAPH_PRIVATE_KEY is set', 'set BASE_PRIVATE_KEY');
+  else if (baseOn && !/^0x[0-9a-fA-F]{64}$/.test(baseKey.trim())) add('FAIL', 'Base key', 'the Base key is not a 0x-prefixed 32-byte hex key', 'fix BASE_PRIVATE_KEY');
+  else if (baseOn) { const { privateKeyToAccount } = await import('viem/accounts'); baseAddr = privateKeyToAccount(baseKey.trim()).address; add('ok', 'Base key', `payer ${baseAddr}${env.BASE_PRIVATE_KEY ? '' : ' (the escrow key)'}`); }
 
   // 5. key files: private to this user and never in git
   for (const f of [path.join(cwd, '.env'), path.join(home, '.env')]) {
@@ -89,6 +96,19 @@ export async function readiness({ env = process.env, fetchImpl = fetch, cwd = pr
       if (asks < 20) add('WARN', 'Solana balance', `${usdc} USDC: about ${asks} answers left`, pay.mode === 'mainnet' ? 'top up the payer wallet' : 'top up from faucet.circle.com (Solana devnet)');
       else add('ok', 'Solana balance', `${usdc} USDC: about ${asks} answers at $${Number(solOffer.price).toFixed(2)}`);
     } catch (e) { add('WARN', 'Solana balance', `could not read the balance: ${e.message}`, 'set SOLANA_RPC'); }
+  }
+
+  const baseOffer = offers.find((o) => (o.network === 'eip155:84532' || o.network === 'eip155:8453') && o.scheme === 'exact' && o.kind === pay.mode);
+  if (baseOn && baseAddr && baseOffer) {
+    const rpc = env.BASE_RPC || (pay.mode === 'mainnet' ? 'https://mainnet.base.org' : 'https://sepolia.base.org');
+    const usdcAddr = pay.mode === 'mainnet' ? '0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913' : '0x036CbD53842c5426634e7929541eC2318f3dCF7e';
+    try {
+      const r = await fetchImpl(rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_call', params: [{ to: usdcAddr, data: '0x70a08231' + baseAddr.slice(2).toLowerCase().padStart(64, '0') }, 'latest'] }) });
+      const usdc = Number(BigInt((await r.json()).result || '0x0')) / 1e6;
+      const asks = Math.floor(usdc / (baseOffer.price || 0.01));
+      if (asks < 20) add('WARN', 'Base balance', `${usdc} USDC: about ${asks} answers left`, pay.mode === 'mainnet' ? 'top up the payer wallet' : 'top up from faucet.circle.com (Base Sepolia)');
+      else add('ok', 'Base balance', `${usdc} USDC: about ${asks} answers at $${Number(baseOffer.price).toFixed(2)}`);
+    } catch (e) { add('WARN', 'Base balance', `could not read the balance: ${e.message}`, 'set BASE_RPC'); }
   }
 
   const fails = out.filter((c) => c.level === 'FAIL').length, warns = out.filter((c) => c.level === 'WARN').length;

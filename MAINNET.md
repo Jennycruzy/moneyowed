@@ -40,9 +40,9 @@ Bought answers never decide anything. The verdict, the credit and the last day t
 ## Moving to real money
 
 1. **Wait for a mainnet offer.** Run `MONEYOWED_NETWORK=mainnet moneyowed readiness`. Until Telegraph's node offers a mainnet payment, the "Payment network" line fails and says to stay on testnet. Nothing else needs to change.
-2. **Use wallets that hold only what answers need.** Give the escrow key (`TELEGRAPH_PRIVATE_KEY`) and the Solana payer (`SOLANA_PRIVATE_KEY`) a small float: at $0.01 an answer, $10 covers about 1,000 answers. Keep them out of any wallet that holds other funds.
+2. **Use wallets that hold only what answers need.** Give the escrow key (`TELEGRAPH_PRIVATE_KEY`), the Solana payer (`SOLANA_PRIVATE_KEY`) and the Base payer (`BASE_PRIVATE_KEY`) a small float: at $0.01 an answer, $10 covers about 1,000 answers. Keep them out of any wallet that holds other funds.
 3. **Set every limit yourself.** On mainnet, readiness warns about any limit still at its default.
-4. **Fund in USDC.** On Solana the facilitator pays the network fee, so the payer needs only USDC. Readiness reads the balance and says how many answers it covers.
+4. **Fund in USDC.** On Solana and on Base the facilitator pays the network fee, so each payer needs only USDC. `TELEGRAPH_PAY=solana,base` pays on whichever chain is funded, in that order, with escrow last. Readiness reads each balance and says how many answers it covers.
 5. **Run `moneyowed readiness` until it says READY for mainnet**, then make one check and open its payment link before you open the service to anyone.
 6. **Watch the spend.** `GET /health` shows the wallet and today's spend, and every purchase is in the `purchases` table with its miner, price, answer hash and transaction.
 

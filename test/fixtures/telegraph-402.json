@@ -1,0 +1,32 @@
+{
+ "payment_required_header": "eyJhY2NlcHRzIjpbeyJhbW91bnQiOiIxMDAwMCIsImFzc2V0IjoiMHgwMzZDYkQ1Mzg0MmM1NDI2NjM0ZTc5Mjk1NDFlQzIzMThmM2RDRjdlIiwiZXh0cmEiOnsibmFtZSI6IlVTREMiLCJ2ZXJzaW9uIjoiMiJ9LCJtYXhUaW1lb3V0U2Vjb25kcyI6NjAsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MzIiLCJwYXlUbyI6IjB4QzBBM0ZCNmQzRjFmNEI1NDYxN2QyOWZmYmRBNDY2M0FmNUY5NmUyZSIsInNjaGVtZSI6ImV4YWN0In0seyJhbW91bnQiOiIxMDAwMCIsImFzc2V0IjoiNHpNTUM5c3J0NVJpNVgxNEdBZ1hoYUhpaTNHblBBRUVSWVBKZ1pKRG5jRFUiLCJleHRyYSI6eyJmZWVQYXllciI6IjJ3S3VwTFI5cTZ3WFlwcHc4R3IyTnZXeEtCVXFtNFBQSktrUWZveEhEQmc0In0sIm1heFRpbWVvdXRTZWNvbmRzIjo2MCwibmV0d29yayI6InNvbGFuYTpFdFdUUkFCWmFZcTZpTWZlWUtvdVJ1MTY2VlUyeHFhMSIsInBheVRvIjoiRzUzRWJlVFpTTnNBbjdiajZpTUZVUW5xM3pwRGRFYkhoS2tQUnl3bzhiaXgiLCJzY2hlbWUiOiJleGFjdCJ9LHsiYW1vdW50IjoiMTAwMDAiLCJleHRyYSI6eyJkZXNjcmlwdGlvbiI6IkNoYXJnZWQgdG8gdGhlIGNhbGxlcidzIFRlbGVncmFwaCBlc2Nyb3cgYmFsYW5jZSBpbiB0aGUgbmV4dCBsZWRnZXIgYmxvY2suIEZ1bmQgaXQgb25jZSB3aXRoIExlZGdlckZhY2V0LmRlcG9zaXRVU0RDKGFtb3VudCk7IG5vIHBlci1yZXF1ZXN0IHNldHRsZW1lbnQuIiwibWVzc2FnZSI6IlRlbGVncmFwaCBFc2Nyb3cgUGF5bWVudFxuXG5XYWxsZXQ6IHtmcm9tfVxuUGF5IFRvOiAweDcyYTcwZTk0OTM2MjY3MGJmOGJjZWFkMjRlZmM1YjhmOTUwYWEwOGJcbk5ldHdvcms6IGVpcDE1NToxMTE1NTExMVxuQW1vdW50OiAxMDAwMCB1VVNEQ1xuUmVzb3VyY2U6IC92MS9hc2tcbk5vbmNlOiB7bm9uY2V9XG5WYWxpZCBBZnRlcjoge3ZhbGlkQWZ0ZXJ9XG5WYWxpZCBCZWZvcmU6IHt2YWxpZEJlZm9yZX0iLCJyZXNvdXJjZSI6Ii92MS9hc2siLCJzaWduV2l0aCI6InBlcnNvbmFsX3NpZ24gKEVJUC0xOTEpIn0sIm5ldHdvcmsiOiJlaXAxNTU6MTExNTUxMTEiLCJwYXlUbyI6IjB4NzJhNzBlOTQ5MzYyNjcwYmY4YmNlYWQyNGVmYzViOGY5NTBhYTA4YiIsInNjaGVtZSI6ImVzY3JvdyJ9XSwiZXJyb3IiOiJQYXltZW50IHJlcXVpcmVkIiwicmVzb3VyY2UiOnsiZGVzY3JpcHRpb24iOiJQYXltZW50IHJlcXVpcmVkIGZvciBMTE0tcm91dGVkIGluZmVyZW5jZS4iLCJtaW1lVHlwZSI6ImFwcGxpY2F0aW9uL2pzb24iLCJ1cmwiOiJodHRwczovL2Rldm5vZGUudGVsZWdyYXBocHJvdG9jb2wuY29tL2VuZ2luZS92MS9hc2sifSwieDQwMlZlcnNpb24iOjJ9",
+ "body": {
+  "error": "payment required",
+  "accepts": [
+   {
+    "scheme": "exact",
+    "price": "$0.01",
+    "network": "eip155:84532",
+    "payTo": "0xC0A3FB6d3F1f4B54617d29ffbdA4663Af5F96e2e"
+   },
+   {
+    "scheme": "exact",
+    "price": "$0.01",
+    "network": "solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1",
+    "payTo": "G53EbeTZSNsAn7bj6iMFUQnq3zpDdEbHhKkPRywo8bix"
+   },
+   {
+    "extra": {
+     "description": "Charged to the caller's Telegraph escrow balance in the next ledger block. Fund it once with LedgerFacet.depositUSDC(amount); no per-request settlement.",
+     "message": "Telegraph Escrow Payment\n\nWallet: {from}\nPay To: 0x72a70e949362670bf8bcead24efc5b8f950aa08b\nNetwork: eip155:11155111\nAmount: 10000 uUSDC\nResource: /v1/ask\nNonce: {nonce}\nValid After: {validAfter}\nValid Before: {validBefore}",
+     "resource": "/v1/ask",
+     "signWith": "personal_sign (EIP-191)"
+    },
+    "network": "eip155:11155111",
+    "payTo": "0x72a70e949362670bf8bcead24efc5b8f950aa08b",
+    "price": "$0.01",
+    "scheme": "escrow"
+   }
+  ]
+ }
+}

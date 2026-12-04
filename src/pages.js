@@ -165,14 +165,16 @@ ${ctHtml}
     <p class="link-check ${l.label.tone}">${esc(l.label.text)}${l.asklens?.signal_hash ? ` <span class="fine mono">Telegraph answer ${esc(l.asklens.signal_hash.slice(0, 10))}…</span>` : ''}</p>`;
   }
 
-  // how this check's answers were paid: USDC on Solana devnet, Telegraph escrow (Sepolia), or both
+  // how this check's answers were paid: USDC on Solana devnet or Base Sepolia (linked), Telegraph escrow (Sepolia), or a mix
   const paidVia = (rows) => {
-    const sol = rows.filter((o) => o.paid_on).length, esc_ = rows.filter((o) => !o.paid_on && !o.skipped && o.cost_usd > 0).length;
-    if (sol && !esc_) return 'Paid in test USDC on Solana devnet through Telegraph\'s own payment offer; each payment links its transaction.';
-    if (sol && esc_) return 'Paid in test USDC: on Solana devnet where linked, otherwise through Telegraph escrow (Ethereum Sepolia).';
+    const chains = [...new Set(rows.filter((o) => o.paid_on).map((o) => o.paid_on.chain))];
+    const esc_ = rows.filter((o) => !o.paid_on && !o.skipped && o.cost_usd > 0).length;
+    const on = chains.join(' and ');
+    if (chains.length && !esc_) return `Paid in test USDC on ${on} through Telegraph's own payment offer; each payment links its transaction.`;
+    if (chains.length && esc_) return `Paid in test USDC: on ${on} where linked, otherwise through Telegraph escrow (Ethereum Sepolia).`;
     return 'Paid through Telegraph escrow on testnet (Ethereum Sepolia, test USDC).';
   };
-  // a Solana-paid answer links its transaction on the explorer
+  // an answer paid on Solana or Base links its transaction on that chain's explorer
   const paidOnHtml = (o) => (o.paid_on ? `<br><span class="fine">USDC on ${o.paid_on.tx_url ? `<a href="${esc(o.paid_on.tx_url)}" rel="noopener">${esc(o.paid_on.chain)}</a>` : esc(o.paid_on.chain)}</span>` : '');
   function claimPage(id, { human = true } = {}) {
     const row = db.getCheck(id);

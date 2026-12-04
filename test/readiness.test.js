@@ -40,3 +40,12 @@ test('Solana payer: low balance warns with the faucet; a node that is down fails
   const down = await readiness({ env: {}, fetchImpl: async () => { throw new Error('ECONNREFUSED'); }, cwd: dir(), home: dir() });
   assert.equal(level(down, 'Telegraph node'), 'FAIL'); assert.equal(down.ok, false);
 });
+
+test('Base payer: the escrow key is used when BASE_PRIVATE_KEY is unset, and an empty wallet warns with the faucet', async () => {
+  const BASE = { scheme: 'exact', network: 'eip155:84532', amount: '10000' };
+  const fetchImpl = async (url) => (url.includes('/v1/ask') ? json(402, { accepts: [BASE] }) : json(200, { result: '0x0' }));
+  const r = await readiness({ env: { TELEGRAPH_PAY: 'base', TELEGRAPH_PRIVATE_KEY: '0x' + '11'.repeat(32) }, fetchImpl, cwd: dir(), home: dir() });
+  const k = r.checks.find((c) => c.name === 'Base key'), b = r.checks.find((c) => c.name === 'Base balance');
+  assert.equal(k.level, 'ok'); assert.match(k.detail, /\(the escrow key\)/);
+  assert.equal(b.level, 'WARN'); assert.match(b.detail, /^0 USDC/); assert.match(b.fix, /Base Sepolia/);
+});

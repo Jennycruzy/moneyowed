@@ -24,7 +24,7 @@ On our server these run as systemd services (web, bot) and timers (refresh hourl
 | What you see | Why | What to do |
 |---|---|---|
 | Second opinions say "not answered" or "no figure" | The Telegraph node or a miner failed | Nothing: the result still comes from the vendor's records, and a failed answer isn't charged. If every ask fails, check `TELEGRAPH_NODE` with `moneyowed readiness`. |
-| Answers paid through escrow, with `solana_error` recorded | The Solana payment was not accepted | Run `moneyowed readiness`. Usually the payer is out of USDC: top up from faucet.circle.com (devnet). |
+| Answers paid through escrow, with `solana_error` or `base_error` recorded | That chain's payment was not accepted | Run `moneyowed readiness`. Usually the payer is out of USDC: top up from faucet.circle.com (Solana devnet or Base Sepolia). |
 | `Spending limit` on a check | A daily limit was reached | It resets at 00:00 UTC. Raise `LIMIT_DAILY_USD` or `LIMIT_PER_USER_USD` only deliberately. |
 | `refused: ... above the $0.05 limit per answer` | The node's price went up | Confirm the new price, then raise `MONEYOWED_MAX_ASK_USD`. |
 | `refused: ... testnet only` (or `mainnet only`) | The node offers a different network than this setup pays on | Check `MONEYOWED_NETWORK`. See [MAINNET.md](MAINNET.md). |

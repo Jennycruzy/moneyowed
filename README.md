@@ -393,7 +393,8 @@ The repo ships the SLA texts (`data/sla`) and the test fixtures, not the inciden
 | Setting | Default | What it does |
 |---|---|---|
 | `TELEGRAPH_PRIVATE_KEY` | none | a Sepolia test wallet with test USDC deposited in Telegraph escrow; without it the app buys no answers and everything else works |
-| `TELEGRAPH_PAY` | `escrow` | `solana` pays each answer in USDC on Solana devnet first (needs `SOLANA_PRIVATE_KEY`), with escrow as the fallback |
+| `TELEGRAPH_PAY` | `escrow` | the chains to pay each answer on, in order: `solana`, `base` or `solana,base`. A chain that cannot pay (no offer, unfunded, refused) hands the answer to the next, and escrow comes last |
+| `BASE_PRIVATE_KEY` | the escrow key | the wallet that pays in USDC on Base Sepolia, holding test USDC from [faucet.circle.com](https://faucet.circle.com); Telegraph pays the gas, so it needs no ETH |
 | `SOLANA_PRIVATE_KEY` | none | a Solana devnet wallet (base58 secret key) holding test USDC from [faucet.circle.com](https://faucet.circle.com); Telegraph pays the network fee, so it needs no SOL |
 | `TELEGRAPH_NODE` | `https://devnode.telegraphprotocol.com/engine` | the Telegraph node to buy from |
 | `SEPOLIA_RPC` | `https://ethereum-sepolia-rpc.publicnode.com` | RPC for escrow and receipts |

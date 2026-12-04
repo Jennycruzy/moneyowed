@@ -1,17 +1,25 @@
-// Buying intelligence on Telegraph (testnet): through the escrow payment path, or in USDC on Solana devnet when a
-// Solana payer is given (src/solanapay.js), with escrow as the fallback.
+// Buying intelligence on Telegraph (testnet): in USDC through the node's x402 "exact" offers (Solana devnet, Base
+// Sepolia) when payers are set, with the escrow payment path as the fallback.
 // Every purchase is recorded with miner, route, cost, latency and the answer's hash; spending stops at the limits.
 import crypto from 'node:crypto';
 import { privateKeyToAccount } from 'viem/accounts';
 import { explorerTx, solanaPayer } from './solanapay.js';
+import { basePayer } from './basepay.js';
 import { paymentSettings, refuseOffer } from './networks.js';
 
-// TELEGRAPH_PAY=solana with SOLANA_PRIVATE_KEY set: pay in USDC on Solana devnet first, escrow if that is refused
-function solanaFromEnv() {
-  if (process.env.TELEGRAPH_PAY !== 'solana' || !process.env.SOLANA_PRIVATE_KEY) return null;
-  const p = solanaPayer(process.env.SOLANA_PRIVATE_KEY);
-  p.catch(() => {});
-  return p;
+// TELEGRAPH_PAY lists the chains to pay on, in order: "solana", "base" or "solana,base". Each payer that cannot pay
+// (no offer, refused, unfunded) hands the ask to the next one, and escrow comes last.
+// Solana pays from SOLANA_PRIVATE_KEY; Base from BASE_PRIVATE_KEY, or TELEGRAPH_PRIVATE_KEY when that is not set.
+export function payersFromEnv(env = process.env) {
+  const want = String(env.TELEGRAPH_PAY || '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+  const out = [];
+  for (const kind of want) {
+    let p = null;
+    if (kind === 'solana' && env.SOLANA_PRIVATE_KEY) p = solanaPayer(env.SOLANA_PRIVATE_KEY).then((x) => ({ kind: 'solana', ...x }));
+    if (kind === 'base' && (env.BASE_PRIVATE_KEY || env.TELEGRAPH_PRIVATE_KEY)) p = basePayer(env.BASE_PRIVATE_KEY || env.TELEGRAPH_PRIVATE_KEY);
+    if (p) { p.catch(() => {}); out.push({ kind, payer: p }); }
+  }
+  return out;
 }
 
 export const NODE = process.env.TELEGRAPH_NODE || 'https://devnode.telegraphprotocol.com/engine';
@@ -20,15 +28,16 @@ export class SpendLimitError extends Error { constructor(m) { super(m); this.cod
 
 export class Telegraph {
   // ledger: { spentToday(bucket) -> usd, record(purchase) }
-  // solana: a payer from solanaPayer() (or a promise of one); when set, each ask is paid on Solana first
-  constructor({ privateKey, ledger, limits = { perBucketUsd: 0.2, globalUsd: 3 }, fetchImpl = fetch, solana = solanaFromEnv(), payment = paymentSettings() } = {}) {
+  // payers: [{ kind, payer }] tried in order before escrow (payersFromEnv); solana: one Solana payer, kept for callers
+  // that pass only that
+  constructor({ privateKey, ledger, limits = { perBucketUsd: 0.2, globalUsd: 3 }, fetchImpl = fetch, solana, payers, payment = paymentSettings() } = {}) {
     if (!privateKey) throw new Error('TELEGRAPH_PRIVATE_KEY is not set');
     this.acct = privateKeyToAccount(privateKey);
     this.from = this.acct.address.toLowerCase();
     this.ledger = ledger;
     this.limits = limits;
     this.fetch = fetchImpl;
-    this.solana = solana;
+    this.payers = payers ?? (solana !== undefined ? (solana ? [{ kind: 'solana', payer: solana }] : []) : payersFromEnv());
     this.payment = payment; // { mode: testnet|mainnet, maxAskUsd }: checked before anything is signed
   }
 
@@ -42,18 +51,18 @@ export class Telegraph {
       return this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: 0, ms: Date.now() - t0, paid: false });
     }
     const challenge = await r.json();
-    let solanaError = null;
-    if (this.solana) {
-      const paid = await this.#paySolana(url, body, r, challenge, { minerId, bucket, checkId, t0 }).catch((err) => ({ error: err.message }));
+    const exactErrors = {};
+    for (const { kind, payer } of this.payers) {
+      const paid = await this.#payExact(kind, payer, url, body, r, challenge, { minerId, bucket, checkId, t0 }).catch((err) => ({ error: err.message }));
       if (paid?.purchase) return paid.purchase;
-      solanaError = paid?.error || 'no Solana payment option offered';
+      exactErrors[`${kind}_error`] = String(paid?.error || `no ${kind} payment option offered`).slice(0, 200);
     }
     const e = (challenge.accepts || []).find((a) => a.scheme === 'escrow');
     if (!e) return this.#done({ body, minerId, bucket, checkId, status: 402, text: JSON.stringify(challenge), cost: 0, ms: Date.now() - t0, paid: false, error: 'no escrow payment option offered' });
     const amount = (e.extra.message.match(/Amount: (\d+) uUSDC/) || [])[1];
     const cost = Number(amount) / 1e6;
     const refused = refuseOffer({ network: e.network, costUsd: cost }, this.payment);
-    if (refused) return this.#done({ body, minerId, bucket, checkId, status: 402, text: JSON.stringify(challenge), cost: 0, ms: Date.now() - t0, paid: false, error: refused, payment: { network: e.network, scheme: 'escrow', ...(solanaError && { solana_error: solanaError.slice(0, 200) }) } });
+    if (refused) return this.#done({ body, minerId, bucket, checkId, status: 402, text: JSON.stringify(challenge), cost: 0, ms: Date.now() - t0, paid: false, error: refused, payment: { network: e.network, scheme: 'escrow', ...exactErrors } });
     this.#checkLimits(bucket, cost);
     const now = Math.floor(Date.now() / 1000);
     const va = String(now - 30), vb = String(now + 80), nonce = crypto.randomBytes(16).toString('hex'); // node accepts windows up to 2 minutes
@@ -65,26 +74,28 @@ export class Telegraph {
     const rh = r.headers.get('x-telegraph-receipt');
     let receipt = null;
     if (rh) { try { receipt = JSON.parse(Buffer.from(rh, 'base64').toString('utf8')); } catch { receipt = rh; } }
-    return this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: r.ok ? cost : 0, ms: Date.now() - t0, paid: r.ok, receipt, nonce, payment: { network: e.network, scheme: 'escrow', ...(solanaError && { solana_error: solanaError.slice(0, 200) }) } });
+    return this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: r.ok ? cost : 0, ms: Date.now() - t0, paid: r.ok, receipt, nonce, payment: { network: e.network, scheme: 'escrow', ...exactErrors } });
   }
 
-  // Pay this ask in USDC on Solana. Returns { purchase } when the node answered, or { error } to fall back to escrow.
-  async #paySolana(url, body, res402, challenge, { minerId, bucket, checkId, t0 }) {
-    const payer = await this.solana;
+  // Pay this ask in USDC through the node's x402 "exact" offer on the payer's chain. Returns { purchase } when the node
+  // answered, or { error } to hand the ask to the next payer (and finally escrow).
+  async #payExact(kind, payerP, url, body, res402, challenge, { minerId, bucket, checkId, t0 }) {
+    const payer = await payerP;
     const offer = await payer.pay(res402, challenge, (o) => refuseOffer(o, this.payment));
-    if (!offer) return { error: 'no Solana payment option offered' };
+    if (!offer) return { error: `no ${kind} payment option offered` };
     if (offer.refused) return { error: offer.refused };
     const refused = refuseOffer({ network: offer.network, costUsd: offer.cost_usd }, this.payment); // a payer that ignores refuse()
     if (refused) return { error: refused };
     this.#checkLimits(bucket, offer.cost_usd);
     const r = await this.fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...offer.headers }, body: JSON.stringify(body) });
     const text = await r.text();
-    // refused payment: fall back to escrow. Any other failure is the miner's or the node's: record it, do not ask again.
-    if (r.status === 402) return { error: 'Solana payment not accepted (HTTP 402: the node did not take it; is the wallet funded with devnet USDC?)' };
+    // refused payment: hand on. Any other failure is the miner's or the node's: record it, do not ask again.
+    if (r.status === 402) return { error: `${kind} payment not accepted (HTTP 402: the node did not take it; is the wallet funded with ${kind === 'solana' ? 'devnet' : 'Base Sepolia'} USDC?)` };
     if (!r.ok) return { purchase: this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: 0, ms: Date.now() - t0, paid: false, payment: { network: offer.network, scheme: 'exact', payer: payer.address }, from: payer.address }) };
     const settle = payer.settled(r);
     const tx = settle?.transaction || null;
-    const payment = { network: offer.network, scheme: 'exact', asset: offer.asset, pay_to: offer.pay_to, payer: payer.address, tx, tx_url: tx ? explorerTx(tx, offer.network) : null };
+    const link = payer.explorerTx || explorerTx;
+    const payment = { network: offer.network, scheme: 'exact', asset: offer.asset, pay_to: offer.pay_to, payer: payer.address, tx, tx_url: tx ? link(tx, offer.network) : null };
     return { purchase: this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: offer.cost_usd, ms: Date.now() - t0, paid: true, payment, from: payer.address }) };
   }
 

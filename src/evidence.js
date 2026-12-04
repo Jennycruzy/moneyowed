@@ -1,6 +1,7 @@
 // Second opinions from Telegraph SLA miners, compared with our own scoped computation.
 // Our verdict never silently follows a bought answer; every disagreement is shown with its reason.
 import { slaQuestion, readSlaAnswer, SpendLimitError } from './telegraph.js';
+import { networkInfo } from './networks.js';
 import { VENDORS } from './vendors.js';
 
 export const SECOND_OPINION_MINERS = (process.env.SLA_SECOND_OPINION_MINERS || '7410311,20260828').split(',').filter(Boolean);
@@ -40,11 +41,11 @@ export async function buySecondOpinions(tg, result, { bucket, checkId, ownMinerI
   return { question: q, opinions: out };
 }
 
-// where a paid answer was settled: USDC on Solana (with its transaction) or Telegraph escrow
+// where a paid answer was settled: USDC on Solana or Base (with its transaction), or Telegraph escrow
 function paidOn(purchase) {
   const p = purchase.payment;
-  if (!p || p.scheme !== 'exact' || !String(p.network).startsWith('solana:')) return {};
-  return { paid_on: { network: p.network, chain: 'Solana devnet', tx: p.tx || null, tx_url: p.tx_url || null } };
+  if (!p || p.scheme !== 'exact' || !purchase.paid) return {};
+  return { paid_on: { network: p.network, chain: networkInfo(p.network).name, tx: p.tx || null, tx_url: p.tx_url || null } };
 }
 
 export function compare(purchase, result, service, question, { own = false } = {}) {
