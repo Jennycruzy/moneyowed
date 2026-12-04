@@ -59,6 +59,28 @@ ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you c
 <ul class="chips">${cards.map((c) => `<li>${esc(c.name)} <span>${esc(c.plans.map((p) => planOnly(c.name, p.label)).join(' · '))}</span></li>`).join('')}</ul></section>`, { active: 'check' });
   }
 
+  // ---------- pricing: what it costs, what a check costs us, and the services that charge a share of credits
+  function pricingPage() {
+    const paid = db.allPurchases(2000).filter((x) => x.paid);
+    const per = {};
+    for (const x of paid) per[x.check_id] = (per[x.check_id] || 0) + x.cost_usd;
+    const costs = Object.values(per).sort((a, b) => a - b);
+    const med = costs.length ? costs[Math.floor(costs.length / 2)] : null;
+    const sales = db.allSales?.(5000) || [];
+    const row = (a, b, c, d) => `<tr><td>${a}</td><td>${b}</td><td>${c}</td><td>${d}</td></tr>`;
+    return page('Pricing', `${phead('Pricing', 'Free to check. Five cents for an agent. No share of your credits.', 'The credit is yours: MONEY OWED never takes a cut of it. People check for free on this site; agents and scripts pay $0.05 a check in USDC over x402, with no account.')}
+<div class="stats"><div><p class="big mono">$0</p><p>A check on this site, a renewal pack, a claim draft, the proof file. Up to $0.20 of Telegraph answers per visitor a day are paid by us.</p></div><div><p class="big mono">$0.05</p><p>A check bought by an agent over x402, in USDC on Base or Solana: the full result, the proof file and its Solana stamp. <a href="/evidence#sales">Every sale</a>${sales.length ? ` (${sales.length} so far)` : ''}.</p></div><div><p class="big mono">${med != null ? money(med) : '$0.03'}</p><p>What a check costs us: the median Telegraph answers bought per check${costs.length ? ` (${costs.length} checks on this server, at most ${money(costs[costs.length - 1])})` : ' on the live service'}. The decision is plain code on records we already hold: no model call. A proof stamp costs about 0.000005 SOL.</p></div></div>
+<section class="block"><div class="block-head"><h2>Against the services that charge a share</h2><p>Their own published terms, read 4 December 2026.</p></div>
+<div class="tscroll"><table class="ev-t"><thead><tr><th></th><th>MONEY OWED</th><th><a href="https://complaya.ai/prices" rel="noopener">Complaya</a></th><th><a href="https://slawitness.com/" rel="noopener">SLA Witness</a></th></tr></thead><tbody>
+${row('Price', 'Free to check; $0.05 a check for agents', 'Annual platform fee (not listed) plus 20%, 18% or 15% of recovered credits', '25% of recovered credits, no monthly fee')}
+${row('A year of Bitbucket Premium at $2,000 a month ($1,000 of credits)', '$0, or $0.60 for twelve agent checks', '$200 (20%, their tier for spend under $5M), plus the platform fee', '$250')}
+${row('Can you check the numbers yourself?', 'Yes: every result has a proof file that recomputes offline, and its fingerprint is on Solana', 'Not published ("immutable audit trails")', 'Not published')}
+${row('Who sends the claim', 'You, from your own account; nothing is sent in your name', 'They file it', 'Drafted for one-click approval')}
+${row('Status', 'Live, no sign-up', 'Book a demo', 'Waitlist')}
+</tbody></table></div></section>
+<section class="block"><div class="block-head"><h2>Where the money comes from</h2><p>Agents that manage a company's vendors buy checks the way they buy any data over x402: per call, no account, settled on chain. The engine's cost per check is a few cents of Telegraph answers, and a sold check skips them, so a $0.05 sale costs us about a tenth of a cent.</p></div></section>`, { active: 'check' });
+  }
+
   // ---------- renewal pack: the vendor's last year against its own contract
   function renewalForm(q = {}) {
     const cards = listCards();
@@ -376,5 +398,5 @@ ${salesSection()}
 <script type="module" src="/static/billpage.js"></script>`, { active: 'check', description: 'Check a cloud bill export for SLA credits owed. The file is read in your browser and never uploaded.' });
   }
 
-  return { checkForm, byoForm, renewalForm, renewalPage, checkPage, claimPage, recordPage, evidencePage, sampleInvoice, notFound, errorPage, billPage };
+  return { checkForm, byoForm, renewalForm, renewalPage, pricingPage, checkPage, claimPage, recordPage, evidencePage, sampleInvoice, notFound, errorPage, billPage };
 }

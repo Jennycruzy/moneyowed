@@ -250,6 +250,7 @@ const server = http.createServer(async (req, res) => {
       if (m0 && m0[1]) return json(res, 200, pack);
       return html(res, 200, pages.renewalPage(pack));
     }
+    if (req.method === 'GET' && p === '/pricing') return html(res, 200, pages.pricingPage());
     if (req.method === 'GET' && p === '/contract') return html(res, 200, pages.byoForm(Object.fromEntries(url.searchParams)));
     if (req.method === 'POST' && (p === '/contract' || p === '/api/contract-check')) {
       const body = await readBody(req);
