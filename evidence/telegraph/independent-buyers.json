@@ -1,9 +1,9 @@
 {
   "summary": {
     "miner": "moneyowed-sla",
-    "window_hours": 360,
-    "feed_asks_scanned": 42235,
-    "asks_routed_to_miner": 120,
+    "window_hours": 600,
+    "feed_asks_scanned": 57066,
+    "asks_routed_to_miner": 123,
     "from_our_wallets": 60,
     "from_other_wallets": 55,
     "other_wallets": 13,
@@ -27,7 +27,143 @@
       "CONTRACT_OBLIGATION_AUDIT_GENERAL": 19,
       "API_HEALTH_CHECK_GENERAL": 6
     },
-    "checked_at": "2026-12-03T23:04:02.319Z",
+    "wallets_back_on_another_day": 0,
+    "wallets_with_3_or_more_asks": 5,
+    "outside_days_with_asks": 5,
+    "retention": [
+      {
+        "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
+        "asks": 18,
+        "days": 1,
+        "first": "2026-11-30",
+        "last": "2026-11-30",
+        "intents": [
+          "CONTRACT_OBLIGATION_AUDIT_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0x834b827fdd9dde99e96e80066bd666a726fb8c10",
+        "asks": 12,
+        "days": 1,
+        "first": "2026-12-03",
+        "last": "2026-12-03",
+        "intents": [
+          "API_HEALTH_CHECK_GENERAL",
+          "SLA_COMPLIANCE_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0x721ffb44b0e74451472a159ccb4ceec8d24b5f94",
+        "asks": 6,
+        "days": 1,
+        "first": "2026-11-23",
+        "last": "2026-11-23",
+        "intents": [
+          "SLA_COMPLIANCE_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0xf308f872796f5c1ca01c28541a366f7f9393dfb8",
+        "asks": 5,
+        "days": 1,
+        "first": "2026-11-23",
+        "last": "2026-11-23",
+        "intents": [
+          "SLA_COMPLIANCE_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0xb545a45454754d5c8687231b52704cc689d2739d",
+        "asks": 5,
+        "days": 1,
+        "first": "2026-12-03",
+        "last": "2026-12-03",
+        "intents": [
+          "SLA_COMPLIANCE_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0x21e62fcbfad320c586c124b6f056850d1c254100",
+        "asks": 2,
+        "days": 1,
+        "first": "2026-11-23",
+        "last": "2026-11-23",
+        "intents": [
+          "SLA_COMPLIANCE_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0xe549a1ef093039a41dd11c125c073d2ca04b72a9",
+        "asks": 1,
+        "days": 1,
+        "first": "2026-11-23",
+        "last": "2026-11-23",
+        "intents": [
+          "SLA_COMPLIANCE_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0x43c340e6e792fcd10ecb40d6a1156469606e5273",
+        "asks": 1,
+        "days": 1,
+        "first": "2026-11-23",
+        "last": "2026-11-23",
+        "intents": [
+          "SLA_COMPLIANCE_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0x965c6ce7c0ed8d804eff46842d5a50c3faf55296",
+        "asks": 1,
+        "days": 1,
+        "first": "2026-11-23",
+        "last": "2026-11-23",
+        "intents": [
+          "SLA_COMPLIANCE_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0x82dfa988235d35ff75ae38ada34cb2f26de4bf45",
+        "asks": 1,
+        "days": 1,
+        "first": "2026-11-23",
+        "last": "2026-11-23",
+        "intents": [
+          "SLA_COMPLIANCE_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0xc5d89844c7a128330a86484f0d6b86859fafe8a4",
+        "asks": 1,
+        "days": 1,
+        "first": "2026-11-25",
+        "last": "2026-11-25",
+        "intents": [
+          "SLA_COMPLIANCE_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0x8d852189b649026afab3665fa02bbe016e526519",
+        "asks": 1,
+        "days": 1,
+        "first": "2026-12-02",
+        "last": "2026-12-02",
+        "intents": [
+          "CONTRACT_OBLIGATION_AUDIT_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0x0f172b94800a64523789997daeffad2c84be8872",
+        "asks": 1,
+        "days": 1,
+        "first": "2026-12-03",
+        "last": "2026-12-03",
+        "intents": [
+          "SLA_COMPLIANCE_GENERAL"
+        ]
+      }
+    ],
+    "checked_at": "2026-12-04T11:25:37.441Z",
     "how_to_check_one": "https://devnode.telegraphprotocol.com/engine/v1/signal/<signal_hash> shows the paying wallet"
   },
   "asks": [
@@ -1110,6 +1246,33 @@
       "ours": false,
       "signal_hash": "0x03abe73587e0ce5d5b2caa687b311ebfe546b658ed3d2e3f6e0a8202cf5c69e2",
       "question": "[intent] SLA_COMPLIANCE_GENERAL → {\"period\":\"last 30 days\",\"service\":\"Vercel\"}"
+    },
+    {
+      "at": "2026-12-03T23:56:56.746548Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0x830b196c573f4724d75fa7b5a35ba9ab1084a70e33b80dbf541802ef48d9c822",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-11 (2026-11-01 to 2026-11-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-04T11:08:24.768654Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0x3cc6dc5018ee451da391e577c3649a10bfeecd2780d2e64a9cd278a3da54d990",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-11 (2026-11-01 to 2026-11-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-04T11:08:38.174638Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0x6d6f860b0b02eca743d15239e5203efd020aee6ff90450472e767dd931424d71",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
     }
   ]
 }

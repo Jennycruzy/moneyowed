@@ -49,6 +49,12 @@ rows.sort((a, b) => a.at.localeCompare(b.at));
 const outside = rows.filter((r) => r.ours === false);
 const byWallet = {};
 for (const r of outside) byWallet[r.wallet] = (byWallet[r.wallet] || 0) + 1;
+// retention: for each outside wallet, how many asks, on how many different UTC days, first and last, which intents
+const retention = Object.keys(byWallet).map((w) => {
+  const mine = outside.filter((r) => r.wallet === w);
+  const days = [...new Set(mine.map((r) => r.at.slice(0, 10)))].sort();
+  return { wallet: w, asks: mine.length, days: days.length, first: days[0], last: days.at(-1), intents: [...new Set(mine.map((r) => r.intent))].sort() };
+}).sort((a, b) => b.days - a.days || b.asks - a.asks);
 const summary = {
   miner: MINER,
   window_hours: HOURS,
@@ -59,6 +65,10 @@ const summary = {
   other_wallets: Object.keys(byWallet).length,
   by_wallet: byWallet,
   by_intent: outside.reduce((m, r) => ((m[r.intent] = (m[r.intent] || 0) + 1), m), {}),
+  wallets_back_on_another_day: retention.filter((x) => x.days >= 2).length,
+  wallets_with_3_or_more_asks: retention.filter((x) => x.asks >= 3).length,
+  outside_days_with_asks: new Set(outside.map((r) => r.at.slice(0, 10))).size,
+  retention,
   checked_at: new Date().toISOString(),
   how_to_check_one: `${NODE}/engine/v1/signal/<signal_hash> shows the paying wallet`,
 };
