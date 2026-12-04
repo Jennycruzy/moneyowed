@@ -55,8 +55,39 @@ export function makePages({ db, jobs, loadRecord, ROOT, DEFAULT_REGIONS, REGION_
 </div>
 ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you can still make</h2><p>Breaches in the record whose claim window is still open.</p></div>
 <div class="cards4">${open.map((r) => `<a class="mini" href="/check?vendor=${esc(r.vendor)}&amp;period=${esc(r.period)}"><span class="k">${esc(r.vendor_name)} · ${esc(r.period)}</span><span class="mini-num mono">${r.credit_pct}%</span><span>of the ${unit(r.period)}'s bill · ${esc(r.service)}</span><span class="fine">last day to claim ${longDay(r.last_day || lastDay(r.deadline))}</span></a>`).join('')}</div></section>` : ''}
-<section class="block"><div class="block-head"><h2>Covered vendors</h2><p>Each has a written credit SLA and a public incident history a program can read. <a href="/evidence#not-covered">Not covered, and why</a>. Pay Alchemy, QuickNode or Infura? Their SLA is in your order form: <a href="/contract">bring your own SLA</a>.</p></div>
+<section class="block"><div class="block-head"><h2>Covered vendors</h2><p>Each has a written credit SLA and a public incident history a program can read. <a href="/evidence#not-covered">Not covered, and why</a>. Pay Alchemy, QuickNode or Infura? Their SLA is in your order form: <a href="/contract">bring your own SLA</a>. Renewing a vendor? See <a href="/renewal">its last year</a> first.</p></div>
 <ul class="chips">${cards.map((c) => `<li>${esc(c.name)} <span>${esc(c.plans.map((p) => planOnly(c.name, p.label)).join(' · '))}</span></li>`).join('')}</ul></section>`, { active: 'check' });
+  }
+
+  // ---------- renewal pack: the vendor's last year against its own contract
+  function renewalForm(q = {}) {
+    const cards = listCards();
+    const opts = cards.map((c) => `<option value="${esc(c.vendor)}"${q.vendor === c.vendor ? ' selected' : ''}>${esc(c.name)}</option>`).join('');
+    return page('Renewal pack', `${phead('Renewal pack', 'Renewing a vendor? See its year first.', 'The last twelve months (or four quarters) of the vendor against its own SLA: the periods it missed, the credits you are still owed, the credits whose window has closed, and each clause worth raising before you sign again.')}
+<form method="get" action="/renewal" class="panel form">
+  <label><span>Vendor</span><select name="vendor" required>${opts}</select></label>
+  <label><span>What you pay per billing period (USD)</span><input name="spend" inputmode="decimal" placeholder="2000" autocomplete="off"><em>Optional. Gives the year's credits in dollars.</em></label>
+  <button class="btn f-wide">Make the pack</button>
+</form>`, { active: 'check' });
+  }
+
+  function renewalPage(k) {
+    const S = k.summary;
+    const unit = k.period_kind === 'quarter' ? 'quarter' : 'month';
+    const head = S.periods_missed
+      ? `${esc(k.vendor_name)} missed its promise in ${S.periods_missed} of ${S.periods_held} ${unit}s${S.credits_usd != null ? `, worth ${money(S.credits_usd)} in credits` : ''}.`
+      : `${esc(k.vendor_name)} kept its promise in all ${S.periods_held} ${unit}s we hold.`;
+    const open = S.still_claimable.length ? `<p><b>Still claimable:</b> ${S.still_claimable.map((r) => `${esc(r.period)}${r.credit_usd != null ? ` (${money(r.credit_usd)})` : ''}, last day ${esc(longDay(r.last_day))}`).join('; ')}.</p>` : '';
+    const rows = k.rows.map((r) => r.note ? `<tr class="out"><td class="mono">${esc(r.period)}</td><td colspan="5">${esc(r.note)}</td></tr>`
+      : `<tr><td class="mono"><a href="/check?vendor=${esc(k.vendor)}&amp;plan=${esc(k.plan)}&amp;period=${esc(r.period)}">${esc(r.period)}</a></td><td>${r.missed ? '<b>Missed</b>' : 'Kept'}</td><td class="mono">${pct(r.uptime_pct)}</td><td class="num mono">${r.covered_minutes}</td><td class="num mono">${r.credit_pct}%${r.credit_usd ? ` · ${money(r.credit_usd)}` : ''}</td><td>${r.missed ? (r.claim_open ? `open to ${esc(longDay(r.last_day))}` : r.code === 'WINDOW_CLOSED' ? 'window closed' : 'final soon') : ''}</td></tr>`).join('');
+    const pts = k.points.map((x) => `<div><dt>${esc(x.clause)}</dt><dd>${x.quote ? `<q>${esc(x.quote)}</q><br>` : ''}${esc(x.year)} <b>${esc(x.ask)}</b></dd></div>`).join('');
+    return page(`Renewal pack: ${k.vendor_name}`, `${phead(`Renewal pack · ${esc(k.plan_label)} · ${esc(k.from)} to ${esc(k.to)}`, head, `${S.covered_minutes} minutes of covered outage counted from ${esc(k.vendor_name)}'s own status records.${S.lost_usd ? ` ${money(S.lost_usd)} of those credits are past their claim window.` : ''}`)}
+${open}
+<section class="block"><div class="block-head"><h2>The year, ${unit} by ${unit}</h2><p>Each row is an ordinary check: open it for the incidents, the claim draft and a proof file that recomputes offline.</p></div>
+<div class="tscroll"><table class="ev-t"><thead><tr><th>Period</th><th>Promise</th><th>Uptime</th><th class="num">Min counted</th><th class="num">Credit</th><th>Claim</th></tr></thead><tbody>${rows}</tbody></table></div></section>
+<section class="block"><div class="block-head"><h2>What to raise at renewal</h2><p>Each point is a clause of ${esc(k.vendor_name)}'s own SLA${k.sla_url ? ` (<a href="${esc(k.sla_url)}" rel="noopener">the text</a>)` : ''}, next to what the year's records show.</p></div>
+<dl class="facts">${pts}</dl></section>
+<p class="fine">Made ${esc(k.made_at.slice(0, 16).replace('T', ' '))} UTC. <a href="/api/renewal/${esc(k.vendor)}?plan=${esc(k.plan)}${k.spend != null ? `&amp;spend=${esc(String(k.spend))}` : ''}">JSON</a> · print this page to keep it.</p>`, { active: 'check' });
   }
 
   // ---------- bring your own SLA (RPC providers)
@@ -345,5 +376,5 @@ ${salesSection()}
 <script type="module" src="/static/billpage.js"></script>`, { active: 'check', description: 'Check a cloud bill export for SLA credits owed. The file is read in your browser and never uploaded.' });
   }
 
-  return { checkForm, byoForm, checkPage, claimPage, recordPage, evidencePage, sampleInvoice, notFound, errorPage, billPage };
+  return { checkForm, byoForm, renewalForm, renewalPage, checkPage, claimPage, recordPage, evidencePage, sampleInvoice, notFound, errorPage, billPage };
 }

@@ -24,6 +24,7 @@ import { buildProof } from './proof.js';
 import { stamp, stampSettings } from './stamp.js';
 import { sellSettings, createSeller, txUrl } from './sell.js';
 import { byoCard, SlaReadError } from './byosla.js';
+import { renewalPack } from './renewal.js';
 import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer, apiHealthAnswer } from './probe.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -205,6 +206,7 @@ const pages = makePages({ db, jobs, loadRecord, ROOT, DEFAULT_REGIONS, REGION_CH
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
+  let m0 = null;
   try {
     if (req.method === 'GET' && p === '/') {
       try { return html(res, 200, renderLanding(landingData(DATA, db), { vendorsOptions: listCards().map((c) => `<option value="${esc(c.vendor)}">${esc(c.name)}</option>`).join('') })); }
@@ -234,6 +236,19 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/health') {
       const stat = VENDORS.map((v) => { const f = path.join(DATA, 'incidents', `${v.vendor}.json`); return { vendor: v.vendor, collected_at: fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')).collected_at : null }; });
       return json(res, 200, { ok: true, method: METHOD_VERSION, telegraph: Boolean(tg), wallet: tg?.from || null, spent_today_usd: db.spentToday(null), vendors: stat });
+    }
+    if (req.method === 'GET' && (p === '/renewal' || (m0 = /^\/(api\/)?renewal\/([\w-]+)$/.exec(p)))) {
+      const q = Object.fromEntries(url.searchParams);
+      if (p === '/renewal' && !q.vendor) return html(res, 200, pages.renewalForm(q));
+      if (p === '/renewal') { const rest = new URLSearchParams(Object.entries(q).filter(([k, v]) => k !== 'vendor' && v !== '')); res.writeHead(303, { location: `/renewal/${encodeURIComponent(q.vendor)}${rest.size ? `?${rest}` : ''}` }); return res.end(); }
+      const vendor = m0 ? m0[2] : q.vendor;
+      const card = listCards().find((c) => c.vendor === vendor);
+      if (!card) throw new CheckError('VENDOR_NOT_COVERED', `${vendor || 'that vendor'} is not covered yet`);
+      const spend = q.spend && String(q.spend).trim() !== '' ? Number(String(q.spend).replace(/[$,\s]/g, '')) : undefined;
+      if (spend !== undefined && !(spend >= 0)) throw new CheckError('BAD_INPUT', 'spend must be a positive number (your bill per period)');
+      const pack = renewalPack({ vendor, plan: q.plan, spend, card, run: (input) => runCheck(input) });
+      if (m0 && m0[1]) return json(res, 200, pack);
+      return html(res, 200, pages.renewalPage(pack));
     }
     if (req.method === 'GET' && p === '/contract') return html(res, 200, pages.byoForm(Object.fromEntries(url.searchParams)));
     if (req.method === 'POST' && (p === '/contract' || p === '/api/contract-check')) {
