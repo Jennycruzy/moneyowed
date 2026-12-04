@@ -235,6 +235,10 @@ body.app main{padding-bottom:var(--gap)}
 .form label em{font-style:normal;font-weight:400;color:var(--mute);font-size:12px}
 .form .f-wide{grid-column:1/-1}
 .form input,.form select{font:15px/1.2 var(--sans);height:46px;padding:0 14px;border:1px solid var(--line-2);border-radius:8px;background:var(--paper);color:var(--ink);width:100%;min-width:0}
+.form .chains{display:flex;flex-wrap:wrap;gap:8px 18px;margin:6px 0 0}
+.form label.chk{flex-direction:row;align-items:center;gap:8px;font-size:15px;color:var(--ink)}
+.form label.chk input{width:18px;height:18px;padding:0;accent-color:var(--ink)}
+.form textarea{font:14px/1.45 var(--sans);padding:10px 14px;border:1px solid var(--line-2);border-radius:8px;background:var(--paper);color:var(--ink);width:100%;min-width:0}
 .form input:focus,.form select:focus{outline:2px solid var(--ink);outline-offset:1px;border-color:var(--ink)}
 .form .btn{justify-content:center;height:50px;font-size:16px}
 .js #f-regions-wrap.hidden{display:none}

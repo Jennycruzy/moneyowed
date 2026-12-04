@@ -74,7 +74,7 @@ ${err ? `<section class="panel"><p><b>Not read.</b> ${esc(err.message)}</p>${rea
   <form method="post" action="/contract" class="panel form">
     <label><span>Provider</span><select name="provider" required>${provOpts}</select></label>
     <label><span>Billing period</span><input name="period" required value="${esc(prefill.period || '')}" placeholder="${lastMonth}" autocomplete="off"></label>
-    <div class="f-wide"><span>Chains you pay for</span><p>${chainBoxes}</p></div>
+    <fieldset class="f-wide" style="border:0;padding:0;margin:0"><legend style="font-size:13px;font-weight:500;color:var(--ink-2)">Chains you pay for</legend><div class="chains">${chainBoxes}</div></fieldset>
     <label><span>What you paid that period (USD)</span><input name="spend" inputmode="decimal" value="${esc(prefill.spend || '')}" placeholder="5000" autocomplete="off"></label>
     <label class="f-wide"><span>The service-level section of your order form</span><textarea name="sla" rows="10" required placeholder="Uptime commitment, the credit table, how and when to claim">${esc(prefill.sla || '')}</textarea><em>Kept only with this check, so its proof file can be recomputed. Plain code reads it; every number is shown with the words it came from, and anything it cannot read for certain is refused, not guessed.</em></label>
     <button class="btn f-wide">Check</button>
