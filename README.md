@@ -277,6 +277,8 @@ Any x402 client pays and retries (`@x402/fetch`, `x402-axios`, Coinbase's agent 
 - a request we cannot answer (a vendor we do not cover, a period with no rule card) gets a plain 400 before any price, so nobody pays for an error;
 - the payment is verified first, the check is run and saved, and only then is the payment settled. A payment that fails to settle gets a fresh 402, not the result.
 
+First paid run, 4 Dec 2026: a test buyer wallet we funded paid $0.05 in devnet USDC with the standard `@x402/core` client and had the check back in 3.1 s; the [settlement on Solana](https://explorer.solana.com/tx/4G8weNKqoUACp8oQB4d7EYauCkLtzgshsvnFDARm6mvWV4BE3Nv7cL2ZxTKmg7cVcPA5NWF5SjJxWhV3EqxqTo3d?cluster=devnet) shows the buyer down 0.05 USDC, our wallet up 0.05, and the facilitator paying the network fee. The same check's proof fingerprint went to Solana in [its own memo](https://explorer.solana.com/tx/2wfoLyJ7qs128hdAhdgrVdg9BdDB281ZYyys3u7tFV4BMEig9fK3axg16VEShGAgUtAhgpuWGpdL8PCDZBKeyANy?cluster=devnet) (that one from an earlier check, `GCWnt3ng`).
+
 Every sale is public at [`/sales.json`](https://moneyowed.vercel.app/sales.json) and on the [evidence page](https://moneyowed.vercel.app/evidence#sales), each with its transaction. Settings: `MONEYOWED_SELL_PRICE` (default 0.05), `MONEYOWED_SELL_BASE` and `MONEYOWED_SELL_SOLANA` (the wallets paid; by default the Telegraph and Solana keys' own addresses), `X402_FACILITATOR` (default `https://x402.org/facilitator`), `MONEYOWED_SELL=off`. With `MONEYOWED_NETWORK=mainnet` the offers move to Base and Solana mainnet.
 
 ## From Claude, Cursor or any MCP client
