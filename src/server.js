@@ -157,6 +157,46 @@ let sellerP = null;
 const getSeller = () => (sellerP ??= globalThis.__moneyowedSeller ? Promise.resolve(globalThis.__moneyowedSeller)
   : sellSettings().then((cfg) => (cfg.on ? createSeller(cfg) : null)).catch((e) => { sellerP = null; throw e; }));
 
+// A renewal pack for an agent: twelve months (or four quarters) of checks, each saved with its proof file and stamp,
+// for one x402 price. Same order as a single check: bad input refused free, the work done and saved, then settled.
+let renewalSellerP = null;
+const getRenewalSeller = () => (renewalSellerP ??= globalThis.__moneyowedRenewalSeller ? Promise.resolve(globalThis.__moneyowedRenewalSeller)
+  : sellSettings().then((cfg) => (cfg.on ? createSeller({ ...cfg, price: cfg.renewal_price }) : null)).catch((e) => { renewalSellerP = null; throw e; }));
+
+function renewalInput(vendor, q) {
+  const card = listCards().find((c) => c.vendor === vendor);
+  if (!card) throw new CheckError('VENDOR_NOT_COVERED', `${vendor || 'that vendor'} is not covered yet`);
+  const spend = q.spend && String(q.spend).trim() !== '' ? Number(String(q.spend).replace(/[$,\s]/g, '')) : undefined;
+  if (spend !== undefined && !(spend >= 0)) throw new CheckError('BAD_INPUT', 'spend must be a positive number (your bill per period)');
+  return { vendor, plan: q.plan, spend, card };
+}
+
+async function sellRenewal(req, res, url, vendor) {
+  const seller = await getRenewalSeller().catch(() => null);
+  if (!seller) return json(res, 503, { error: 'renewal packs are not on sale on this server' });
+  const input = renewalInput(vendor, Object.fromEntries(url.searchParams));
+  const dry = renewalPack({ ...input, run: (i) => runCheck(i) });
+  if (!dry.rows.some((r) => !r.note)) throw new CheckError('NO_HISTORY', `no period of the last year can be checked for ${dry.vendor_name}`);
+  const resource = `${process.env.PUBLIC_URL || 'https://' + (req.headers.host || 'localhost')}${url.pathname}${url.search}`;
+  const header = req.headers['payment-signature'] || req.headers['x-payment'];
+  const ask = async (error) => { const r = await seller.paymentRequired(resource, `Renewal pack: ${dry.vendor_name}, ${dry.from} to ${dry.to}`, error); res.writeHead(402, { ...r.headers, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'PAYMENT-REQUIRED' }); return res.end(JSON.stringify(r.body)); };
+  if (!header) return ask();
+  const v = await seller.verify(header);
+  if (v.error) return ask(v.error);
+  const results = [];
+  const pack = renewalPack({ ...input, run: (i) => { const r = runCheck(i); results.push(r); return r; } });
+  const saved = results.map((r) => { const id = db.newId(); db.saveCheck(id, { vendor: r.vendor, plan: r.plan, period: r.period, spend: input.spend }, r, 'x402'); return { id, r }; });
+  await Promise.all(saved.map(({ id, r }) => startStamp(id, r)));
+  const paid = await seller.settle(v);
+  if (paid.error) return ask(paid.error);
+  const byPeriod = Object.fromEntries(saved.map(({ id, r }) => [r.period, id]));
+  const rows = pack.rows.map((r) => (byPeriod[r.period] ? { ...r, check_id: byPeriod[r.period], check: `/check/${byPeriod[r.period]}`, proof: `/check/${byPeriod[r.period]}/proof.json`, stamp: db.getStamp(byPeriod[r.period]) } : r));
+  const sale = { product: 'renewal', check_id: saved[saved.length - 1]?.id || null, vendor: pack.vendor, period: `${pack.from} to ${pack.to}`, network: paid.network, payer: paid.payer || v.payer, amount_usd: paid.amount_usd, tx: paid.tx, url: txUrl(paid.tx, paid.network) };
+  db.saveSale(sale);
+  res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'PAYMENT-RESPONSE': paid.header, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'PAYMENT-RESPONSE' });
+  return res.end(JSON.stringify({ ...pack, rows, sale }, null, 1));
+}
+
 async function sellCheck(req, res, url) {
   const seller = await getSeller().catch(() => null);
   if (!seller) return json(res, 503, { error: 'checks are not on sale on this server' });
@@ -254,12 +294,7 @@ const server = http.createServer(async (req, res) => {
       const q = Object.fromEntries(url.searchParams);
       if (p === '/renewal' && !q.vendor) return html(res, 200, pages.renewalForm(q));
       if (p === '/renewal') { const rest = new URLSearchParams(Object.entries(q).filter(([k, v]) => k !== 'vendor' && v !== '')); res.writeHead(303, { location: `/renewal/${encodeURIComponent(q.vendor)}${rest.size ? `?${rest}` : ''}` }); return res.end(); }
-      const vendor = m0 ? m0[2] : q.vendor;
-      const card = listCards().find((c) => c.vendor === vendor);
-      if (!card) throw new CheckError('VENDOR_NOT_COVERED', `${vendor || 'that vendor'} is not covered yet`);
-      const spend = q.spend && String(q.spend).trim() !== '' ? Number(String(q.spend).replace(/[$,\s]/g, '')) : undefined;
-      if (spend !== undefined && !(spend >= 0)) throw new CheckError('BAD_INPUT', 'spend must be a positive number (your bill per period)');
-      const pack = renewalPack({ vendor, plan: q.plan, spend, card, run: (input) => runCheck(input) });
+      const pack = renewalPack({ ...renewalInput(m0 ? m0[2] : q.vendor, q), run: (input) => runCheck(input) });
       if (m0 && m0[1]) return json(res, 200, pack);
       return html(res, 200, pages.renewalPage(pack));
     }
@@ -406,6 +441,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/evidence') return html(res, 200, pages.evidencePage());
     if (req.method === 'GET' && p === '/favicon.ico') { res.writeHead(204, { 'cache-control': 'public, max-age=86400' }); return res.end(); }
     if (req.method === 'GET' && p === '/x402/check') return await sellCheck(req, res, url);
+    if (req.method === 'GET' && (m = /^\/x402\/renewal\/([\w-]+)$/.exec(p))) return await sellRenewal(req, res, url, m[1]);
     if (req.method === 'GET' && p === '/sales.json') return json(res, 200, db.allSales(500));
     if (req.method === 'GET' && p === '/purchases.json') return json(res, 200, db.allPurchases(500).map(({ answer, ...x }) => x));
     if (req.method === 'GET' && (m = /^\/api\/cards\/([\w-]+)$/.exec(p))) { const c = listCards().find((x) => x.vendor === m[1]); return c ? json(res, 200, c) : json(res, 404, { code: 'VENDOR_NOT_COVERED', error: `no rule card for ${m[1]}` }); }

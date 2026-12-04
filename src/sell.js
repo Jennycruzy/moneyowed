@@ -23,7 +23,7 @@ export async function sellSettings(env = process.env) {
     solana = (await createKeyPairSignerFromBytes(base58.decode(env.SOLANA_PRIVATE_KEY.trim()))).address;
   }
   const payTo = Object.fromEntries(Object.entries({ base, solana }).filter(([, v]) => v));
-  return { on: env.MONEYOWED_SELL !== 'off' && Object.keys(payTo).length > 0, mode, price: `$${Number(env.MONEYOWED_SELL_PRICE || 0.05).toFixed(2)}`, payTo, facilitator: env.X402_FACILITATOR || 'https://x402.org/facilitator' };
+  return { on: env.MONEYOWED_SELL !== 'off' && Object.keys(payTo).length > 0, mode, price: `$${Number(env.MONEYOWED_SELL_PRICE || 0.05).toFixed(2)}`, renewal_price: `$${Number(env.MONEYOWED_SELL_RENEWAL_PRICE || 0.25).toFixed(2)}`, payTo, facilitator: env.X402_FACILITATOR || 'https://x402.org/facilitator' };
 }
 
 export async function createSeller(settings, { facilitatorClient = null } = {}) {
