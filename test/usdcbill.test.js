@@ -68,3 +68,16 @@ test('a claim from a pasted order form cites the order form, not a public SLA', 
   assert.match(d.body, /under the service levels in our order form for Infura order form/);
   assert.doesNotMatch(d.body, /null/);
 });
+
+test('a chain that cannot be reached gives a plain reason, never a server error', async () => {
+  const H2 = `0x${'cd'.repeat(32)}`;
+  const down = [
+    async () => { throw new TypeError('fetch failed'); },
+    async () => { throw new DOMException('The operation was aborted due to timeout', 'TimeoutError'); },
+    async () => ({ json: async () => { throw new SyntaxError('Unexpected token <'); } }),
+  ];
+  for (const fetchImpl of down) {
+    await assert.rejects(readUsdcPayment({ chain: 'base', tx: H2, env, fetchImpl }), (e) => e.code === 'BAD_INPUT' && /Base Sepolia could not be reached .* try again/.test(e.message));
+  }
+  await assert.rejects(readUsdcPayment({ chain: 'base', tx: H2, env, fetchImpl: async () => ({ json: async () => ({ error: { message: 'rate limited' } }) }) }), (e) => e.code === 'BAD_INPUT' && /rate limited/.test(e.message));
+});

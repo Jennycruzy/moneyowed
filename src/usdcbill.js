@@ -20,11 +20,17 @@ export class PaymentReadError extends Error { constructor(m) { super(m); this.co
 
 const mode = (env = process.env) => (String(env.MONEYOWED_NETWORK || 'testnet').toLowerCase() === 'mainnet' ? 'mainnet' : 'testnet');
 
-async function rpc(url, method, params, fetchImpl) {
-  const r = await fetchImpl(url, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
-  const j = await r.json();
-  if (j.error) throw new PaymentReadError(`${method}: ${j.error.message || 'RPC error'}`);
-  return j.result;
+// A public RPC can be slow, rate-limited or down; the customer gets a plain reason, never a server error.
+async function rpc(c, method, params, fetchImpl) {
+  let j;
+  try {
+    const r = await fetchImpl(c.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }) });
+    j = await r.json();
+  } catch {
+    throw new PaymentReadError(`${c.name} could not be reached to read the payment just now; please try again in a minute`);
+  }
+  if (j?.error) throw new PaymentReadError(`${c.name} did not return the payment (${j.error.message || 'RPC error'}); please try again in a minute`);
+  return j?.result;
 }
 
 // -> { chain, chain_name, tx, url, amount, from, to, block_time, token }
@@ -34,18 +40,18 @@ export async function readUsdcPayment({ chain, tx, env = process.env, fetchImpl 
   const h = String(tx || '').trim();
   if (c.kind === 'evm') {
     if (!/^0x[0-9a-fA-F]{64}$/.test(h)) throw new PaymentReadError(`that is not a ${c.name} transaction hash (0x and 64 hex characters)`);
-    const rc = await rpc(c.rpc, 'eth_getTransactionReceipt', [h], fetchImpl);
+    const rc = await rpc(c, 'eth_getTransactionReceipt', [h], fetchImpl);
     if (!rc) throw new PaymentReadError(`transaction not found on ${c.name}`);
     if (rc.status !== '0x1') throw new PaymentReadError(`that ${c.name} transaction failed on chain`);
     const logs = rc.logs.filter((l) => l.address.toLowerCase() === c.token && l.topics[0] === TRANSFER);
     if (!logs.length) throw new PaymentReadError(`no USDC transfer in that ${c.name} transaction`);
     const l = logs.reduce((a, b) => (BigInt(b.data) > BigInt(a.data) ? b : a)); // the payment is the largest USDC transfer in it
-    const blk = await rpc(c.rpc, 'eth_getBlockByNumber', [rc.blockNumber, false], fetchImpl);
+    const blk = await rpc(c, 'eth_getBlockByNumber', [rc.blockNumber, false], fetchImpl);
     return { chain, chain_name: c.name, tx: h, url: c.tx(h), token: c.token, amount: Number(BigInt(l.data)) / 1e6,
       from: `0x${l.topics[1].slice(26)}`, to: `0x${l.topics[2].slice(26)}`, block_time: new Date(Number(BigInt(blk.timestamp)) * 1000).toISOString() };
   }
   if (!/^[1-9A-HJ-NP-Za-km-z]{80,90}$/.test(h)) throw new PaymentReadError('that is not a Solana transaction signature');
-  const t = await rpc(c.rpc, 'getTransaction', [h, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }], fetchImpl);
+  const t = await rpc(c, 'getTransaction', [h, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'confirmed' }], fetchImpl);
   if (!t) throw new PaymentReadError(`transaction not found on ${c.name}`);
   if (t.meta?.err) throw new PaymentReadError(`that ${c.name} transaction failed on chain`);
   const bal = (list) => Object.fromEntries((list || []).filter((b) => b.mint === c.token).map((b) => [b.owner, Number(b.uiTokenAmount.amount) / 1e6]));
