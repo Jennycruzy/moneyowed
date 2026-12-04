@@ -321,9 +321,25 @@ Any x402 client pays and retries (`@x402/fetch`, `x402-axios`, Coinbase's agent 
 
 First paid run on the live server, 4 Dec 2026: a test buyer wallet we funded paid $0.05 in devnet USDC with the standard `@x402/core` client for [a GitHub 2026-Q3 check](https://moneyowed.vercel.app/check/-0WP0ZMW) and had it back in 3.5 s. The [settlement on Solana](https://explorer.solana.com/tx/4YKF6cvd1CRzYGRQWxPG3ojwN81nXsRkuXaboipSwzZrffgGvN71hRxNfRGA656ZXqkP1N2s8yrjCZkyUDWS6wRA?cluster=devnet) shows the buyer down 0.05 USDC, our wallet up 0.05, and the facilitator paying the network fee. The check's proof fingerprint went to Solana in [its own memo](https://explorer.solana.com/tx/4ZD7FTkgSsQM7xF7UQKd4hgpfAzUcGdRFgPkxwt5CxA2iH77cGUxtoaqMb7KEJGYVUSaj1FceJmYD3mFiskdBhHM?cluster=devnet) before the payment was settled.
 
+**On mainnet, with real USDC, 4 Dec 2026.** A copy of the server run with `MONEYOWED_NETWORK=mainnet` and the [PayAI facilitator](https://facilitator.payai.network) sold the same check, Bitbucket Premium for November 2026 at $2,000 a month, once on each chain. Both came back OWED, the same verdict as the live site, and the buyers were wallets other than ours:
+
+| Check | Paid | Payment | Proof stamped on Solana mainnet |
+|---|---|---|---|
+| `ti59FzRs`, OWED | $0.05 USDC on Solana, 2.5 s | [WGzZ6…](https://explorer.solana.com/tx/WGzZ6RwStkvgsafh2XnVWgHcYxhie1Q96HDVBFMuJ1J5gfykvBPFjkQhbdfddmKqgFT2E3vp55kiTsEabGByLtC) | [42SvA…](https://explorer.solana.com/tx/42SvAgDQ1GZqsc8GiternrZNdCo1Vvsf7EYdvktpQYFWDYQkhjwUE66raryAoPJMjX7X4DnWLmN9BrgZiSQBEuXi) |
+| `pNfZj9cJ`, OWED | $0.05 USDC on Base, 2.3 s | [0xd635…](https://basescan.org/tx/0xd6351a474aab3abf681627a1090ee8cc33c078931998f490d5fe658612ad8fab) | [63uhm…](https://explorer.solana.com/tx/63uhm9UAKQe2vQkrQUN25mydvXwSUMWK6LpY92PQYd1dzCTf8jXKWjHdQk6CgYNXK57qzH7qQ4jiXDt5MeapM5M1) |
+| `nrVceE9w`, OWED: a bill paid in USDC on Base mainnet, read from [its transaction](https://basescan.org/tx/0x4ca6b8aa122092a062da634ae01e01b40728fcd8b8c0ff86ccdb06af86c01daf) (0.30 USDC), credit 0.03 USDC back to the paying wallet | free check | | [4hcpB…](https://explorer.solana.com/tx/4hcpB9koYKALdWmMMJx2PA6bcqCCEquBgM7HrHN51jADkSjBebc3FncnyycW6ouh5nB5a4PiqDBiP6YdY3ovaLcz) |
+
+The three proof files are in [evidence/mainnet](evidence/mainnet). Each one recomputes offline and matches its stamp:
+
+```bash
+node bin/moneyowed.js verify evidence/mainnet/ti59FzRs.proof.json --stamp 42SvAgDQ1GZqsc8GiternrZNdCo1Vvsf7EYdvktpQYFWDYQkhjwUE66raryAoPJMjX7X4DnWLmN9BrgZiSQBEuXi --cluster mainnet-beta
+# VERIFIED: same verdict, uptime, minutes, credit and deadline as stated.
+# STAMPED: this exact proof file was written to Solana at 2026-12-04T20:46:31.000Z.
+```
+
 **A renewal pack for an agent.** `GET /x402/renewal/<vendor>?spend=2000` is $0.25 in the same way: the vendor's last 12 months (or 4 quarters) against its own SLA, the credits still claimable and the clauses to raise, as in the [renewal pack](#renewal-pack). Every period in it is saved as an ordinary check with its own proof file and Solana stamp, and each row of the answer links its check, proof and stamp. An unknown vendor or a bad amount is refused before any price, and the payment is settled only after every period is saved.
 
-Every sale is public at [`/sales.json`](https://moneyowed.vercel.app/sales.json) and on the [evidence page](https://moneyowed.vercel.app/evidence#sales), each with its transaction. Settings: `MONEYOWED_SELL_PRICE` (default 0.05), `MONEYOWED_SELL_RENEWAL_PRICE` (default 0.25), `MONEYOWED_SELL_BASE` and `MONEYOWED_SELL_SOLANA` (the wallets paid; by default the Telegraph and Solana keys' own addresses), `X402_FACILITATOR` (default `https://x402.org/facilitator`), `MONEYOWED_SELL=off`. With `MONEYOWED_NETWORK=mainnet` the offers move to Base and Solana mainnet.
+Every sale is public at [`/sales.json`](https://moneyowed.vercel.app/sales.json) and on the [evidence page](https://moneyowed.vercel.app/evidence#sales), each with its transaction. Settings: `MONEYOWED_SELL_PRICE` (default 0.05), `MONEYOWED_SELL_RENEWAL_PRICE` (default 0.25), `MONEYOWED_SELL_BASE` and `MONEYOWED_SELL_SOLANA` (the wallets paid; by default the Telegraph and Solana keys' own addresses), `X402_FACILITATOR` (default `https://x402.org/facilitator`), `MONEYOWED_SELL=off`. With `MONEYOWED_NETWORK=mainnet` the offers move to Base and Solana mainnet; set `X402_FACILITATOR` to one that settles mainnet, such as `https://facilitator.payai.network` (used for the run above).
 
 ## From Claude, Cursor or any MCP client
 
