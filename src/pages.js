@@ -230,6 +230,14 @@ ${rows.map((r) => `<tr data-v="${esc(r.vendor_name)}"><td class="mono">${esc(r.p
   }
 
   // ---------- evidence
+  // checks bought by agents over x402: each sale links its payment on chain and the check it paid for
+  function salesSection() {
+    const sales = db.allSales?.(500) || [];
+    const rows = sales.slice(0, 20).map((x) => `<tr><td class="mono">${dt(x.at)}</td><td>${esc(x.vendor)} ${esc(x.period)}</td><td>${esc(x.network.startsWith('solana:') ? 'Solana' : 'Base')}</td><td class="mono">${esc(String(x.payer || '').slice(0, 10))}…</td><td class="mono">${money(x.amount_usd)}</td><td><a href="${esc(x.url)}" rel="noopener">payment</a> · <a href="/check/${esc(x.check_id)}">check</a></td></tr>`).join('');
+    return `<section class="block" id="sales"><div class="block-head"><h2>Agents buy checks here</h2><p>Any agent can buy a check with no account: <code>GET /x402/check?vendor=github&amp;period=2026-Q3&amp;spend=6000</code> answers with an x402 price, $0.05 in USDC on Base or Solana. It gets the full result, the proof file and its Solana stamp. A request we cannot answer is refused before any price, and the payment is taken only once the result is ready.</p></div>
+${sales.length ? `<p>${sales.length} checks sold, ${money(sales.reduce((t, x) => t + x.amount_usd, 0))} in total. <a href="/sales.json">Every sale</a></p><div class="tscroll"><table class="ev-t"><thead><tr><th>When (UTC)</th><th>Check</th><th>Paid on</th><th>Buyer</th><th>Price</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p><a href="/sales.json">Every sale</a> is listed here with its payment on chain.</p>'}</section>`;
+  }
+
   function minerSection() {
     const read = (f) => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'miner', f), 'utf8')); } catch { return null; } };
     const reg = read('registration.json');
@@ -263,6 +271,7 @@ ${acc ? `<h3 class="sub">Every SLA miner against hand-checked truth</h3><p class
 <section class="block"><div class="block-head"><h2>Tested before it was trusted</h2><p>Vendor-periods drawn by a fixed seed, every incident read by hand against the contract before the engine ran.</p></div>
 <div class="stats"><div><p class="big mono red">93.7%</p><p>First run. It failed our own 95% bar: degraded time was counted as down.</p></div><div><p class="big mono green">57 / 57</p><p>After the fix, on a fresh sample: verdict, credit tier and minutes all matched.</p></div><div><p class="big mono">${paid.length}</p><p>paid Telegraph answers on this server, ${money(paid.reduce((t, p) => t + p.cost_usd, 0))} in total, median ${median(paid.map((p) => p.latency_ms / 1000)).toFixed(1)} s. <a href="/purchases.json">All of them</a></p></div></div></section>
 ${minerSection()}
+${salesSection()}
 <section class="block" id="not-covered"><div class="block-head"><h2>Vendors not covered, and why</h2><p>A vendor is covered only with a written credit SLA and an incident history a program can read.</p></div>
 <dl class="facts">${NOT_COVERED.map((n) => `<div><dt>${esc(n.name)}</dt><dd>${esc(n.reason)}</dd></div>`).join('')}</dl></section>`, { active: 'evidence' });
   }

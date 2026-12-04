@@ -22,6 +22,7 @@ import { answerSla, abstainSla, shortView, ERROR_STATUS } from './miner.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
 import { stamp, stampSettings } from './stamp.js';
+import { sellSettings, createSeller, txUrl } from './sell.js';
 import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer, apiHealthAnswer } from './probe.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -116,6 +117,37 @@ async function startStamp(id, result) {
   if (!STAMP.on || db.stampsToday() >= STAMP_DAY) return;
   try { db.saveStamp({ check_id: id, proof_sha256: proof.proof_sha256, ...(await stamp({ checkId: id, sha256: proof.proof_sha256, settings: STAMP })) }); }
   catch (e) { db.saveStamp({ check_id: id, proof_sha256: proof.proof_sha256, error: String(e.message).slice(0, 300) }); }
+}
+
+// Agents buy a check over x402 (USDC on Base or Solana). The seller is made on the first request, since it asks the
+// facilitator what it supports. Tests pass their own seller in through globalThis.__moneyowedSeller.
+let sellerP = null;
+const getSeller = () => (sellerP ??= globalThis.__moneyowedSeller ? Promise.resolve(globalThis.__moneyowedSeller)
+  : sellSettings().then((cfg) => (cfg.on ? createSeller(cfg) : null)).catch((e) => { sellerP = null; throw e; }));
+
+async function sellCheck(req, res, url) {
+  const seller = await getSeller().catch(() => null);
+  if (!seller) return json(res, 503, { error: 'checks are not on sale on this server' });
+  const q = Object.fromEntries(url.searchParams);
+  const input = parseInput(q);
+  delete input.paid_in;
+  runCheck({ ...input }); // refuses an unknown vendor or bad input before anyone pays
+  const resource = `${process.env.PUBLIC_URL || 'https://' + (req.headers.host || 'localhost')}${url.pathname}${url.search}`;
+  const header = req.headers['payment-signature'] || req.headers['x-payment'];
+  const ask = async (error) => { const r = await seller.paymentRequired(resource, `Credit check: ${input.vendor} ${input.period}`, error); res.writeHead(402, { ...r.headers, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'PAYMENT-REQUIRED' }); return res.end(JSON.stringify(r.body)); };
+  if (!header) return ask();
+  const v = await seller.verify(header);
+  if (v.error) return ask(v.error);
+  const result = runCheck({ ...input });
+  const id = db.newId();
+  db.saveCheck(id, input, result, 'x402');
+  await startStamp(id, result);
+  const paid = await seller.settle(v);
+  if (paid.error) return ask(paid.error);
+  const sale = { check_id: id, vendor: input.vendor, period: input.period, network: paid.network, payer: paid.payer || v.payer, amount_usd: paid.amount_usd, tx: paid.tx, url: txUrl(paid.tx, paid.network) };
+  db.saveSale(sale);
+  res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'PAYMENT-RESPONSE': paid.header, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'PAYMENT-RESPONSE' });
+  return res.end(JSON.stringify({ id, ...result, proof: `/check/${id}/proof.json`, stamp: db.getStamp(id), sale }, null, 1));
 }
 
 async function startEvidence(id, result, bucket) {
@@ -307,6 +339,8 @@ const server = http.createServer(async (req, res) => {
       return res.end(fs.readFileSync(f));
     }
     if (req.method === 'GET' && p === '/evidence') return html(res, 200, pages.evidencePage());
+    if (req.method === 'GET' && p === '/x402/check') return await sellCheck(req, res, url);
+    if (req.method === 'GET' && p === '/sales.json') return json(res, 200, db.allSales(500));
     if (req.method === 'GET' && p === '/purchases.json') return json(res, 200, db.allPurchases(500).map(({ answer, ...x }) => x));
     if (req.method === 'GET' && (m = /^\/api\/cards\/([\w-]+)$/.exec(p))) { const c = listCards().find((x) => x.vendor === m[1]); return c ? json(res, 200, c) : json(res, 404, { code: 'VENDOR_NOT_COVERED', error: `no rule card for ${m[1]}` }); }
     if (req.method === 'GET' && (m = /^\/api\/claim-link\/([\w-]+)$/.exec(p))) { const v = claimLinkView(m[1], { refresh: isHuman(req) }); return v ? json(res, 200, v) : json(res, 404, { error: `no claim address for ${m[1]}` }); }

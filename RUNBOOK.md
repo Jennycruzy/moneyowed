@@ -31,6 +31,7 @@ On our server these run as systemd services (web, bot) and timers (refresh hourl
 | `sla-sync` prints `STOPPED <vendor>` and checks show TERMS_CHANGED | The vendor changed its SLA page and a quoted term is gone | Read the new SLA text, update `cards/<vendor>.json`, run `node scripts/check-cards.js`, then deploy the card. Proofs made earlier still verify, because each proof file carries the card and SLA text it was made with. |
 | `collect.err.log` has errors for one vendor | Its status page changed or was down | Earlier records are kept. Run `node scripts/collect.js <vendor>` again later, and if the page format changed, fix its source in `src/sources/`. |
 | A check page has no Solana stamp line | The stamp failed or stamping is off | `GET /check/<id>.json` shows `stamp.error`. Usually the stamping wallet is out of SOL: `moneyowed readiness` shows its balance. |
+| An agent's x402 payment is answered with 402 again | The facilitator refused or failed to settle it | The 402 body's `error` says why. `invalid_exact_svm_recipient_ata_missing` means the Solana wallet being paid has no USDC account yet: send it any USDC once. Set `PUBLIC_URL` so offers name the public address. |
 | `database is locked` | Two processes wrote at once | Writers wait up to 5 s. Restart the web and the bot one after the other, not together. |
 
 ## Deploy and roll back

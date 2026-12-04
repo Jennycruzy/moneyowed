@@ -77,6 +77,7 @@ One engine, reached from wherever the people who pay vendors already work. Each 
 | **Telegraph, as a seller** | miner 6198 answers SLA compliance, server uptime, API health and contract obligation questions for any buyer; 55 paid asks so far came from 13 wallets that are not ours, 12 of them from Argus | [the four endpoints](#for-judges-verify-it-first-3-minutes) | [moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla) |
 | **Agent payments (Visa CLI and any script)** | before an agent pays for a plan: PAY, DO NOT PAY or HOLD, with exit codes 0 / 3 / 4 to gate the payment | `moneyowed prepay jira --plan standard --amount 900` | [Before you pay a vendor](#before-you-pay-a-vendor) |
 | **Argus (execution for AI trading agents on Strike), both ways** | Argus asks our miner whether Strike's order-book API is healthy before every order, and stops the order if it is down. At Argus's request our `SLA_COMPLIANCE_GENERAL` miner also answers for Strike's API (for example "strike finance api" over "last 24 hours"), from our own one-minute probes, every one of them public. We ask Argus's miner (6262, CRYPTO_PRICE_USD) for the coin price when a vendor bill was paid in BTC, ETH, SOL, XRP or BNB: the credit stays in that coin, and its dollar value at check time is a paid Telegraph answer | `moneyowed check sanity 2026-10 --plan e1 --spend 0.8 --paid-in ETH` | [Argus proof page](https://tradeargusio.xyz/#/telegraph); [their code](https://github.com/softalpha0/argus/blob/telegraph-s2/server/src/telegraph/venueHealth.ts); [ours](src/argus.js); [every Strike probe](https://moneyowed.vercel.app/miner/probes/strike) |
+| **x402 (agents buy a check)** | any agent with an x402 client buys a full check for $0.05 in USDC on Base or Solana, with no account or key: it gets the result, the proof file and its Solana stamp, and every sale is listed with its payment on chain | `curl -i "https://moneyowed.vercel.app/x402/check?vendor=github&period=2026-Q3&spend=6000"` | [Agents buy a check](#agents-buy-a-check-x402); [every sale](https://moneyowed.vercel.app/sales.json); [code](src/sell.js) |
 | **Solana (USDC payments)** | Each Telegraph answer a check buys is paid in test USDC on Solana devnet through Telegraph's own payment offer, and the check page links every payment's transaction; escrow is the fallback | `TELEGRAPH_PAY=solana SOLANA_PRIVATE_KEY=... npm start` | [a live check paid on Solana](https://moneyowed.vercel.app/check/EridXacw); [first transaction](https://explorer.solana.com/tx/cw4LqRCmw5S3mXMPBruaC5jxx1cwKn2M8X2KLjfGsRw9ShxxHLL9rDxSDub12RuKrf4FrP7wsAHQW5Mid3BD7JW?cluster=devnet); [code](src/solanapay.js) |
 | **AskLens (link and wallet safety on Telegraph)** | the page or address each claim is sent to is checked by AskLens's scanners on Telegraph and labelled on the claim (safe, warning, or not confirmed); a bill's pay-to wallet is checked by AskLens before the pre-pay check says PAY | `moneyowed prepay buildkite --plan tier-2-3 --pay-to 0x...` | [a claim with its link check](https://moneyowed.vercel.app/claim/ngKkuzuI); [`/api/claim-link/bitbucket`](https://moneyowed.vercel.app/api/claim-link/bitbucket) |
 | **NVIDIA Nemotron** | three NVIDIA-hosted models against the engine on 120 hand-counted service-periods: accuracy, owed credits caught, false claims, time and cost | `node scripts/model-bench.js --model <id>` re-runs it on any model | [write-up, prompt, every answer](evidence/nvidia); [re-run it](evidence/bench) |
@@ -259,6 +260,24 @@ Customer Support
 The yearly bill is turned into the monthly one ($1,000), so the credit is $250; its last day to claim has passed. Decisions: `ENTITLED`, `NOT_ENTITLED`, `WINDOW_CLOSED`, `PERIOD_OPEN`, `NO_SLA` (the plan has none, with the vendor's sentence), `NOT_COVERED` (a person reviews it; `--telegraph 1` buys a second source on Telegraph) and `NEED_INFO` (what to ask the customer). The same flow is the `resolve_complaint` MCP tool. Any OpenAI-compatible endpoint works: set `MONEYOWED_LLM_BASE` and `--model`.
 
 **Measured on 24 fixed customer messages** ([cases, every reply and cost](evidence/tencent)), each with the right answer written down before the first run: Hunyuan `hy4` and `hy4-flash` both resolve 24 of 24, at $0.00064 and $0.00009 a case, about 5 seconds each. Asked to decide alone from the same incident records and counting rules (120 hand-counted service-periods), `hy4-flash` gets 114 of 120 with 8 of 10 owed credits caught, against the engine's 120 of 120 and 10 of 10; [the full table](evidence/bench#what-it-shows-so-far) also covers `hy4` and the NVIDIA models.
+
+## Agents buy a check (x402)
+
+An agent that pays its company's vendors can buy a check the way it buys anything else over x402: no sign-up, no key, $0.05 a check in USDC on Base or Solana.
+
+```bash
+curl -i "https://moneyowed.vercel.app/x402/check?vendor=github&period=2026-Q3&spend=6000"
+# HTTP/1.1 402 Payment Required, with a PAYMENT-REQUIRED header:
+#   exact, eip155:84532 (Base Sepolia), 50000 = $0.05 USDC
+#   exact, solana devnet,               50000 = $0.05 USDC, network fee paid by the facilitator
+```
+
+Any x402 client pays and retries (`@x402/fetch`, `x402-axios`, Coinbase's agent kits). The paid answer is the same JSON as `/api/check`, plus `proof` (the proof file), `stamp` (its fingerprint on Solana) and `sale` (the payment transaction). Two rules keep it fair to the buyer:
+
+- a request we cannot answer (a vendor we do not cover, a period with no rule card) gets a plain 400 before any price, so nobody pays for an error;
+- the payment is verified first, the check is run and saved, and only then is the payment settled. A payment that fails to settle gets a fresh 402, not the result.
+
+Every sale is public at [`/sales.json`](https://moneyowed.vercel.app/sales.json) and on the [evidence page](https://moneyowed.vercel.app/evidence#sales), each with its transaction. Settings: `MONEYOWED_SELL_PRICE` (default 0.05), `MONEYOWED_SELL_BASE` and `MONEYOWED_SELL_SOLANA` (the wallets paid; by default the Telegraph and Solana keys' own addresses), `X402_FACILITATOR` (default `https://x402.org/facilitator`), `MONEYOWED_SELL=off`. With `MONEYOWED_NETWORK=mainnet` the offers move to Base and Solana mainnet.
 
 ## From Claude, Cursor or any MCP client
 
