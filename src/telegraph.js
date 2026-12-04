@@ -4,6 +4,7 @@
 import crypto from 'node:crypto';
 import { privateKeyToAccount } from 'viem/accounts';
 import { explorerTx, solanaPayer } from './solanapay.js';
+import { paymentSettings, refuseOffer } from './networks.js';
 
 // TELEGRAPH_PAY=solana with SOLANA_PRIVATE_KEY set: pay in USDC on Solana devnet first, escrow if that is refused
 function solanaFromEnv() {
@@ -20,7 +21,7 @@ export class SpendLimitError extends Error { constructor(m) { super(m); this.cod
 export class Telegraph {
   // ledger: { spentToday(bucket) -> usd, record(purchase) }
   // solana: a payer from solanaPayer() (or a promise of one); when set, each ask is paid on Solana first
-  constructor({ privateKey, ledger, limits = { perBucketUsd: 0.2, globalUsd: 3 }, fetchImpl = fetch, solana = solanaFromEnv() } = {}) {
+  constructor({ privateKey, ledger, limits = { perBucketUsd: 0.2, globalUsd: 3 }, fetchImpl = fetch, solana = solanaFromEnv(), payment = paymentSettings() } = {}) {
     if (!privateKey) throw new Error('TELEGRAPH_PRIVATE_KEY is not set');
     this.acct = privateKeyToAccount(privateKey);
     this.from = this.acct.address.toLowerCase();
@@ -28,6 +29,7 @@ export class Telegraph {
     this.limits = limits;
     this.fetch = fetchImpl;
     this.solana = solana;
+    this.payment = payment; // { mode: testnet|mainnet, maxAskUsd }: checked before anything is signed
   }
 
   // body: { intent, query, params }. minerId: direct pick, or null for the node's own routing.
@@ -50,6 +52,8 @@ export class Telegraph {
     if (!e) return this.#done({ body, minerId, bucket, checkId, status: 402, text: JSON.stringify(challenge), cost: 0, ms: Date.now() - t0, paid: false, error: 'no escrow payment option offered' });
     const amount = (e.extra.message.match(/Amount: (\d+) uUSDC/) || [])[1];
     const cost = Number(amount) / 1e6;
+    const refused = refuseOffer({ network: e.network, costUsd: cost }, this.payment);
+    if (refused) return this.#done({ body, minerId, bucket, checkId, status: 402, text: JSON.stringify(challenge), cost: 0, ms: Date.now() - t0, paid: false, error: refused, payment: { network: e.network, scheme: 'escrow', ...(solanaError && { solana_error: solanaError.slice(0, 200) }) } });
     this.#checkLimits(bucket, cost);
     const now = Math.floor(Date.now() / 1000);
     const va = String(now - 30), vb = String(now + 80), nonce = crypto.randomBytes(16).toString('hex'); // node accepts windows up to 2 minutes
@@ -67,8 +71,11 @@ export class Telegraph {
   // Pay this ask in USDC on Solana. Returns { purchase } when the node answered, or { error } to fall back to escrow.
   async #paySolana(url, body, res402, challenge, { minerId, bucket, checkId, t0 }) {
     const payer = await this.solana;
-    const offer = await payer.pay(res402, challenge);
+    const offer = await payer.pay(res402, challenge, (o) => refuseOffer(o, this.payment));
     if (!offer) return { error: 'no Solana payment option offered' };
+    if (offer.refused) return { error: offer.refused };
+    const refused = refuseOffer({ network: offer.network, costUsd: offer.cost_usd }, this.payment); // a payer that ignores refuse()
+    if (refused) return { error: refused };
     this.#checkLimits(bucket, offer.cost_usd);
     const r = await this.fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...offer.headers }, body: JSON.stringify(body) });
     const text = await r.text();

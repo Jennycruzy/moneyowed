@@ -300,6 +300,7 @@ Run from a clone as `node bin/moneyowed.js <command>`, or as `moneyowed <command
 | `verify <proof.json>` | re-runs the decision offline from the records inside a proof file; prints `VERIFIED` or what differs |
 | `bill <export.csv> [--json]` | reads an AWS Cost and Usage Report, Google Cloud billing export or Azure cost details CSV on your machine and checks every month in it on the exact spend per service and region; only the totals leave your machine |
 | `vendors` | lists vendor ids, plans and SLA period (month or quarter) |
+| `readiness [--json]` | is this setup safe to spend money: network, spending limits, keys, key files and the Solana balance; signs and pays nothing (exit 0 ready, 1 not ready) |
 | `claim <check id> [--customer name] [--account id]` | prints the claim email for a check |
 | `resolve "<customer message>" [--json] [--model tencent/hy4] [--telegraph 1]` | resolves a customer's credit or refund request: decision, amount, last day to claim and a reply ready to send; `--telegraph 1` buys a second source on Telegraph for a vendor MONEY OWED does not cover (needs `OPENROUTER_API_KEY`) |
 | `prepay <vendor> --plan p [--amount 2000] [--region r] [--watch] [--json]` | PAY / DO NOT PAY / HOLD before buying a plan (exit 0 / 3 / 4); `--watch` adds the plan to the monthly check |
@@ -399,6 +400,8 @@ The repo ships the SLA texts (`data/sla`) and the test fixtures, not the inciden
 | `OWN_SLA_MINER_ID` | none | your own miner's id (comma-separated if Telegraph has listed it under more than one; the first is pinned), so its answers are labelled as yours |
 | `SLA_SECOND_OPINION_MINERS` | `7410311,20260828` | comma-separated SLA miner ids each check asks directly, beside Telegraph's own routing and your own miner |
 | `LIMIT_PER_USER_USD` / `LIMIT_DAILY_USD` | `0.2` / `3` | Telegraph spend caps per visitor per day and for the whole server per day |
+| `MONEYOWED_NETWORK` | `testnet` | which money this setup pays with: `testnet` or `mainnet`; offers on the other kind of network are refused before signing ([MAINNET.md](MAINNET.md)) |
+| `MONEYOWED_MAX_ASK_USD` | `0.05` | the most one Telegraph answer may cost; a dearer offer is refused and recorded |
 | `TELEGRAM_BOT_TOKEN` | none | for `npm run bot` |
 | `PORT` / `HOST` / `PUBLIC_URL` | `8787` / `127.0.0.1` / none | where the server listens and the address it puts in links |
 | `MONEYOWED_DATA` / `MONEYOWED_CARDS` | `data` / `cards` | incident archive and rule-card folders |
@@ -409,5 +412,7 @@ The repo ships the SLA texts (`data/sla`) and the test fixtures, not the inciden
 | `MONEYOWED_TELEGRAPH_DAY_USD` | `0.10` | daily cap on Telegraph answers bought by the MCP tool `ask_telegraph` and `resolve --telegraph 1`, using `TELEGRAPH_PRIVATE_KEY` from `~/.moneyowed/.env` |
 | `NVIDIA_API_KEY` | none | for the [NeMo agent](agents/nemo) and `scripts/model-bench.js` on NVIDIA's API |
 | `MODEL_API_KEY` | none | key for `scripts/model-bench.js` on any OpenAI-compatible API ([how to re-run the model test](evidence/bench)) |
+
+Before spending real money, run `moneyowed readiness` (network, limits, keys and balance; it signs and pays nothing). [MAINNET.md](MAINNET.md) covers the move to real money, [SECURITY.md](SECURITY.md) the protections, and [RUNBOOK.md](RUNBOOK.md) health checks, common failures, deploys and backups.
 
 MONEY OWED drafts claims and never sends them. MIT licence.

@@ -22,10 +22,13 @@ export async function solanaPayer(secretBase58) {
   return {
     address: kp.address,
     // the node's 402 (headers + parsed body) -> the header to send, the offer chosen and its amount in USD
-    async pay(res, body) {
+    // refuse(offer) -> null, or why this offer must not be paid; checked before anything is signed
+    async pay(res, body, refuse = () => null) {
       const required = http.getPaymentRequiredResponse((n) => res.headers.get(n), body);
       const offer = (required.accepts || []).find((a) => isSolana(a.network));
       if (!offer) return null;
+      const why = refuse({ network: offer.network, costUsd: Number(offer.amount) / 1e6 });
+      if (why) return { refused: why };
       const payload = await http.createPaymentPayload(required);
       const h = http.encodePaymentSignatureHeader(payload);
       // the node reads X-PAYMENT (as for escrow); the x402 v2 name is sent too

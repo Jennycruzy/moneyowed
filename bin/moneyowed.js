@@ -7,6 +7,7 @@
 //   moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region us-east-1]   (also: remove, list, budget, run)
 //   moneyowed resolve "<customer message>" [--json] [--telegraph 1]   a customer's credit or refund request, resolved
 //   moneyowed prepay <vendor> --plan p [--amount 2000] [--region us-east-1] [--pay-to 0x...] [--watch]   pay, block or hold before paying
+//   moneyowed readiness [--json]   is this setup safe to spend money: network, limits, keys, balance (signs and pays nothing)
 //   moneyowed bill <export.csv> [--json]   your cloud bill (AWS CUR, Google Cloud or Azure export): the exact credit per month; the file never leaves your machine
 import fs from 'node:fs';
 
@@ -153,6 +154,15 @@ async function main() {
     console.log(`\nOwed now: ${fmt(total)}${missed ? `. Missed because nobody claimed in time: ${fmt(missed)}` : ''}`);
     return;
   }
+  if (cmd === 'readiness') {
+    const { readiness } = await import('../src/readiness.js');
+    const r = await readiness();
+    if (flags.json) { console.log(JSON.stringify(r, null, 1)); process.exit(r.ok ? 0 : 1); }
+    console.log(`Readiness for ${r.mode} (nothing is signed or paid):`);
+    for (const c of r.checks) console.log(`${c.level === 'ok' ? '  ok ' : c.level === 'WARN' ? ' WARN' : ' FAIL'}  ${c.name}: ${c.detail}${c.fix ? `\n        fix: ${c.fix}` : ''}`);
+    console.log(r.ok ? `\nREADY for ${r.mode}${r.warns ? ` (${r.warns} warning${r.warns > 1 ? 's' : ''})` : ''}.` : `\nNOT READY: ${r.fails} check${r.fails > 1 ? 's' : ''} failed. See MAINNET.md.`);
+    process.exit(r.ok ? 0 : 1);
+  }
   if (cmd === 'vendors') {
     const v = await (await fetch(`${api}/api/vendors`)).json();
     for (const c of v) console.log(`${c.vendor.padEnd(26)} ${c.plans.map((p) => `${p.plan} (per ${p.period})`).join(', ')}`);
@@ -223,7 +233,7 @@ async function watch() {
   usage();
 }
 function usage() {
-  console.log('usage:\n  moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--paid-in ETH] [--region us-east-1]\n  moneyowed verify <proof.json>\n  moneyowed vendors\n  moneyowed claim <check id> [--customer name] [--account id]\n  moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region r]\n  moneyowed watch remove <vendor> | list | budget --run 0.05 --month 0.20\n  moneyowed watch run [--silent-token NO_REPLY] [--dry-run 1]\n  moneyowed resolve "<customer message>" [--json] [--telegraph 1]   (needs OPENROUTER_API_KEY; model tencent/hy4)\n  moneyowed prepay <vendor> --plan p [--amount 2000] [--region r] [--pay-to 0x... --chain eth|base] [--watch] [--json]   (exit 0 pay, 3 block, 4 hold)\n  moneyowed bill <export.csv> [--json]   (AWS CUR, Google Cloud or Azure cost export; read locally)   (buys Telegraph evidence only when TELEGRAPH_PRIVATE_KEY is set)');
+  console.log('usage:\n  moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--paid-in ETH] [--region us-east-1]\n  moneyowed verify <proof.json>\n  moneyowed vendors\n  moneyowed claim <check id> [--customer name] [--account id]\n  moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region r]\n  moneyowed watch remove <vendor> | list | budget --run 0.05 --month 0.20\n  moneyowed watch run [--silent-token NO_REPLY] [--dry-run 1]\n  moneyowed resolve "<customer message>" [--json] [--telegraph 1]   (needs OPENROUTER_API_KEY; model tencent/hy4)\n  moneyowed prepay <vendor> --plan p [--amount 2000] [--region r] [--pay-to 0x... --chain eth|base] [--watch] [--json]   (exit 0 pay, 3 block, 4 hold)\n  moneyowed readiness [--json]   (network, spending limits, keys, balance; signs and pays nothing)\n  moneyowed bill <export.csv> [--json]   (AWS CUR, Google Cloud or Azure cost export; read locally)   (buys Telegraph evidence only when TELEGRAPH_PRIVATE_KEY is set)');
   process.exit(cmd ? 2 : 0);
 }
 main().catch((e) => { console.error(e.message); process.exit(1); });
