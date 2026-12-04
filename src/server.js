@@ -339,6 +339,7 @@ const server = http.createServer(async (req, res) => {
       return res.end(fs.readFileSync(f));
     }
     if (req.method === 'GET' && p === '/evidence') return html(res, 200, pages.evidencePage());
+    if (req.method === 'GET' && p === '/favicon.ico') { res.writeHead(204, { 'cache-control': 'public, max-age=86400' }); return res.end(); }
     if (req.method === 'GET' && p === '/x402/check') return await sellCheck(req, res, url);
     if (req.method === 'GET' && p === '/sales.json') return json(res, 200, db.allSales(500));
     if (req.method === 'GET' && p === '/purchases.json') return json(res, 200, db.allPurchases(500).map(({ answer, ...x }) => x));
