@@ -2,6 +2,22 @@
 
 MONEY OWED already works on real data. The vendor status histories, the SLA texts it quotes and the credits it finds are all live and public: when it says Bitbucket owes you $200 for November, that is real money the vendor owes. The only part that runs on test money is the payment for Telegraph answers, because Telegraph's node offers test networks today.
 
+## Already run on mainnet
+
+On 4 Dec 2026 a copy of the server ran with `MONEYOWED_NETWORK=mainnet` and `X402_FACILITATOR=https://facilitator.payai.network`, and everything MONEY OWED does with money ran on mainnet with real USDC:
+
+| What | Chain | Transaction |
+|---|---|---|
+| A check sold over x402 for $0.05 USDC (Bitbucket, November 2026, OWED) | Solana mainnet | [payment](https://explorer.solana.com/tx/WGzZ6RwStkvgsafh2XnVWgHcYxhie1Q96HDVBFMuJ1J5gfykvBPFjkQhbdfddmKqgFT2E3vp55kiTsEabGByLtC), [proof stamp](https://explorer.solana.com/tx/42SvAgDQ1GZqsc8GiternrZNdCo1Vvsf7EYdvktpQYFWDYQkhjwUE66raryAoPJMjX7X4DnWLmN9BrgZiSQBEuXi) |
+| The same check sold for $0.05 USDC | Base mainnet | [payment](https://basescan.org/tx/0xd6351a474aab3abf681627a1090ee8cc33c078931998f490d5fe658612ad8fab), [proof stamp](https://explorer.solana.com/tx/63uhm9UAKQe2vQkrQUN25mydvXwSUMWK6LpY92PQYd1dzCTf8jXKWjHdQk6CgYNXK57qzH7qQ4jiXDt5MeapM5M1) |
+| A vendor bill paid in USDC, read from its transaction: 0.30 USDC, credit 0.03 USDC back to the paying wallet | Base mainnet | [bill](https://basescan.org/tx/0x4ca6b8aa122092a062da634ae01e01b40728fcd8b8c0ff86ccdb06af86c01daf), [proof stamp](https://explorer.solana.com/tx/4hcpB9koYKALdWmMMJx2PA6bcqCCEquBgM7HrHN51jADkSjBebc3FncnyycW6ouh5nB5a4PiqDBiP6YdY3ovaLcz) |
+
+The proof files and the run record are in [evidence/mainnet](evidence/mainnet); `node scripts/judge.mjs` recomputes each proof, matches it to its Solana mainnet stamp and reads each payment from the chain. Each sale took under 3 seconds, and the facilitator paid the network fee, so the buyer needed only USDC.
+
+To sell on mainnet yourself: set `MONEYOWED_NETWORK=mainnet` and a facilitator that settles mainnet (`X402_FACILITATOR`), make sure the receiving Solana wallet already holds a USDC account, and give the stamping wallet a little SOL (a stamp costs about 0.000005 SOL).
+
+## Checking a setup
+
 `moneyowed readiness` checks a setup before it spends anything. It signs nothing and pays nothing:
 
 ```
@@ -37,7 +53,7 @@ When a limit is reached, the check still finishes from the vendor's own records.
 
 Bought answers never decide anything. The verdict, the credit and the last day to claim come only from the vendor's own records and contract, so a wrong or missing answer can't change what you are owed.
 
-## Moving to real money
+## Moving the Telegraph answers to real money
 
 1. **Wait for a mainnet offer.** Run `MONEYOWED_NETWORK=mainnet moneyowed readiness`. Until Telegraph's node offers a mainnet payment, the "Payment network" line fails and says to stay on testnet. Nothing else needs to change.
 2. **Use wallets that hold only what answers need.** Give the escrow key (`TELEGRAPH_PRIVATE_KEY`), the Solana payer (`SOLANA_PRIVATE_KEY`) and the Base payer (`BASE_PRIVATE_KEY`) a small float: at $0.01 an answer, $10 covers about 1,000 answers. Keep them out of any wallet that holds other funds.

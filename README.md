@@ -5,7 +5,8 @@
 - App: **https://moneyowed.vercel.app**
 - Telegram: **[@moneyowed_claims_bot](https://t.me/moneyowed_claims_bot)**
 - Telegraph miner: **6198** (`moneyowed-sla`; its YAML id 2611217 was the number Telegraph used until 3 Dec 2026): registration, accuracy evidence and evaluation material in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**
-- Network: Telegraph testnet (test USDC). Answers are paid on Solana devnet through Telegraph's own payment offer, with Telegraph escrow on Ethereum Sepolia as the fallback; the miner is registered on Ethereum Sepolia
+- **Mainnet, real USDC:** checks sold over x402 on **Solana mainnet and Base mainnet**, a bill paid in USDC read from **Base mainnet**, and every proof file stamped on **Solana mainnet**: [the run, with every transaction](#on-mainnet-with-real-usdc)
+- Telegraph: answers are bought on Telegraph's testnet (test USDC on Solana devnet, the payment Telegraph's node offers today, with Telegraph escrow on Ethereum Sepolia as the fallback); the miner is registered on Ethereum Sepolia
 
 ## About
 
@@ -14,8 +15,9 @@ Paid plans at GitHub, Atlassian, Vercel, AWS and others come with a written upti
 - **What it does.** For 17 vendors, MONEY OWED reads the vendor's own status history and SLA, works out whether the promise was missed, the credit and the last day to claim, and drafts the claim. Every result comes with a proof file anyone can re-check offline.
 - **How it decides.** Plain code counts only the minutes the vendor itself marked a covered service as down, under the contract's own words, each number next to the sentence it comes from. No model sets a number. Checked against hand counts: 57 of 57 service-periods, and 120 of 120 in the comparison with NVIDIA models.
 - **Telegraph, both ways.** Every check buys second opinions from other miners on Telegraph ($0.01 each, paid in USDC on Solana devnet). Our miner 6198 sells answers from the same engine: 55 paid asks from 13 wallets that are not ours, among them Argus, which checks Strike's API through it before every order.
+- **Real money, on mainnet.** Agents pay $0.05 in USDC over x402 on Solana or Base mainnet and get the full check back in under 3 seconds; the payment settles only after the check and its proof are saved. A bill paid in USDC is read straight from its mainnet transaction, and the credit is claimed back in USDC to the wallet that paid. Each proof's fingerprint is written to Solana mainnet. [The mainnet run](#on-mainnet-with-real-usdc): two OWED checks sold, one on each chain, every transaction linked, every proof re-checkable.
 - **Where people use it.** The website, a Telegram bot, the command line, a GitHub Action, an MCP server, OpenClaw and Hermes agents, an NVIDIA NeMo agent, a pre-pay check for agent payments, and support replies with Tencent Hunyuan.
-- **Status.** Live on Telegraph testnet with test USDC. It drafts claims and never sends them. MIT licence.
+- **Status.** Live. Sales over x402, USDC bills and proof stamps have run on mainnet with real USDC ([the run](#on-mainnet-with-real-usdc)); the public site sells on testnet, so anyone can try it with free test USDC. Answers bought from Telegraph use Telegraph's testnet, which is what its node offers today; one setting moves everything to mainnet ([MAINNET.md](MAINNET.md)). It drafts claims and never sends them. MIT licence.
 
 ## For judges: verify it first (3 minutes)
 
@@ -26,7 +28,7 @@ git clone https://github.com/Jennycruzy/moneyowed && cd moneyowed && npm install
 node scripts/judge.mjs
 ```
 
-It ends with `18 of 18 passed`. Or check each step by hand:
+It ends with `19 of 19 passed`, including the mainnet sales, recomputed and matched to their Solana mainnet stamps. Or check each step by hand:
 
 **1. See a real credit (30 s).** Open **[Jira Premium, June 2026, on a $1,000 bill](https://moneyowed.vercel.app/check/a4lYkfBx)**.
 You should see: *"$250.00 was owed. The last day to claim was 15 Jul 2026."*, Jira at **98.97%** against its 99.9% promise, and all 7 incidents in June. Each one is marked counted or not, with the reason (3 counted, 445 minutes). Open **The contract terms used** to read Atlassian's own sentences behind the 99.9% and the 25% credit.
@@ -60,6 +62,14 @@ You should see `VERIFIED: same verdict, uptime, minutes, credit and deadline as 
 
 **6. See an answer paid in USDC on Solana (30 s).** [This Bitbucket Premium check](https://moneyowed.vercel.app/check/EridXacw) bought its Telegraph answers in test USDC on Solana devnet; each row links its transaction ([the first one](https://explorer.solana.com/tx/cw4LqRCmw5S3mXMPBruaC5jxx1cwKn2M8X2KLjfGsRw9ShxxHLL9rDxSDub12RuKrf4FrP7wsAHQW5Mid3BD7JW?cluster=devnet)).
 
+**7. See it sold for real USDC on mainnet (30 s).** [A $0.05 USDC payment on Solana mainnet](https://explorer.solana.com/tx/WGzZ6RwStkvgsafh2XnVWgHcYxhie1Q96HDVBFMuJ1J5gfykvBPFjkQhbdfddmKqgFT2E3vp55kiTsEabGByLtC) buys the Bitbucket November check (OWED), and [the same on Base mainnet](https://basescan.org/tx/0xd6351a474aab3abf681627a1090ee8cc33c078931998f490d5fe658612ad8fab). Each proof file is in [evidence/mainnet](evidence/mainnet) and re-checks offline against its stamp on Solana mainnet:
+
+```bash
+node bin/moneyowed.js verify evidence/mainnet/ti59FzRs.proof.json --stamp 42SvAgDQ1GZqsc8GiternrZNdCo1Vvsf7EYdvktpQYFWDYQkhjwUE66raryAoPJMjX7X4DnWLmN9BrgZiSQBEuXi --cluster mainnet-beta
+```
+
+You should see `VERIFIED` and `STAMPED: this exact proof file was written to Solana at 2026-12-04T20:46:31.000Z.` All three runs are in [the mainnet table](#on-mainnet-with-real-usdc).
+
 **Optional, 2 more minutes:**
 - [Run your own check](https://moneyowed.vercel.app/check): pick a vendor, a period and your bill.
 - See the [GitHub Action](#in-your-own-repo-every-month) open a real claim issue: [issue #1](https://github.com/Jennycruzy/moneyowed/issues/1), from [this run](https://github.com/Jennycruzy/moneyowed/actions/workflows/sla-credits.yml).
@@ -75,6 +85,7 @@ One engine, reached from wherever the people who pay vendors already work. Each 
 |---|---|---|---|
 | **Telegraph, as a buyer** | every check buys SLA and contract answers from ranked miners, $0.01 each, and shows them beside its own count | open any [check page](https://moneyowed.vercel.app/check/a4lYkfBx) | [every purchase](https://moneyowed.vercel.app/purchases.json) |
 | **Telegraph, as a seller** | miner 6198 answers SLA compliance, server uptime, API health and contract obligation questions for any buyer; 55 paid asks so far came from 13 wallets that are not ours, 12 of them from Argus | [the four endpoints](#for-judges-verify-it-first-3-minutes) | [moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla) |
+| **x402 on mainnet (Solana and Base, real USDC)** | an agent pays $0.05 in USDC and gets the full check, its proof file and the proof's Solana mainnet stamp; a renewal pack is $0.25. Settled through the PayAI facilitator; the payment settles only after the check is saved | `MONEYOWED_NETWORK=mainnet`, then `GET /x402/check?vendor=bitbucket&period=2026-11&spend=2000` | [the mainnet run](#on-mainnet-with-real-usdc): [Solana payment](https://explorer.solana.com/tx/WGzZ6RwStkvgsafh2XnVWgHcYxhie1Q96HDVBFMuJ1J5gfykvBPFjkQhbdfddmKqgFT2E3vp55kiTsEabGByLtC), [Base payment](https://basescan.org/tx/0xd6351a474aab3abf681627a1090ee8cc33c078931998f490d5fe658612ad8fab), [proofs](evidence/mainnet) |
 | **Agent payments (Visa CLI and any script)** | before an agent pays for a plan: PAY, DO NOT PAY or HOLD, with exit codes 0 / 3 / 4 to gate the payment | `moneyowed prepay jira --plan standard --amount 900` | [Before you pay a vendor](#before-you-pay-a-vendor) |
 | **Argus (execution for AI trading agents on Strike), both ways** | Argus asks our miner whether Strike's order-book API is healthy before every order, and stops the order if it is down. At Argus's request our `SLA_COMPLIANCE_GENERAL` miner also answers for Strike's API (for example "strike finance api" over "last 24 hours"), from our own one-minute probes, every one of them public. We ask Argus's miner (6262, CRYPTO_PRICE_USD) for the coin price when a vendor bill was paid in BTC, ETH, SOL, XRP or BNB: the credit stays in that coin, and its dollar value at check time is a paid Telegraph answer | `moneyowed check sanity 2026-10 --plan e1 --spend 0.8 --paid-in ETH` | [Argus proof page](https://tradeargusio.xyz/#/telegraph); [their code](https://github.com/softalpha0/argus/blob/telegraph-s2/server/src/telegraph/venueHealth.ts); [ours](src/argus.js); [every Strike probe](https://moneyowed.vercel.app/miner/probes/strike) |
 | **Renewal pack** | before a team renews a vendor: the last 12 months (or 4 quarters) against its own SLA, the credits still claimable, the ones past their window, and each clause to raise, quoted next to what the year's records show | [moneyowed.vercel.app/renewal](https://moneyowed.vercel.app/renewal) or `GET /api/renewal/<vendor>?spend=2000` | [Renewal pack](#renewal-pack); [code](src/renewal.js) |
@@ -132,7 +143,7 @@ A team that pays for developer and cloud tools. Each month, MONEY OWED tells the
 - **What it costs.** Checking on the site is free, and so are the renewal pack, the claim draft and the proof file. Agents and scripts pay **$0.05 a check**, or **$0.25 for a renewal pack** (a vendor's whole year, every period with its proof file), in USDC over x402, on Base or Solana, with no account ([Agents buy a check](#agents-buy-a-check-x402)). The [pricing page](https://moneyowed.vercel.app/pricing#numbers) shows what has been sold and what each sale cost us, read live from the server's records. MONEY OWED never takes a share of a credit: the customer sends the claim and keeps all of it.
 - **What a check costs us.** The decision itself is plain code on records we already hold: no model call. The Telegraph second opinions cost about **$0.04 per check** (median of 30 checks that bought answers on 4 Dec 2026, at most $0.06) ([every purchase](https://moneyowed.vercel.app/purchases.json)); a proof stamp costs about 0.000005 SOL. A check sold over x402 skips the second opinions, so a $0.05 sale costs about a tenth of a cent.
 - **Against the services that charge a share** (their published terms, read 4 Dec 2026): [Complaya](https://complaya.ai/prices) charges an annual platform fee plus 20%, 18% or 15% of recovered credits; [SLA Witness](https://slawitness.com/) plans 25% of recovered credits (waitlist). On the Bitbucket year in the [renewal pack](#renewal-pack) ($1,000 of credits) that is $200 plus the platform fee (their tier for spend under $5M), or $250; here it is $0, or $0.25 for the renewal pack bought by an agent. Neither publishes a way to recompute its numbers; every result here has a proof file that does, stamped on Solana. [Pricing page](https://moneyowed.vercel.app/pricing).
-- **Before production.** Telegraph payments on mainnet, and more vendors on the same rule-card method. The bill import that replaces a typed amount with the real invoice is built ([cloud bill](#from-your-cloud-bill-aws-google-cloud-azure)).
+- **On mainnet.** Sales over x402, USDC bills and proof stamps already run on Solana and Base mainnet ([the run](#on-mainnet-with-real-usdc)). Telegraph answers switch to mainnet with `MONEYOWED_NETWORK=mainnet` once Telegraph's node offers a mainnet payment, and `moneyowed readiness` says when; more vendors are added on the same rule-card method. The bill import that replaces a typed amount with the real invoice is built ([cloud bill](#from-your-cloud-bill-aws-google-cloud-azure)).
 
 ## In your own repo, every month
 
@@ -321,7 +332,9 @@ Any x402 client pays and retries (`@x402/fetch`, `x402-axios`, Coinbase's agent 
 
 First paid run on the live server, 4 Dec 2026: a test buyer wallet we funded paid $0.05 in devnet USDC with the standard `@x402/core` client for [a GitHub 2026-Q3 check](https://moneyowed.vercel.app/check/-0WP0ZMW) and had it back in 3.5 s. The [settlement on Solana](https://explorer.solana.com/tx/4YKF6cvd1CRzYGRQWxPG3ojwN81nXsRkuXaboipSwzZrffgGvN71hRxNfRGA656ZXqkP1N2s8yrjCZkyUDWS6wRA?cluster=devnet) shows the buyer down 0.05 USDC, our wallet up 0.05, and the facilitator paying the network fee. The check's proof fingerprint went to Solana in [its own memo](https://explorer.solana.com/tx/4ZD7FTkgSsQM7xF7UQKd4hgpfAzUcGdRFgPkxwt5CxA2iH77cGUxtoaqMb7KEJGYVUSaj1FceJmYD3mFiskdBhHM?cluster=devnet) before the payment was settled.
 
-**On mainnet, with real USDC, 4 Dec 2026.** A copy of the server run with `MONEYOWED_NETWORK=mainnet` and the [PayAI facilitator](https://facilitator.payai.network) sold the same check, Bitbucket Premium for November 2026 at $2,000 a month, once on each chain. Both came back OWED, the same verdict as the live site, and the buyers were wallets other than ours:
+### On mainnet, with real USDC
+
+**4 Dec 2026.** A copy of the server run with `MONEYOWED_NETWORK=mainnet` and the [PayAI facilitator](https://facilitator.payai.network) sold the same check, Bitbucket Premium for November 2026 at $2,000 a month, once on each chain. Both came back OWED, the same verdict as the live site. Each buyer was a separate wallet we funded for the run, so every payment shows USDC leaving one wallet and arriving in another:
 
 | Check | Paid | Payment | Proof stamped on Solana mainnet |
 |---|---|---|---|

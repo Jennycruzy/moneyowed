@@ -150,6 +150,49 @@ await step('Purchases log: answers bought through Telegraph, some paid in USDC o
   return `${paid.length} paid answers from ${new Set(paid.map((x) => x.miner_id)).size} miner ids; ${sol.length} paid on Solana devnet, e.g. ${sol[0].payment.tx || sol[0].payment.transaction || ''}`;
 });
 
+// mainnet: real USDC sales on Solana and Base, proofs recomputed offline and matched to their Solana mainnet stamps
+const SOL_RPCS = ['https://api.mainnet-beta.solana.com', 'https://solana-rpc.publicnode.com'];
+const BASE_RPCS = ['https://mainnet.base.org', 'https://base-rpc.publicnode.com'];
+async function rpcAny(urls, method, params) {
+  let last;
+  for (const u of urls) {
+    try {
+      const j = await (await fetch(u, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }), signal: AbortSignal.timeout(20000) })).json();
+      if (j.result) return j.result;
+      last = new Error(`${u}: ${j.error?.message || 'no result'}`);
+    } catch (e) { last = e; }
+  }
+  throw last;
+}
+await step('Mainnet: checks sold for real USDC on Solana and Base, every proof VERIFIED and STAMPED on Solana mainnet', async () => {
+  const dir = path.join(root, 'evidence/mainnet');
+  const run = JSON.parse(fs.readFileSync(path.join(dir, 'run.json'), 'utf8'));
+  const shown = [];
+  for (const r of run.runs) {
+    let v = cli('verify', path.join(dir, r.proof), '--stamp', r.stamp_tx, '--rpc', SOL_RPCS[0]);
+    if (!v.out.includes('STAMPED')) v = cli('verify', path.join(dir, r.proof), '--stamp', r.stamp_tx, '--rpc', SOL_RPCS[1]);
+    expect(v.code === 0, `${r.check_id}: exit ${v.code}: ${v.out.slice(-300)}`);
+    has(v.out, 'VERIFIED: same verdict', 'STAMPED');
+    if (r.kind !== 'sale') { shown.push(`${r.check_id} USDC bill ${r.verdict}`); continue; }
+    if (r.chain === 'solana') {
+      const tx = await rpcAny(SOL_RPCS, 'getTransaction', [r.payment_tx, { encoding: 'jsonParsed', maxSupportedTransactionVersion: 1, commitment: 'finalized' }]);
+      expect(!tx.meta.err, 'Solana payment failed');
+      const bal = (list, owner) => Number(list.find((b) => b.owner === owner && b.mint === run.usdc.solana)?.uiTokenAmount.uiAmountString || 0);
+      const got = bal(tx.meta.postTokenBalances, r.seller) - bal(tx.meta.preTokenBalances, r.seller);
+      const paid = bal(tx.meta.preTokenBalances, r.buyer) - bal(tx.meta.postTokenBalances, r.buyer);
+      expect(Math.abs(got - r.amount_usd) < 1e-6 && Math.abs(paid - r.amount_usd) < 1e-6, `Solana: seller +${got}, buyer -${paid}`);
+    } else {
+      const rc = await rpcAny(BASE_RPCS, 'eth_getTransactionReceipt', [r.payment_tx]);
+      expect(rc.status === '0x1', 'Base payment failed');
+      const topic = (a) => `0x${'0'.repeat(24)}${a.slice(2).toLowerCase()}`;
+      const log = rc.logs.find((l) => l.address.toLowerCase() === run.usdc.base.toLowerCase() && l.topics[1] === topic(r.buyer) && l.topics[2] === topic(r.seller));
+      expect(log && Number(BigInt(log.data)) / 1e6 === r.amount_usd, 'no USDC transfer buyer -> seller on Base');
+    }
+    shown.push(`${r.check_id} ${r.verdict}, $${r.amount_usd} USDC on ${r.chain} mainnet`);
+  }
+  return shown.join('; ');
+});
+
 if (!process.argv.includes('--no-tests')) {
   await step('npm test: every unit and replay test passes', async () => {
     const r = spawnSync(process.execPath, ['--test', '--test-reporter=tap', ...fs.readdirSync(path.join(root, 'test')).filter((f) => f.endsWith('.test.js')).map((f) => path.join('test', f))], { cwd: root, encoding: 'utf8', timeout: 600000 });

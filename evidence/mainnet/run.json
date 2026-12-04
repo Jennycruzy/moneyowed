@@ -1,0 +1,27 @@
+{
+  "what": "MONEY OWED on mainnet with real USDC, 4 Dec 2026: two checks sold over x402 (one on Solana, one on Base) and one bill paid in USDC on Base read from its transaction. Every proof file is stamped on Solana mainnet.",
+  "setup": { "MONEYOWED_NETWORK": "mainnet", "X402_FACILITATOR": "https://facilitator.payai.network", "price_usd": 0.05 },
+  "usdc": { "solana": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "base": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913" },
+  "runs": [
+    {
+      "check_id": "ti59FzRs", "kind": "sale", "chain": "solana", "verdict": "OWED", "vendor": "bitbucket", "period": "2026-11", "spend_usd": 2000,
+      "buyer": "8Crbmvv9SrY3ii14ND5SaAo3nfbZRUb745d5GwgASS46", "seller": "6Y1dgKhpGjf13d46i7YMFgFzXmwtVrEpbCuJxbmTUg5x", "amount_usd": 0.05, "seconds": 2.5,
+      "payment_tx": "WGzZ6RwStkvgsafh2XnVWgHcYxhie1Q96HDVBFMuJ1J5gfykvBPFjkQhbdfddmKqgFT2E3vp55kiTsEabGByLtC",
+      "stamp_tx": "42SvAgDQ1GZqsc8GiternrZNdCo1Vvsf7EYdvktpQYFWDYQkhjwUE66raryAoPJMjX7X4DnWLmN9BrgZiSQBEuXi",
+      "proof": "ti59FzRs.proof.json"
+    },
+    {
+      "check_id": "pNfZj9cJ", "kind": "sale", "chain": "base", "verdict": "OWED", "vendor": "bitbucket", "period": "2026-11", "spend_usd": 2000,
+      "buyer": "0x2CFe06b0F75D28C0524361006cE52c92dB1a42f0", "seller": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31", "amount_usd": 0.05, "seconds": 2.3,
+      "payment_tx": "0xd6351a474aab3abf681627a1090ee8cc33c078931998f490d5fe658612ad8fab",
+      "stamp_tx": "63uhm9UAKQe2vQkrQUN25mydvXwSUMWK6LpY92PQYd1dzCTf8jXKWjHdQk6CgYNXK57qzH7qQ4jiXDt5MeapM5M1",
+      "proof": "pNfZj9cJ.proof.json"
+    },
+    {
+      "check_id": "nrVceE9w", "kind": "usdc_bill", "chain": "base", "verdict": "OWED", "vendor": "bitbucket", "period": "2026-11",
+      "bill_tx": "0x4ca6b8aa122092a062da634ae01e01b40728fcd8b8c0ff86ccdb06af86c01daf", "bill_usdc": 0.3, "credit_usdc": 0.03,
+      "stamp_tx": "4hcpB9koYKALdWmMMJx2PA6bcqCCEquBgM7HrHN51jADkSjBebc3FncnyycW6ouh5nB5a4PiqDBiP6YdY3ovaLcz",
+      "proof": "nrVceE9w.proof.json"
+    }
+  ]
+}
