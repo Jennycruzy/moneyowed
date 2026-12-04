@@ -38,6 +38,9 @@ test('a proof recomputes offline from archived vendor records, and any edit is c
 
   const edited = JSON.parse(JSON.stringify(p)); edited.stated.services[0].credit_pct = 50;
   assert.equal((await verifyProof(edited)).ok, false);
+  // the stamp is compared with the content's own fingerprint: an edited file keeps its old field but not its content's hash
+  assert.equal(ok.content_sha256, p.proof_sha256);
+  assert.notEqual((await verifyProof(edited)).content_sha256, p.proof_sha256);
   const forged = JSON.parse(JSON.stringify(p));
   const d = JSON.parse(Buffer.from(forged.raw[0].base64, 'base64')); d.incident.resolved_at = '2026-06-10T18:00:00Z';
   forged.raw[0].base64 = Buffer.from(JSON.stringify(d)).toString('base64');

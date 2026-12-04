@@ -31,7 +31,8 @@ async function main() {
       // the fingerprint written to Solana when the check was made: same file, and when
       const { readStamp, STAMP_RPC } = await import('../src/stamp.js');
       const st = await readStamp({ signature: flags.stamp, rpc: flags.rpc || STAMP_RPC[flags.cluster || 'devnet'] });
-      const same = st && st.sha256 === proof.proof_sha256;
+      // the fingerprint of the file's actual content, recomputed, not the one written inside it
+      const same = st && st.sha256 === v.content_sha256;
       console.log(`${mark(same)}  Solana stamp ${flags.stamp.slice(0, 16)}…: ${st ? `${st.memo}, block time ${st.block_time}` : 'transaction not found'}`);
       console.log(same ? `STAMPED: this exact proof file was written to Solana at ${st.block_time}.` : 'NOT STAMPED: the fingerprint on Solana is not this file\'s.');
       process.exit(v.ok && same ? 0 : 1);

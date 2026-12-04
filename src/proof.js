@@ -61,7 +61,8 @@ export async function verifyProof(proof) {
   const checks = [];
   const add = (name, ok, detail = '') => checks.push({ name, ok: Boolean(ok), detail });
   const { proof_sha256, ...body } = proof;
-  add('proof file unchanged since it was made', sha(JSON.stringify(body)) === proof_sha256, proof_sha256?.slice(0, 16));
+  const content_sha256 = sha(JSON.stringify(body));
+  add('proof file unchanged since it was made', content_sha256 === proof_sha256, proof_sha256?.slice(0, 16));
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'moneyowed-verify-'));
   fs.mkdirSync(path.join(tmp, 'sla'), { recursive: true }); fs.mkdirSync(path.join(tmp, 'incidents'), { recursive: true }); fs.mkdirSync(path.join(tmp, 'cards'), { recursive: true });
   for (const t of proof.sla_texts) fs.writeFileSync(path.join(tmp, 'sla', t.file), t.text);
@@ -112,5 +113,5 @@ export async function verifyProof(proof) {
     process.env.MONEYOWED_CARDS = prev.cards ?? ''; if (prev.cards === undefined) delete process.env.MONEYOWED_CARDS;
     fs.rmSync(tmp, { recursive: true, force: true });
   }
-  return { ok: checks.every((c) => c.ok), checks };
+  return { ok: checks.every((c) => c.ok), checks, content_sha256 };
 }
