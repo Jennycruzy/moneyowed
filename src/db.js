@@ -17,6 +17,7 @@ export function openDb(file = path.resolve(process.env.MONEYOWED_DATA || 'data',
     CREATE TABLE IF NOT EXISTS purchases (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, check_id TEXT, bucket TEXT, intent TEXT, route TEXT, miner_id TEXT, miner_name TEXT, status INTEGER, paid INTEGER, cost_usd REAL, latency_ms INTEGER, answer_sha256 TEXT, data TEXT);
     CREATE TABLE IF NOT EXISTS claims (check_id TEXT PRIMARY KEY, created_at TEXT, status TEXT, sent_at TEXT, outcome_at TEXT, outcome_note TEXT, credited_usd REAL);
     CREATE INDEX IF NOT EXISTS purchases_day ON purchases (at);
+    CREATE TABLE IF NOT EXISTS stamps (check_id TEXT PRIMARY KEY, at TEXT, proof_sha256 TEXT, signature TEXT, url TEXT, cluster TEXT, slot INTEGER, error TEXT);
     CREATE TABLE IF NOT EXISTS miner_calls (id INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT, service TEXT, period TEXT, status INTEGER, code TEXT, uptime_pct REAL, from_telegraph INTEGER, ms INTEGER);
   `);
   return {
@@ -57,6 +58,12 @@ export function openDb(file = path.resolve(process.env.MONEYOWED_DATA || 'data',
     },
     minerCall(c) { db.prepare('INSERT INTO miner_calls (at, service, period, status, code, uptime_pct, from_telegraph, ms) VALUES (?,?,?,?,?,?,?,?)').run(new Date().toISOString(), String(c.service ?? '').slice(0, 200), String(c.period ?? '').slice(0, 100), c.status, c.code || null, c.uptime_pct ?? null, c.from_telegraph ? 1 : 0, c.ms); },
     minerStats() { return db.prepare('SELECT COUNT(*) n, SUM(status = 200) ok, SUM(from_telegraph) via_telegraph, MAX(at) last FROM miner_calls').get(); },
+    saveStamp(st) {
+      db.prepare('INSERT OR REPLACE INTO stamps (check_id, at, proof_sha256, signature, url, cluster, slot, error) VALUES (?,?,?,?,?,?,?,?)')
+        .run(st.check_id, new Date().toISOString(), st.proof_sha256, st.signature || null, st.url || null, st.cluster || null, st.slot == null ? null : Number(st.slot), st.error || null);
+    },
+    getStamp(checkId) { return db.prepare('SELECT * FROM stamps WHERE check_id = ?').get(checkId) || null; },
+    stampsToday() { return db.prepare('SELECT COUNT(*) n FROM stamps WHERE at >= ?').get(new Date().toISOString().slice(0, 10)).n; },
     getClaim(checkId) { return db.prepare('SELECT * FROM claims WHERE check_id = ?').get(checkId) || null; },
   };
 }

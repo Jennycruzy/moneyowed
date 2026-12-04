@@ -25,6 +25,7 @@ These checks fetch a URL that someone else gives. Private and internal addresses
 - Every vendor record is archived with its SHA-256 hash, and every SLA text a rule card quotes is pinned by its hash.
 - When a vendor changes its SLA page, the card is re-pinned only if every quoted term is still in the new text. Otherwise that vendor stops with TERMS_CHANGED until the card is checked by hand.
 - Every result has a proof file that anyone can recompute offline with `moneyowed verify`. Changing one number in it makes the check fail.
+- Each proof file's fingerprint is written to Solana in a memo when the check is made, and the file is kept exactly as stamped. If a vendor later edits its status history, `moneyowed verify proof.json --stamp <transaction>` shows that this exact file existed at that block time.
 - Every Telegraph purchase is stored with the question's hash, the answer's hash, the miner, the price and the payment transaction or receipt.
 
 ## Visitors

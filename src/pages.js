@@ -67,6 +67,14 @@ ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you c
   };
 
   // ---------- one check
+  // the proof file's fingerprint on Solana: when it was written, and how to check the file against it
+  function stampHtml(id) {
+    const st = db.getStamp?.(id);
+    if (!st || !st.signature) return '';
+    const net = st.cluster === 'mainnet-beta' ? 'Solana' : `Solana ${st.cluster}`;
+    return `<p class="fine">Proof fingerprint written to ${esc(net)} at ${dt(st.at)} UTC: <a href="${esc(st.url)}" rel="noopener">sha256 ${esc(st.proof_sha256.slice(0, 16))}…</a>. If the vendor later edits its status history, this shows what the records said when the check was made. Check the file against it: <code>node bin/moneyowed.js verify moneyowed-proof-${esc(id)}.json --stamp ${esc(st.signature)}</code></p>`;
+  }
+
   function checkPage(id) {
     const row = db.getCheck(id);
     if (!row) return null;
@@ -139,7 +147,7 @@ ${r.spend_note ? `<p class="note">${esc(r.spend_note)}</p>` : ''}${(r.card.page_
 ${piHtml}
 ${ctHtml}
 <section class="block meta"><p class="fine">Contract: <a href="${esc(r.card.sla_url)}">${esc(r.card.sla_url)}</a>, rule card checked ${esc(r.card.checked_at)}. ${r.card.notes.map(esc).join(' ')}</p>
-<p class="fine">Incident history collected ${dt(r.history.collected_at)} UTC · method ${esc(r.method_version)} · counting: ${r.mode === 'lower' ? 'major outages only' : 'partial and major outages'}. Recompute this result offline: <code>node bin/moneyowed.js verify moneyowed-proof-${esc(id)}.json</code></p></section>`, { active: 'check' });
+<p class="fine">Incident history collected ${dt(r.history.collected_at)} UTC · method ${esc(r.method_version)} · counting: ${r.mode === 'lower' ? 'major outages only' : 'partial and major outages'}. Recompute this result offline: <code>node bin/moneyowed.js verify moneyowed-proof-${esc(id)}.json</code></p>${stampHtml(id)}</section>`, { active: 'check' });
   }
 
   // Checks saved before counted stretches were recorded: work them out again from the same input, and use them

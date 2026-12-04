@@ -111,6 +111,22 @@ export async function readiness({ env = process.env, fetchImpl = fetch, cwd = pr
     } catch (e) { add('WARN', 'Base balance', `could not read the balance: ${e.message}`, 'set BASE_RPC'); }
   }
 
+  // 7. the proof stamp: the stamping wallet pays Solana's fee in SOL
+  const { stampSettings } = await import('./stamp.js');
+  const stampCfg = stampSettings(env);
+  if (stampCfg.on) {
+    try {
+      const { createKeyPairSignerFromBytes } = await import('@solana/kit');
+      const { base58 } = await import('@scure/base');
+      const who = (await createKeyPairSignerFromBytes(base58.decode(stampCfg.secret.trim()))).address;
+      const r = await fetchImpl(stampCfg.rpc, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000), body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'getBalance', params: [who] }) });
+      const sol = Number((await r.json()).result?.value || 0) / 1e9;
+      const stamps = Math.floor(sol / 0.000005);
+      if (stamps < 200) add('WARN', 'Proof stamps', `stamping wallet ${who} has ${sol} SOL: about ${stamps} stamps on Solana ${stampCfg.cluster}`, stampCfg.cluster === 'devnet' ? 'send devnet SOL from faucet.solana.com' : 'send SOL to the stamping wallet');
+      else add('ok', 'Proof stamps', `stamping wallet ${who}: ${sol} SOL, about ${stamps} stamps on Solana ${stampCfg.cluster}`);
+    } catch (e) { add('WARN', 'Proof stamps', `could not read the stamping wallet: ${e.message}`, 'check SOLANA_STAMP_KEY and SOLANA_RPC'); }
+  }
+
   const fails = out.filter((c) => c.level === 'FAIL').length, warns = out.filter((c) => c.level === 'WARN').length;
   return { mode: pay.mode, ok: fails === 0, fails, warns, checks: out, known_networks: Object.keys(NETWORKS) };
 }

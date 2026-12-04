@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // MONEY OWED command line.
 //   moneyowed check <vendor> <period> [--plan p] [--spend 6000] [--paid-in ETH] [--region us-east-1] [--api https://...]
-//   moneyowed verify <proof.json>        recompute a downloaded proof offline, no network
+//   moneyowed verify <proof.json> [--stamp <solana tx>]   recompute a downloaded proof offline; --stamp also checks its fingerprint on Solana
 //   moneyowed vendors [--api https://...]
 //   moneyowed claim <check id> [--customer "Acme Ltd"] [--account org-123]
 //   moneyowed watch add <vendor> [--plan p] [--spend 2000] [--region us-east-1]   (also: remove, list, budget, run)
@@ -27,6 +27,15 @@ async function main() {
     const v = await verifyProof(proof);
     for (const c of v.checks) console.log(`${mark(c.ok)}  ${c.name}${c.detail ? `  (${c.detail})` : ''}`);
     console.log(v.ok ? '\nVERIFIED: same verdict, uptime, minutes, credit and deadline as stated.' : '\nNOT VERIFIED: see the FAIL lines above.');
+    if (flags.stamp) {
+      // the fingerprint written to Solana when the check was made: same file, and when
+      const { readStamp, STAMP_RPC } = await import('../src/stamp.js');
+      const st = await readStamp({ signature: flags.stamp, rpc: flags.rpc || STAMP_RPC[flags.cluster || 'devnet'] });
+      const same = st && st.sha256 === proof.proof_sha256;
+      console.log(`${mark(same)}  Solana stamp ${flags.stamp.slice(0, 16)}…: ${st ? `${st.memo}, block time ${st.block_time}` : 'transaction not found'}`);
+      console.log(same ? `STAMPED: this exact proof file was written to Solana at ${st.block_time}.` : 'NOT STAMPED: the fingerprint on Solana is not this file\'s.');
+      process.exit(v.ok && same ? 0 : 1);
+    }
     process.exit(v.ok ? 0 : 1);
   }
   if (cmd === 'check') {

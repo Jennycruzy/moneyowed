@@ -297,7 +297,7 @@ Run from a clone as `node bin/moneyowed.js <command>`, or as `moneyowed <command
 | Command | What it does |
 |---|---|
 | `check <vendor> <period> [--plan p] [--spend 6000] [--paid-in ETH] [--region us-east-1]` | checks one vendor-period and prints the verdict, credit (in the coin the bill was paid in, priced in dollars by Argus on Telegraph), last day to claim and the links to the page and proof file |
-| `verify <proof.json>` | re-runs the decision offline from the records inside a proof file; prints `VERIFIED` or what differs |
+| `verify <proof.json> [--stamp <solana tx>]` | re-runs the decision offline from the records inside a proof file; prints `VERIFIED` or what differs. `--stamp` also reads the fingerprint written to Solana when the check was made and confirms it is this exact file, with the block time |
 | `bill <export.csv> [--json]` | reads an AWS Cost and Usage Report, Google Cloud billing export or Azure cost details CSV on your machine and checks every month in it on the exact spend per service and region; only the totals leave your machine |
 | `vendors` | lists vendor ids, plans and SLA period (month or quarter) |
 | `readiness [--json]` | is this setup safe to spend money: network, spending limits, keys, key files and the Solana balance; signs and pays nothing (exit 0 ready, 1 not ready) |
@@ -402,6 +402,7 @@ The repo ships the SLA texts (`data/sla`) and the test fixtures, not the inciden
 | `SLA_SECOND_OPINION_MINERS` | `7410311,20260828` | comma-separated SLA miner ids each check asks directly, beside Telegraph's own routing and your own miner |
 | `LIMIT_PER_USER_USD` / `LIMIT_DAILY_USD` | `0.2` / `3` | Telegraph spend caps per visitor per day and for the whole server per day |
 | `MONEYOWED_NETWORK` | `testnet` | which money this setup pays with: `testnet` or `mainnet`; offers on the other kind of network are refused before signing ([MAINNET.md](MAINNET.md)) |
+| `SOLANA_STAMP_KEY` | `SOLANA_PRIVATE_KEY` | the wallet that writes each check's proof fingerprint to Solana (a memo, about 0.000005 SOL); it needs SOL, not USDC. `MONEYOWED_STAMP=off` turns stamping off, `MONEYOWED_STAMP_DAY` (default 500) caps stamps a day |
 | `MONEYOWED_MAX_ASK_USD` | `0.05` | the most one Telegraph answer may cost; a dearer offer is refused and recorded |
 | `TELEGRAM_BOT_TOKEN` | none | for `npm run bot` |
 | `PORT` / `HOST` / `PUBLIC_URL` | `8787` / `127.0.0.1` / none | where the server listens and the address it puts in links |

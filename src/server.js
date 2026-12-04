@@ -21,6 +21,7 @@ import { LinkChecks, linkLabel } from './asklens.js';
 import { answerSla, abstainSla, shortView, ERROR_STATUS } from './miner.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
+import { stamp, stampSettings } from './stamp.js';
 import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer, apiHealthAnswer } from './probe.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -94,6 +95,27 @@ function runCheck(input) {
     r.spend_note = `The amount you typed was used as the bill for ${target.service}. Give one amount per service for the others.`;
   }
   return r;
+}
+
+// The proof file is made once, when the check is made, and kept: its fingerprint is what gets stamped on Solana, so the
+// file a visitor downloads later is byte for byte the one that was stamped. Stamping stops at MONEYOWED_STAMP_DAY a day.
+const STAMP = stampSettings();
+const STAMP_DAY = Number(process.env.MONEYOWED_STAMP_DAY || 500);
+const proofFile = (id) => path.join(DATA, 'proofs', `${id}.json`);
+const feesOf = (result) => { const f = Object.fromEntries((result.services || []).filter((x) => x.fee != null).map((x) => [x.service, x.fee])); return Object.keys(f).length ? f : null; };
+function keepProof(id, result) {
+  const proof = buildProof({ spend: feesOf(result) }, result);
+  fs.mkdirSync(path.dirname(proofFile(id)), { recursive: true });
+  fs.writeFileSync(proofFile(id), JSON.stringify(proof));
+  return proof;
+}
+async function startStamp(id, result) {
+  if (!result.services?.length) return;
+  let proof;
+  try { proof = keepProof(id, result); } catch (e) { return; }
+  if (!STAMP.on || db.stampsToday() >= STAMP_DAY) return;
+  try { db.saveStamp({ check_id: id, proof_sha256: proof.proof_sha256, ...(await stamp({ checkId: id, sha256: proof.proof_sha256, settings: STAMP })) }); }
+  catch (e) { db.saveStamp({ check_id: id, proof_sha256: proof.proof_sha256, error: String(e.message).slice(0, 300) }); }
 }
 
 async function startEvidence(id, result, bucket) {
@@ -170,25 +192,26 @@ const server = http.createServer(async (req, res) => {
       const result = input.paid_in ? await runCoinCheck(input, { bucket: `ip:${bucket0}` }) : runCheck(input);
       const id = db.newId();
       db.saveCheck(id, input, result, p === '/api/check' ? 'api' : 'web');
+      const stamped = startStamp(id, result);
       const bucket = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'anon').split(',')[0].trim();
       const evidence = body.evidence !== 'none' && body.evidence !== false;
       if (evidence) {
         const pr = startEvidence(id, result, `ip:${bucket}`);
-        if (p === '/api/check') { await pr; return json(res, 200, { id, ...db.getCheck(id).result }); }
+        if (p === '/api/check') { await pr; await stamped; return json(res, 200, { id, ...db.getCheck(id).result, stamp: db.getStamp(id) }); }
       }
-      if (p === '/api/check') return json(res, 200, { id, ...result });
+      if (p === '/api/check') { await stamped; return json(res, 200, { id, ...result, stamp: db.getStamp(id) }); }
       res.writeHead(303, { location: `/check/${id}` }); return res.end();
     }
     let m;
     if (req.method === 'GET' && (m = /^\/check\/([\w-]+)\/proof\.json$/.exec(p))) {
       const r = db.getCheck(m[1]);
       if (!r) return json(res, 404, { error: 'not found' });
-      const fees = Object.fromEntries(r.result.services.filter((x) => x.fee != null).map((x) => [x.service, x.fee]));
-      const proof = buildProof({ spend: Object.keys(fees).length ? fees : null }, r.result);
+      // the kept file (the one whose fingerprint was stamped); checks made before proofs were kept are built now
+      const body = fs.existsSync(proofFile(m[1])) ? fs.readFileSync(proofFile(m[1]), 'utf8') : JSON.stringify(buildProof({ spend: feesOf(r.result) }, r.result));
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'content-disposition': `attachment; filename="moneyowed-proof-${m[1]}.json"` });
-      return res.end(JSON.stringify(proof));
+      return res.end(body);
     }
-    if (req.method === 'GET' && (m = /^\/check\/([\w-]+)\.json$/.exec(p))) { const r = db.getCheck(m[1]); return r ? json(res, 200, { id: m[1], ...asOf(r.result), purchases: db.purchasesFor(m[1]) }) : json(res, 404, { error: 'not found' }); }
+    if (req.method === 'GET' && (m = /^\/check\/([\w-]+)\.json$/.exec(p))) { const r = db.getCheck(m[1]); return r ? json(res, 200, { id: m[1], ...asOf(r.result), purchases: db.purchasesFor(m[1]), stamp: db.getStamp(m[1]) }) : json(res, 404, { error: 'not found' }); }
     if (req.method === 'GET' && (m = /^\/check\/([\w-]+)$/.exec(p))) { const b = pages.checkPage(m[1]); return b ? html(res, 200, b) : html(res, 404, pages.notFound()); }
     if (req.method === 'GET' && (m = /^\/claim\/([\w-]+)$/.exec(p))) { const b = pages.claimPage(m[1], { human: isHuman(req) }); return b ? html(res, 200, b) : html(res, 404, pages.notFound()); }
     if (req.method === 'POST' && (m = /^\/claim\/([\w-]+)\/status$/.exec(p))) {
