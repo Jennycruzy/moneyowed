@@ -4,7 +4,7 @@
 
 **The loop:** once a week the agent checks every vendor you pay, for the month still running and the two before it. It buys fresh Telegraph answers only when something new is owed, inside a per-run and per-month budget, logs every purchase, and messages you only when money is owed, a claim window is closing, a saved answer has gone stale, or the SLA terms changed. It drafts the claim; it never sends anything for you.
 
-**Route 1 (heartbeat with wallet and market)** is the weekly watch below. **Route 2 (assistant publishes a skill)**: the same engine is registered on Telegraph as miner 2611217, and other agents pay for it: 36 paid asks from 9 wallets that are not ours ([list with signal hashes](../telegraph/independent-buyers.json)).
+**Route 1 (heartbeat with wallet and market)** is the weekly watch below. **Route 2 (assistant publishes a skill)**: the same engine is registered on Telegraph as miner 6198 (listed as 2611217 until 3 Dec), and other agents pay for it: 55 paid asks from 13 wallets that are not ours ([list with signal hashes](../telegraph/independent-buyers.json)).
 
 ## The five runs, recorded on 1 Dec 2026 against live Telegraph (testnet)
 
