@@ -188,7 +188,7 @@ It also copies the skill (`agents/moneyowed/SKILL.md`) and schedules a weekly jo
 Vercel owes you $200 for 2026-10 (Vercel Enterprise).
   Vercel Services (content serving): 99.9645% uptime against 99.99% promised, 15.8 min of counted outage.
   Last day to claim: 5 Nov 2026 counting from the outage, 30 Nov 2026 counting from the end of the period (4 days left).
-  Claim email: moneyowed claim C1rYPuUc   Proof: https://moneyowed.38-49-216-59.sslip.io/check/C1rYPuUc/proof.json
+  Claim email: moneyowed claim C1rYPuUc   Proof: https://moneyowed.vercel.app/check/C1rYPuUc/proof.json
   Telegraph: 4 answers bought for $0.04; 3 of 3 SLA answers agree it was missed; 1 of 1 contract answers give the same claim window and address (one seller is MONEY OWED's own miner).
 
 GitHub Enterprise Cloud: the promise for 2026-Q4 is already missed, and the period is still running.
@@ -213,7 +213,7 @@ GCP bill export: 2 months (read on this machine; only the totals per service wer
 
 2026-08: $2,050.00 on covered services in us, us-west1, $108.45 on services with no SLA here
   Compute Engine: 99.5071% vs 99.9% promised, credit 10% of $1,840.00 = $184.00
-  $184.00 was owed; the last day to claim was 2026-09-19   https://moneyowed.38-49-216-59.sslip.io/check/...
+  $184.00 was owed; the last day to claim was 2026-09-19   https://moneyowed.vercel.app/check/...
 
 2026-09: $2,000.50 on covered services in us, us-west1
   nothing owed
@@ -258,14 +258,14 @@ It needs your own OpenRouter key. One run on 1 Dec 2026 (the decision and its nu
 $ export OPENROUTER_API_KEY=sk-or-...
 $ moneyowed resolve "Hi, this is Northwind Ltd. Jira was down a lot in June 2026 and our team could not work. We are on Jira Premium and pay 12,000 USD a year. Do we get anything back?"
 WINDOW_CLOSED: Jira Premium, 2026-06
-  decided by MONEY OWED from Jira's incident records and SLA: https://moneyowed.38-49-216-59.sslip.io/check/fsvvGBpu
+  decided by MONEY OWED from Jira's incident records and SLA: https://moneyowed.vercel.app/check/fsvvGBpu
 
 Northwind Ltd. is not eligible for a service credit because the claim window closed on 2026-07-15. The record for
 2026-06 shows Jira Premium uptime was 98.97%, below the 99.9% threshold, with 445 covered minutes and a 25% credit
 listed as 250 USD, but the decision is WINDOW_CLOSED.
 
-No credit will be applied. You can review the check at https://moneyowed.38-49-216-59.sslip.io/check/fsvvGBpu and
-the proof at https://moneyowed.38-49-216-59.sslip.io/check/fsvvGBpu/proof.json.
+No credit will be applied. You can review the check at https://moneyowed.vercel.app/check/fsvvGBpu and
+the proof at https://moneyowed.vercel.app/check/fsvvGBpu/proof.json.
 
 Customer Support
 
@@ -403,7 +403,7 @@ Run from a clone as `node bin/moneyowed.js <command>`, or as `moneyowed <command
 | `watch budget --run 0.05 --month 0.20` | caps what each run and each month may spend on Telegraph answers |
 | `watch run [--silent-token NO_REPLY] [--dry-run 1]` | checks every watched vendor and prints only what is new; prints nothing (or the silent token) when nothing is |
 
-Every command talks to the public API at `https://moneyowed.38-49-216-59.sslip.io` (the server behind moneyowed.vercel.app). Use `--api http://127.0.0.1:8787` or `MONEYOWED_API` to point it at your own server. The public API allows about 10 checks a minute per address; the CLI and MCP server wait and retry when they hit that limit.
+Every command talks to the public API at `https://moneyowed.vercel.app`. Use `--api http://127.0.0.1:8787` or `MONEYOWED_API` to point it at your own server. The public API allows about 10 checks a minute per address; the CLI and MCP server wait and retry when they hit that limit.
 
 ## How Telegraph is used
 

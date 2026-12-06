@@ -11,7 +11,7 @@
 //   moneyowed bill <export.csv> [--json]   your cloud bill (AWS CUR, Google Cloud or Azure export): the exact credit per month; the file never leaves your machine
 import fs from 'node:fs';
 
-const API = 'https://moneyowed.38-49-216-59.sslip.io';
+const API = 'https://moneyowed.vercel.app';
 const [cmd, ...rest] = process.argv.slice(2);
 const flags = {}; const args = [];
 for (let i = 0; i < rest.length; i++) { if (rest[i].startsWith('--')) flags[rest[i].slice(2)] = rest[i + 1] === undefined || rest[i + 1].startsWith('--') ? '1' : rest[++i]; else args.push(rest[i]); }

@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { home, keyFromHome } from '../src/watch.js';
 
-const API = process.env.MONEYOWED_API || 'https://moneyowed.38-49-216-59.sslip.io';
+const API = process.env.MONEYOWED_API || 'https://moneyowed.vercel.app';
 // the public API allows about 10 checks a minute per address: wait and retry instead of failing
 const call = async (p, init) => {
   for (let attempt = 0; ; attempt++) {
