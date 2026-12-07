@@ -79,7 +79,7 @@ ${others('/statseeker')}`, { description: 'Carrier SLA credits across 2,000 stor
 export function mainnetPage() {
   const sol = (tx) => `https://explorer.solana.com/tx/${tx}`;
   return page('Mainnet', `${phead('Mainnet · real USDC', 'Every mainnet transaction, rechecked with one command', 'Checks sold to our own buyer agent for real USDC over x402 on Solana and Base, a vendor bill paid in USDC read from Base, and every proof file\'s fingerprint written to Solana mainnet.')}
-<div class="stats"><div><p class="big mono green">4 / 4</p><p>Transactions rechecked from public chains by one command, with no key and no account.</p></div><div><p class="big mono">2.5 s</p><p>An agent's $0.05 USDC payment for a check, settled on Solana mainnet (2.3 s on Base).</p></div><div><p class="big mono">$200</p><p>The credit that check found owed: Bitbucket, November 2026.</p></div></div>
+<div class="stats"><div><p class="big mono green">4 / 4</p><p>Transactions rechecked from public chains by one command, with no key and no account.</p></div><div><p class="big mono">2.5 s</p><p>Our buyer agent's $0.05 USDC payment for a check, settled on Solana mainnet (2.3 s on Base).</p></div><div><p class="big mono">$200</p><p>The credit that check found owed: Bitbucket, November 2026.</p></div></div>
 <section class="block"><div class="block-head"><h2>The transactions</h2></div>
 ${table(['What happened', 'Chain', 'Evidence'], [
     ['Our own buyer agent paid $0.05 USDC over x402 for a check (Bitbucket, Nov 2026, $200 owed)', 'Solana', `<a href="${sol('WGzZ6RwStkvgsafh2XnVWgHcYxhie1Q96HDVBFMuJ1J5gfykvBPFjkQhbdfddmKqgFT2E3vp55kiTsEabGByLtC')}">payment</a>`],
