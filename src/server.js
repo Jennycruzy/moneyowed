@@ -26,6 +26,7 @@ import { stamp, stampSettings } from './stamp.js';
 import { sellSettings, createSeller, txUrl } from './sell.js';
 import { byoCard, SlaReadError } from './byosla.js';
 import { renewalPack } from './renewal.js';
+import { PARTNER_PAGES } from './partners.js';
 import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer, apiHealthAnswer } from './probe.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -299,6 +300,7 @@ const server = http.createServer(async (req, res) => {
       return html(res, 200, pages.renewalPage(pack));
     }
     if (req.method === 'GET' && p === '/pricing') return html(res, 200, pages.pricingPage());
+    if (req.method === 'GET' && PARTNER_PAGES[p]) return html(res, 200, PARTNER_PAGES[p]());
     if (req.method === 'GET' && p === '/contract') return html(res, 200, pages.byoForm(Object.fromEntries(url.searchParams)));
     if (req.method === 'POST' && (p === '/contract' || p === '/api/contract-check')) {
       const body = await readBody(req);

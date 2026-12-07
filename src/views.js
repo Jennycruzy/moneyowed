@@ -23,7 +23,7 @@ export function page(title, body, opts = {}) {
 <header class="nav wrap"><a class="brand" href="/"><span class="mark" aria-hidden="true"></span>MONEY OWED</a>
 <nav><a class="hide-sm" href="/#year">The year</a><a class="hide-sm" href="/#how">How it decides</a>${links}<a class="btn small"${opts.active === 'check' ? ' aria-current="page"' : ''} href="/check">Check yours</a></nav></header>
 <main class="wrap">${body}</main>
-<footer class="foot wrap"><nav class="foot-nav"><a href="/">Home</a><a href="/check">Check yours</a><a href="/record">Record</a><a href="/evidence">Evidence</a><a href="/pricing">Pricing</a><a href="/renewal">Renewal pack</a><a href="/contract">Bring your own SLA</a><a href="/sample-invoice">Browser extension</a><a href="https://t.me/moneyowed_claims_bot">Telegram bot</a></nav><p class="statement">The promise is in their contract. The proof is on their status page. The claim is yours to send.</p>
+<footer class="foot wrap"><nav class="foot-nav"><a href="/">Home</a><a href="/check">Check yours</a><a href="/record">Record</a><a href="/evidence">Evidence</a><a href="/pricing">Pricing</a><a href="/nvidia">NVIDIA</a><a href="/tencent">Tencent</a><a href="/statseeker">Statseeker</a><a href="/mainnet">Mainnet</a><a href="/renewal">Renewal pack</a><a href="/contract">Bring your own SLA</a><a href="/sample-invoice">Browser extension</a><a href="https://t.me/moneyowed_claims_bot">Telegram bot</a></nav><p class="statement">The promise is in their contract. The proof is on their status page. The claim is yours to send.</p>
 <p class="fine">MONEY OWED drafts claims and never sends them. Telegraph payments run on testnet. <a href="/evidence">Method and limits</a></p></footer>
 <script src="/static/app.js" defer></script>
 </body></html>`;

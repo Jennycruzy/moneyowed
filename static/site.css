@@ -403,3 +403,6 @@ body.app tr.own td{background:var(--red-4)}
   body.app table.inc-t td.num:not(:empty)::after{content:" min counted"}
   body.app table.inc-t td:nth-child(5),body.app table.inc-t td.why{grid-column:2/-1;white-space:normal}
 }
+
+pre.code{white-space:pre-wrap;overflow-x:auto;background:var(--paper-2);border:1px solid var(--line);padding:14px 16px;border-radius:var(--r);font:13px/1.6 var(--mono)}
+.ev-t td:first-child{min-width:9.5em}
