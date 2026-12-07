@@ -4,6 +4,7 @@
 import crypto from 'node:crypto';
 import { privateKeyToAccount } from 'viem/accounts';
 import { explorerTx, solanaPayer } from './solanapay.js';
+import { steadyFromEnv } from './steady.js';
 import { basePayer } from './basepay.js';
 import { paymentSettings, refuseOffer } from './networks.js';
 
@@ -15,7 +16,7 @@ export function payersFromEnv(env = process.env) {
   const out = [];
   for (const kind of want) {
     let p = null;
-    if (kind === 'solana' && env.SOLANA_PRIVATE_KEY) p = solanaPayer(env.SOLANA_PRIVATE_KEY).then((x) => ({ kind: 'solana', ...x }));
+    if (kind === 'solana' && env.SOLANA_PRIVATE_KEY) p = solanaPayer(env.SOLANA_PRIVATE_KEY, { steady: steadyFromEnv(env) }).then((x) => ({ kind: 'solana', ...x }));
     if (kind === 'base' && (env.BASE_PRIVATE_KEY || env.TELEGRAPH_PRIVATE_KEY)) p = basePayer(env.BASE_PRIVATE_KEY || env.TELEGRAPH_PRIVATE_KEY);
     if (p) { p.catch(() => {}); out.push({ kind, payer: p }); }
   }
@@ -83,6 +84,8 @@ export class Telegraph {
     const payer = await payerP;
     const offer = await payer.pay(res402, challenge, (o) => refuseOffer(o, this.payment));
     if (!offer) return { error: `no ${kind} payment option offered` };
+    // Steady blocked it: nothing was sent, and the ask is not paid another way either
+    if (offer.steady?.verdict === 'block') return { purchase: this.#done({ body, minerId, bucket, checkId, status: 402, text: JSON.stringify(challenge), cost: 0, ms: Date.now() - t0, paid: false, error: offer.refused, payment: { network: offer.network || null, scheme: 'exact', payer: payer.address, steady: offer.steady }, from: payer.address }) };
     if (offer.refused) return { error: offer.refused };
     const refused = refuseOffer({ network: offer.network, costUsd: offer.cost_usd }, this.payment); // a payer that ignores refuse()
     if (refused) return { error: refused };
@@ -91,11 +94,12 @@ export class Telegraph {
     const text = await r.text();
     // refused payment: hand on. Any other failure is the miner's or the node's: record it, do not ask again.
     if (r.status === 402) return { error: `${kind} payment not accepted (HTTP 402: the node did not take it; is the wallet funded with ${kind === 'solana' ? 'devnet' : 'Base Sepolia'} USDC?)` };
-    if (!r.ok) return { purchase: this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: 0, ms: Date.now() - t0, paid: false, payment: { network: offer.network, scheme: 'exact', payer: payer.address }, from: payer.address }) };
+    const steady = offer.steady ? { steady: offer.steady } : {};
+    if (!r.ok) return { purchase: this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: 0, ms: Date.now() - t0, paid: false, payment: { network: offer.network, scheme: 'exact', payer: payer.address, ...steady }, from: payer.address }) };
     const settle = payer.settled(r);
     const tx = settle?.transaction || null;
     const link = payer.explorerTx || explorerTx;
-    const payment = { network: offer.network, scheme: 'exact', asset: offer.asset, pay_to: offer.pay_to, payer: payer.address, tx, tx_url: tx ? link(tx, offer.network) : null };
+    const payment = { network: offer.network, scheme: 'exact', asset: offer.asset, pay_to: offer.pay_to, payer: payer.address, tx, tx_url: tx ? link(tx, offer.network) : null, ...steady };
     return { purchase: this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: offer.cost_usd, ms: Date.now() - t0, paid: true, payment, from: payer.address }) };
   }
 

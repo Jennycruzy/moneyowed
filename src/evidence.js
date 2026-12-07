@@ -45,7 +45,8 @@ export async function buySecondOpinions(tg, result, { bucket, checkId, ownMinerI
 function paidOn(purchase) {
   const p = purchase.payment;
   if (!p || p.scheme !== 'exact' || !purchase.paid) return {};
-  return { paid_on: { network: p.network, chain: networkInfo(p.network).name, tx: p.tx || null, tx_url: p.tx_url || null } };
+  const steady = p.steady ? { steady: { verdict: p.steady.verdict, reasons: p.steady.reasons || [], error: p.steady.error || null, digest: p.steady.memo?.digest || null } } : {};
+  return { paid_on: { network: p.network, chain: networkInfo(p.network).name, tx: p.tx || null, tx_url: p.tx_url || null, ...steady } };
 }
 
 export function compare(purchase, result, service, question, { own = false } = {}) {

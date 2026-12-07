@@ -1,0 +1,80 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Telegraph } from '../src/telegraph.js';
+import { steadyChecker, steadyFromEnv, steadyCluster, steadyLine } from '../src/steady.js';
+import { compare } from '../src/evidence.js';
+
+const KEY = '0x' + '11'.repeat(32);
+const DEVNET = 'solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1';
+const ESCROW = { scheme: 'escrow', network: 'eip155:11155111', payTo: '0x72a70e949362670bf8bcead24efc5b8f950aa08b', extra: { message: 'Telegraph Escrow Payment\n\nWallet: {from}\nAmount: 10000 uUSDC\nNonce: {nonce}\nValid After: {validAfter}\nValid Before: {validBefore}' } };
+const CHALLENGE = { error: 'payment required', accepts: [{ scheme: 'exact', network: DEVNET, payTo: 'G53EbeTZSNsAn7bj6iMFUQnq3zpDdEbHhKkPRywo8bix', price: '$0.01' }, ESCROW] };
+const ANSWER = { miner_id: '6198', miner_name: 'MONEY OWED Contract SLA Check', result: { service: 'Bitbucket', uptime_pct: 99.3618, sla_target_pct: 99.9, compliant: false, period: '2026-11' } };
+const res = (status, body, headers = {}) => ({ status, ok: status < 300, headers: new Headers(headers), json: async () => body, text: async () => JSON.stringify(body) });
+const ledger = () => { const rows = []; return { rows, spentToday: () => 0, record: (p) => rows.push(p) }; };
+const MEMO = { body: { wallet: 'w' }, digest: '0xabc', signer: '0xsteady', signature: '0xsig' };
+// a payer like solanaPayer's, with Steady's answer already attached (as solanaPayer does after asking Steady)
+const payer = (steady) => ({
+  address: '6Y1dgKhpGjf13d46i7YMFgFzXmwtVrEpbCuJxbmTUg5x',
+  pay: async () => (steady.verdict === 'block'
+    ? { refused: `Steady blocked this payment before it was sent: ${steady.reasons.join('; ')}`, network: DEVNET, steady }
+    : { headers: { 'X-PAYMENT': 'c29s' }, network: DEVNET, asset: 'usdc', pay_to: 'G53E', cost_usd: 0.01, steady }),
+  settled: () => ({ success: true, transaction: '5SoLtx' }),
+});
+
+test('Steady /presign: sends wallet, transaction, cluster and the partner key; keeps the verdict and signed memo', async () => {
+  let seen;
+  const fetchImpl = async (url, init) => { seen = { url, init }; return res(200, { result: { verdict: 'caution', reasons: ['It calls 1 program(s) Steady does not recognise: Memo…fcHr'], simulation: { ok: true } }, memo: MEMO }); };
+  const check = steadyChecker({ url: 'https://steady.test/', key: 'mo_k', fetchImpl });
+  const r = await check({ wallet: '6Y1d', transaction: 'AQID', cluster: 'devnet' });
+  assert.equal(seen.url, 'https://steady.test/presign');
+  assert.equal(seen.init.headers['x-steady-key'], 'mo_k');
+  assert.deepEqual(JSON.parse(seen.init.body), { wallet: '6Y1d', transaction: 'AQID', cluster: 'devnet' });
+  assert.equal(r.verdict, 'caution'); assert.equal(r.simulation_ok, true); assert.deepEqual(r.memo, MEMO);
+});
+
+test('Steady over its limit or down: no verdict, and why', async () => {
+  const limited = steadyChecker({ fetchImpl: async () => res(429, { error: 'daily limit reached' }) });
+  assert.deepEqual([(await limited({})).verdict, (await limited({})).error], [null, 'Steady HTTP 429: daily limit reached']);
+  const down = steadyChecker({ fetchImpl: async () => { throw new Error('ECONNREFUSED'); } });
+  assert.match((await down({})).error, /^Steady unreachable: ECONNREFUSED/);
+  const odd = steadyChecker({ fetchImpl: async () => res(200, { result: { verdict: 'maybe' } }) });
+  assert.equal((await odd({})).error, 'Steady gave no verdict');
+});
+
+test('Steady is on with a key (or STEADY_PRESIGN=on) and off otherwise; clusters map to its names', () => {
+  assert.equal(steadyFromEnv({}), null);
+  assert.equal(typeof steadyFromEnv({ STEADY_KEY: 'k' }), 'function');
+  assert.equal(typeof steadyFromEnv({ STEADY_PRESIGN: 'on' }), 'function');
+  assert.equal(steadyCluster('mainnet-beta'), 'mainnet'); assert.equal(steadyCluster('devnet'), 'devnet');
+});
+
+test('Steady says ok or caution: we pay, and the verdict is kept with the purchase', async () => {
+  const steady = { verdict: 'caution', reasons: ['Memo'], memo: MEMO, checked_at: 't' };
+  let n = 0;
+  const fetchImpl = async () => (++n === 1 ? res(402, CHALLENGE) : res(200, ANSWER));
+  const L = ledger();
+  const tg = new Telegraph({ privateKey: KEY, ledger: L, fetchImpl, solana: payer(steady) });
+  const p = await tg.ask({ intent: 'SLA_COMPLIANCE_GENERAL', params: { service: 'bitbucket', period: '2026-11' } }, { minerId: '6198' });
+  assert.equal(n, 2); assert.equal(p.paid, true); assert.equal(p.payment.tx, '5SoLtx');
+  assert.deepEqual(p.payment.steady, steady); assert.deepEqual(L.rows[0].payment.steady, steady);
+});
+
+test('Steady says block: nothing is sent, the ask is not paid through escrow either, and why is recorded', async () => {
+  const steady = { verdict: 'block', reasons: ['A token account would change owner to someone else'], memo: MEMO };
+  let n = 0;
+  const fetchImpl = async () => { n++; return res(402, CHALLENGE); };
+  const tg = new Telegraph({ privateKey: KEY, ledger: ledger(), fetchImpl, solana: payer(steady) });
+  const p = await tg.ask({ intent: 'SLA_COMPLIANCE_GENERAL', params: { service: 'bitbucket', period: '2026-11' } }, { minerId: '6198' });
+  assert.equal(n, 1, 'only the first ask; no payment sent anywhere');
+  assert.equal(p.paid, false); assert.equal(p.cost_usd, 0);
+  assert.match(p.error, /^Steady blocked this payment before it was sent: A token account would change owner/);
+  assert.equal(p.payment.steady.verdict, 'block');
+});
+
+test('the evidence row says Steady checked the payment', () => {
+  const purchase = { miner_id: '6198', status: 200, paid: true, cost_usd: 0.01, answer: ANSWER.result, payment: { scheme: 'exact', network: DEVNET, tx: '5S', tx_url: 'u', steady: { verdict: 'ok', reasons: [], memo: MEMO } } };
+  const row = compare(purchase, { uptime_pct: 99.3618 }, { uptime_pct: 99.3618, threshold_pct: 99.9 }, { params: { period: '2026-11' } });
+  assert.deepEqual(row.paid_on.steady, { verdict: 'ok', reasons: [], error: null, digest: '0xabc' });
+  assert.equal(steadyLine(row.paid_on.steady), 'checked by Steady before sending: ok');
+  assert.equal(steadyLine({ verdict: null, error: 'x' }), 'not checked by Steady (Steady could not be reached)');
+});
