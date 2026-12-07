@@ -117,5 +117,5 @@ test('renewal pack: a paid buyer gets every period as a saved check with its pro
   const sales = await (await fetch(`${base}/sales.json`)).json();
   assert.equal(sales[0].product, 'renewal'); assert.equal(sales[0].vendor, 'github'); assert.equal(sales[0].amount_usd, 0.25);
   const pricing = await (await fetch(`${base}/pricing`)).text();
-  assert.match(pricing, /Renewal packs sold to agents \(\$0\.25\)<\/td><td class="num mono">1<\/td><td class="num mono">\$0\.25/);
+  assert.match(pricing, /Renewal packs sold over x402 \(\$0\.25\)<\/td><td class="num mono">1<\/td><td class="num mono">\$0\.25/);
 });

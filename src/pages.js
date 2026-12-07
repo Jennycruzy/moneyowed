@@ -75,8 +75,8 @@ ${open.length ? `<section class="block"><div class="block-head"><h2>Claims you c
     const spent = costs.reduce((t, x) => t + x, 0);
     const live = `<section class="block" id="numbers"><div class="block-head"><h2>The numbers on this server, now</h2><p>Read from this server's own records each time the page loads. <a href="/sales.json">Every sale</a> and <a href="/purchases.json">every Telegraph purchase</a> are public, each with its transaction.</p></div>
 <div class="tscroll"><table class="ev-t"><thead><tr><th></th><th class="num">Sold</th><th class="num">Revenue</th><th>What each one costs us</th></tr></thead><tbody>
-<tr><td>Checks sold to agents ($0.05)</td><td class="num mono">${chk.n}</td><td class="num mono">${money(chk.usd)}</td><td>One Solana stamp, about 0.000005 SOL; no Telegraph answers, no model call</td></tr>
-<tr><td>Renewal packs sold to agents ($0.25)</td><td class="num mono">${pack.n}</td><td class="num mono">${money(pack.usd)}</td><td>One stamp per period checked (twelve for a monthly plan), at most about 0.00006 SOL</td></tr>
+<tr><td>Checks sold over x402 ($0.05)</td><td class="num mono">${chk.n}</td><td class="num mono">${money(chk.usd)}</td><td>One Solana stamp, about 0.000005 SOL; no Telegraph answers, no model call</td></tr>
+<tr><td>Renewal packs sold over x402 ($0.25)</td><td class="num mono">${pack.n}</td><td class="num mono">${money(pack.usd)}</td><td>One stamp per period checked (twelve for a monthly plan), at most about 0.00006 SOL</td></tr>
 <tr><td>Free checks on this site that bought Telegraph answers</td><td class="num mono">${costs.length}</td><td class="num mono">$0.00</td><td>${costs.length ? `${money(spent)} in total, ${money(med)} median a check; at most $0.20 per visitor a day` : 'at most $0.20 per visitor a day'}</td></tr>
 </tbody></table></div></section>`;
     return page('Pricing', `${phead('Pricing', 'Free to check. Five cents for an agent. No share of your credits.', 'The credit is yours: MONEY OWED never takes a cut of it. People check for free on this site; agents and scripts pay $0.05 a check, or $0.25 for a vendor\'s whole year, in USDC over x402, with no account.')}

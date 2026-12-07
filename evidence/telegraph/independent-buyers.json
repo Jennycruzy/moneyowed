@@ -1,12 +1,12 @@
 {
   "summary": {
     "miner": "moneyowed-sla",
-    "window_hours": 600,
-    "feed_asks_scanned": 57066,
+    "window_hours": 360,
+    "feed_asks_scanned": 41227,
     "asks_routed_to_miner": 123,
-    "from_our_wallets": 60,
-    "from_other_wallets": 55,
-    "other_wallets": 13,
+    "from_our_wallets": 42,
+    "from_other_wallets": 59,
+    "other_wallets": 16,
     "by_wallet": {
       "0xf308f872796f5c1ca01c28541a366f7f9393dfb8": 5,
       "0x721ffb44b0e74451472a159ccb4ceec8d24b5f94": 6,
@@ -20,16 +20,19 @@
       "0x8d852189b649026afab3665fa02bbe016e526519": 1,
       "0x834b827fdd9dde99e96e80066bd666a726fb8c10": 12,
       "0x0f172b94800a64523789997daeffad2c84be8872": 1,
-      "0xb545a45454754d5c8687231b52704cc689d2739d": 5
+      "0xb545a45454754d5c8687231b52704cc689d2739d": 5,
+      "0x94e8d02b975ff6bd1730fe68b82a01df369c4580": 2,
+      "0xe1323ae7196b181ffdedff4092086c58879ec1c9": 1,
+      "0xb773389ece014101d50fa7c5ce0d31108783a6cc": 1
     },
     "by_intent": {
-      "SLA_COMPLIANCE_GENERAL": 30,
-      "CONTRACT_OBLIGATION_AUDIT_GENERAL": 19,
+      "SLA_COMPLIANCE_GENERAL": 33,
+      "CONTRACT_OBLIGATION_AUDIT_GENERAL": 20,
       "API_HEALTH_CHECK_GENERAL": 6
     },
     "wallets_back_on_another_day": 0,
     "wallets_with_3_or_more_asks": 5,
-    "outside_days_with_asks": 5,
+    "outside_days_with_asks": 7,
     "retention": [
       {
         "wallet": "0x29476125898638c8634a97fdca8994530e8c9055",
@@ -88,6 +91,16 @@
         "days": 1,
         "first": "2026-11-23",
         "last": "2026-11-23",
+        "intents": [
+          "SLA_COMPLIANCE_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0x94e8d02b975ff6bd1730fe68b82a01df369c4580",
+        "asks": 2,
+        "days": 1,
+        "first": "2026-12-05",
+        "last": "2026-12-05",
         "intents": [
           "SLA_COMPLIANCE_GENERAL"
         ]
@@ -161,201 +174,32 @@
         "intents": [
           "SLA_COMPLIANCE_GENERAL"
         ]
+      },
+      {
+        "wallet": "0xe1323ae7196b181ffdedff4092086c58879ec1c9",
+        "asks": 1,
+        "days": 1,
+        "first": "2026-12-05",
+        "last": "2026-12-05",
+        "intents": [
+          "CONTRACT_OBLIGATION_AUDIT_GENERAL"
+        ]
+      },
+      {
+        "wallet": "0xb773389ece014101d50fa7c5ce0d31108783a6cc",
+        "asks": 1,
+        "days": 1,
+        "first": "2026-12-07",
+        "last": "2026-12-07",
+        "intents": [
+          "SLA_COMPLIANCE_GENERAL"
+        ]
       }
     ],
-    "checked_at": "2026-12-04T11:25:37.441Z",
+    "checked_at": "2026-12-07T19:42:48.950Z",
     "how_to_check_one": "https://devnode.telegraphprotocol.com/engine/v1/signal/<signal_hash> shows the paying wallet"
   },
   "asks": [
-    {
-      "at": "2026-11-21T12:44:16.493112Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0x2ac3869e7a107e98f50442da8d4b1fb76af282be803213dcfd7bef13ffd07be1",
-      "question": "Did GitHub Enterprise Cloud meet a 99.9% uptime SLA for 2026-Q3 (2026-07-01 to 2026-09-30 UTC)? Give the uptime percentage, outage minutes and the incidents cou"
-    },
-    {
-      "at": "2026-11-21T12:46:46.897582Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0xcefb32f487838b0f3ac8dff812d8842c594ca522c0d239fd85fe00574f71b79b",
-      "question": "Did GitHub Enterprise Cloud meet a 99.9% uptime SLA for 2026-Q3 (2026-07-01 to 2026-09-30 UTC)? Give the uptime percentage, outage minutes and the incidents cou"
-    },
-    {
-      "at": "2026-11-21T12:47:22.829051Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0x36d9c3bcaae1e0512900f0f6035ac837de0d0610bbdf51b1e2db5468a31238a3",
-      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
-    },
-    {
-      "at": "2026-11-21T12:47:27.143144Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0x58533ab5e3542af5a28473eafb2369a26e2f7d5e6bdb282282cd8d123bce8515",
-      "question": "Did Mapbox APIs meet a 99.9% uptime SLA for 2026-09 (2026-09-01 to 2026-09-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
-    },
-    {
-      "at": "2026-11-21T12:47:38.714406Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0xd43a028aa3a573152e865139f534ec833b8e03f88f8a9f1487f62d821ec2fee9",
-      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
-    },
-    {
-      "at": "2026-11-21T12:47:57.71097Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0xcafb04ea3fdb37a82c1dd0b9ec47231130e715c0b74aa15c753748b77714671b",
-      "question": "Did Mailgun API, SMTP and Outbound Delivery meet a 99.99% uptime SLA for 2026-07 (2026-07-01 to 2026-07-31 UTC)? Give the uptime percentage, outage minutes and "
-    },
-    {
-      "at": "2026-11-21T12:48:32.588757Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0xb50fc417ed0fe036cc14e2265e06fe37c73a1d5372f29e06cb1ce3da9ab794cc",
-      "question": "Did DigitalOcean CPU Droplets meet a 99.99% uptime SLA for 2026-05 (2026-05-01 to 2026-05-31 UTC)? Give the uptime percentage, outage minutes and the incidents "
-    },
-    {
-      "at": "2026-11-21T12:49:12.11142Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0xd5fdc0e98a2b118e553e47c83eed5d3a7f76cd2e19596f77217b174820666acd",
-      "question": "Did Sanity Service meet a 99.9% uptime SLA for 2026-05 (2026-05-01 to 2026-05-31 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
-    },
-    {
-      "at": "2026-11-21T12:49:44.107593Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0x84272a73d0a4eef87900fa01613d0fba8affb7e88688c9d9ddfe966fa0329e8c",
-      "question": "Did Atlassian Jira Software Jira meet a 99.9% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incident"
-    },
-    {
-      "at": "2026-11-21T12:50:22.386333Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0xab7fd33385ed05667798ee61c9cf1be7e41ae66bd10e4136d73911d3e8e7d810",
-      "question": "Did Sanity Service meet a 99.9% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
-    },
-    {
-      "at": "2026-11-21T12:51:32.067339Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0xcb4e06c1a610f0df3ebefd1be3e2ceaaac8ad97314309dee7203d12cd8a85c02",
-      "question": "Did Prisma Covered Services meet a 99.95% uptime SLA for 2026-09 (2026-09-01 to 2026-09-30 UTC)? Give the uptime percentage, outage minutes and the incidents co"
-    },
-    {
-      "at": "2026-11-21T12:53:54.270857Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0xef15fb96e4070f57dd87944e91880bb5527a8056ca73ce7241ec8d05072b226d",
-      "question": "Did Buildkite Platform and Pipelines meet a 99.95% uptime SLA for 2026-08 (2026-08-01 to 2026-08-31 UTC)? Give the uptime percentage, outage minutes and the inc"
-    },
-    {
-      "at": "2026-11-21T12:56:42.65594Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0xaddf0e2b00a8d7ef10f34456fd7453f3c99936e9f538ec00ca7c530142efdd79",
-      "question": "Did Buildkite Hosted Agents meet a 99.5% uptime SLA for 2026-08 (2026-08-01 to 2026-08-31 UTC)? Give the uptime percentage, outage minutes and the incidents cou"
-    },
-    {
-      "at": "2026-11-21T12:59:34.029458Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0x32381e3a1efbb1cf33a678d3bfbd86936cb3756b809b35d01c335d237751b163",
-      "question": "Did Jira Service Management meet a 99.9% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents cou"
-    },
-    {
-      "at": "2026-11-21T13:02:22.451701Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0x93deda2db47f4009c589b143b0e4bc34781ba21037395753d7c60a47c1345d1d",
-      "question": "Did Mailgun API, SMTP and Outbound Delivery meet a 99.99% uptime SLA for 2026-06 (2026-06-01 to 2026-06-30 UTC)? Give the uptime percentage, outage minutes and "
-    },
-    {
-      "at": "2026-11-21T13:05:13.640271Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0x0df813c5a2001e1935c61021b9559385032cb92226fb1c406f46ddcd2efcdec3",
-      "question": "Did Twilio Services APIs meet a 99.95% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents count"
-    },
-    {
-      "at": "2026-11-21T13:07:35.274916Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0xd2704808e1fb34194c264e6219ae3b7c37c7c942ea515e8022907062d4c89d0a",
-      "question": "Did Confluence meet a 99.9% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
-    },
-    {
-      "at": "2026-11-21T13:10:23.864039Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0xac69625211846354e7e5cf2c02cff18f7a5fc0cf11ddc1f214cbe32f58300bd5",
-      "question": "Did Atlassian Jira Software Jira meet a 99.9% uptime SLA for 2026-07 (2026-07-01 to 2026-07-31 UTC)? Give the uptime percentage, outage minutes and the incident"
-    },
-    {
-      "at": "2026-11-21T13:12:44.472501Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0x2e661eea0d2183eb282235d14de40d0418f7c338588a7a1a096cbb654235794a",
-      "question": "Did Jira Service Management meet a 99.9% uptime SLA for 2026-06 (2026-06-01 to 2026-06-30 UTC)? Give the uptime percentage, outage minutes and the incidents cou"
-    },
-    {
-      "at": "2026-11-21T13:15:32.908807Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0x593eafe95305e2187eb4b2eb8da91787b2e6e8b2dd6c147c18945d44fcc3ce16",
-      "question": "Did Mailgun API, SMTP and Outbound Delivery meet a 99.99% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and "
-    },
-    {
-      "at": "2026-11-21T13:18:23.355065Z",
-      "intent": "SLA_COMPLIANCE_GENERAL",
-      "status": "success",
-      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
-      "ours": true,
-      "signal_hash": "0x3b4d8a9dfb77075c13f360edacde0e75a81bfc89274d52c393eacf23c0071934",
-      "question": "Did DigitalOcean CPU Droplets meet a 99.99% uptime SLA for 2026-08 (2026-08-01 to 2026-08-31 UTC)? Give the uptime percentage, outage minutes and the incidents "
-    },
     {
       "at": "2026-11-23T13:37:02.648378Z",
       "intent": "SLA_COMPLIANCE_GENERAL",
@@ -1273,6 +1117,195 @@
       "ours": null,
       "signal_hash": "0x6d6f860b0b02eca743d15239e5203efd020aee6ff90450472e767dd931424d71",
       "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
+    },
+    {
+      "at": "2026-12-04T13:06:00.827051Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0xfac26e440892ffe7c16f56b49c554dfa6a4bd2cfb5aadb416139bbf894c0b96d",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-11 (2026-11-01 to 2026-11-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-04T13:06:09.006699Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x7bd3be91e329019f8d1087255d85faa185e91ada775a52318158394a2706b9d2",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
+    },
+    {
+      "at": "2026-12-04T13:47:06.094609Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0x8b8225143d3cc7f0356a4e58e6427f17eda7a580391d31400e33f7cffcbdca42",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-11 (2026-11-01 to 2026-11-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-04T13:47:20.762472Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0xcbb4dc40e6b7b353573c97b40c3da3e209be32c39e278356dbceb53351e3ba85",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
+    },
+    {
+      "at": "2026-12-04T14:31:39.538537Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0x14e618d545d5b8e3d4cbad03956b8046a1bdec39b23c5f3582ef4d21d21ddea8",
+      "question": "Did Infura Ethereum meet a 99.9% uptime SLA for 2026-06 (2026-06-01 to 2026-06-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-04T14:31:54.102917Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0x3ef4525c028b2e3cdd279af55fcac88092a86a070d289bf22b702c35511c944d",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Infura SLA (null). Credits must be requested by em"
+    },
+    {
+      "at": "2026-12-04T16:07:46.771374Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0xabd67fb8a4c1cc65c430c45ec2f6ee84ad9628822bd5dcaa637122e521417419",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-11 (2026-11-01 to 2026-11-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-04T16:08:06.107976Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0xb92e0e7440430e8089e0fdef78d2dcb0ed84003958cc2e6b99631866b574d521",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
+    },
+    {
+      "at": "2026-12-05T11:28:01.310168Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x94e8d02b975ff6bd1730fe68b82a01df369c4580",
+      "ours": false,
+      "signal_hash": "0x6b1645ef8bd3ccfffded77e88bc43338ddc6e3124ecaa7b4cb6589d615aeaa9c",
+      "question": "Review our fictional Jira Premium contract for April 2022 (UTC). Our fictional customer account records 4–6 April, 48 consecutive hours of complete Jira unavail"
+    },
+    {
+      "at": "2026-12-05T11:28:01.313349Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x94e8d02b975ff6bd1730fe68b82a01df369c4580",
+      "ours": false,
+      "signal_hash": "0x32f622f9d783adf061f34006f4ba0a74fe8157ac7e95fee32dff30a284bb12e0",
+      "question": "Review our fictional Jira Premium contract for April 2022 (UTC). Our fictional customer account records 4–6 April, 48 consecutive hours of complete Jira unavail"
+    },
+    {
+      "at": "2026-12-05T19:54:50.034049Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": "0xe1323ae7196b181ffdedff4092086c58879ec1c9",
+      "ours": false,
+      "signal_hash": "0x8b3154fe5ee79b49920d96be9888aaba2bce5b4dfe8fb8dc3862fb04b4de2e24",
+      "question": "[intent] CONTRACT_OBLIGATION_AUDIT_GENERAL → {\"contract\":\"Vendor shall deliver the design spec by 2026-03-01 and the beta release by 2026-06-30. Status as of 20"
+    },
+    {
+      "at": "2026-12-05T23:07:08.634522Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0xf4b826db650c847e22af149333e0eb887a85c62529d9264244c7ab5b0b1ba789",
+      "question": "Did Infura Solana meet a 99.9% uptime SLA for 2026-03 (2026-03-01 to 2026-03-31 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-05T23:07:25.267845Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0x35d4e21437cbc6aaeea798c13ced4425b7af2f15d81f15c5c1464b5304b8657f",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Infura SLA (null). Credits must be requested by em"
+    },
+    {
+      "at": "2026-12-07T09:00:47.707136Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0x20941ece1db3c02eaa8cdc98aac38e45394101f6e5f28c9b63ba7d0c8664958b",
+      "question": "Did Bitbucket Premium meet a 99.9% uptime SLA for 2026-11?"
+    },
+    {
+      "at": "2026-12-07T09:02:10.766557Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0xe86a146dd05bb5ba3dda1a21df4df136f35bde5481f787b356bad1a8de12fec3",
+      "question": "Did Bitbucket Premium meet a 99.9% uptime SLA for 2026-11?"
+    },
+    {
+      "at": "2026-12-07T09:22:44.822311Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0xac15502f6238e45aafd6c182ad85fac088032dc2e5b818b755bb00d2cdbe6ec7",
+      "question": "Did Bitbucket meet a 99.9% uptime SLA for 2026-11 (2026-11-01 to 2026-11-30 UTC)? Give the uptime percentage, outage minutes and the incidents counted."
+    },
+    {
+      "at": "2026-12-07T09:24:23.754738Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0x4e9a31bdd847315835fac25459dc8a1d72dc1463ff5a53647c64f8b7a5f3b039",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Bitbucket SLA (https://www.atlassian.com/legal/sla"
+    },
+    {
+      "at": "2026-12-07T09:27:45.593938Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0x9369993c9387d58edf1ec4259baef97531601c80edd9b11c2a196093cd2bd3b5",
+      "question": "Did Vercel Services (content serving) meet a 99.99% uptime SLA for 2026-10 (2026-10-01 to 2026-10-31 UTC)? Give the uptime percentage, outage minutes and the in"
+    },
+    {
+      "at": "2026-12-07T09:29:34.512303Z",
+      "intent": "CONTRACT_OBLIGATION_AUDIT_GENERAL",
+      "status": "success",
+      "wallet": null,
+      "ours": null,
+      "signal_hash": "0x2a2717088fed508b0eec805ab3251cb8a30b9f437916a019490aa2587533ec98",
+      "question": "What must the customer do to receive a service credit under this SLA, by when, and where must the request go? Vercel SLA (https://vercel.com/legal/sla). you mus"
+    },
+    {
+      "at": "2026-12-07T11:04:16.829133Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0x2d87b538e3bed8c9c44df502b3a816d76da09a31",
+      "ours": true,
+      "signal_hash": "0x7c97035789fb69316726b040f75ee31458cec9d5d29e418143d5f1a5e0da1b4c",
+      "question": "Did Netlify meet its uptime SLA for 2026-08? Give the uptime percentage."
+    },
+    {
+      "at": "2026-12-07T14:58:45.257666Z",
+      "intent": "SLA_COMPLIANCE_GENERAL",
+      "status": "success",
+      "wallet": "0xb773389ece014101d50fa7c5ce0d31108783a6cc",
+      "ours": false,
+      "signal_hash": "0x08ccaa0d06f84dd11ddfeff5a62f8e9ecfb9d760c6e164dfb57cdafcfda5a19d",
+      "question": "Did bitbucket premium keep its uptime promise last month?"
     }
   ]
 }
