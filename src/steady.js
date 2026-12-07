@@ -41,3 +41,6 @@ export function steadyLine(s) {
   if (!s.verdict) return 'not checked by Steady (Steady could not be reached)';
   return `checked by Steady before sending: ${s.verdict}`;
 }
+
+// the same, short enough for the cost column
+export const steadyShort = (s) => (!s ? null : s.verdict ? `Steady check: ${s.verdict}` : 'Steady: not reached');

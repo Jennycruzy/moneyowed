@@ -9,7 +9,7 @@ import { draftClaim } from './claim.js';
 import { fmtCoin, COINS } from './argus.js';
 import { page, phead, esc, money, pct, dt, dayOnly, longDay, closesAt, badge } from './views.js';
 import { lastDay, checkCredit, asOf } from './engine.js';
-import { steadyLine } from './steady.js';
+import { steadyLine, steadyShort } from './steady.js';
 // Checks saved before last_day existed still read right.
 const lastOf = (r) => r.last_day || lastDay(r.deadline, r.period_utc_offset_hours || 0);
 
@@ -284,7 +284,7 @@ ${ctHtml}
     return 'Paid through Telegraph escrow on testnet (Ethereum Sepolia, test USDC).';
   };
   // an answer paid on Solana or Base links its transaction on that chain's explorer
-  const paidOnHtml = (o) => (o.paid_on ? `<br><span class="fine">USDC on ${o.paid_on.tx_url ? `<a href="${esc(o.paid_on.tx_url)}" rel="noopener">${esc(o.paid_on.chain)}</a>` : esc(o.paid_on.chain)}${o.paid_on.steady ? ` · <span title="${esc((o.paid_on.steady.reasons || []).join('; '))}">${esc(steadyLine(o.paid_on.steady))}</span>` : ''}</span>` : '');
+  const paidOnHtml = (o) => (o.paid_on ? `<br><span class="fine">USDC on ${o.paid_on.tx_url ? `<a href="${esc(o.paid_on.tx_url)}" rel="noopener">${esc(o.paid_on.chain)}</a>` : esc(o.paid_on.chain)}</span>${o.paid_on.steady ? `<br><span class="fine" title="${esc(steadyLine(o.paid_on.steady))}${o.paid_on.steady.reasons?.length ? `: ${esc(o.paid_on.steady.reasons.join('; '))}` : ''}">${esc(steadyShort(o.paid_on.steady))}</span>` : ''}` : '');
   function claimPage(id, { human = true } = {}) {
     const row = db.getCheck(id);
     if (!row) return null;

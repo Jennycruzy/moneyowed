@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Telegraph } from '../src/telegraph.js';
-import { steadyChecker, steadyFromEnv, steadyCluster, steadyLine } from '../src/steady.js';
+import { steadyChecker, steadyFromEnv, steadyCluster, steadyLine, steadyShort } from '../src/steady.js';
 import { compare } from '../src/evidence.js';
 
 const KEY = '0x' + '11'.repeat(32);
@@ -76,6 +76,7 @@ test('the evidence row says Steady checked the payment', () => {
   const row = compare(purchase, { uptime_pct: 99.3618 }, { uptime_pct: 99.3618, threshold_pct: 99.9 }, { params: { period: '2026-11' } });
   assert.deepEqual(row.paid_on.steady, { verdict: 'ok', reasons: [], error: null, digest: '0xabc' });
   assert.equal(steadyLine(row.paid_on.steady), 'checked by Steady before sending: ok');
+  assert.equal(steadyShort(row.paid_on.steady), 'Steady check: ok'); assert.equal(steadyShort({ verdict: null }), 'Steady: not reached');
   assert.equal(steadyLine({ verdict: null, error: 'x' }), 'not checked by Steady (Steady could not be reached)');
 });
 
