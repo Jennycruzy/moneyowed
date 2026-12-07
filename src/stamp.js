@@ -10,6 +10,7 @@ import {
   setTransactionMessageLifetimeUsingBlockhash, signTransactionMessageWithSigners,
 } from '@solana/kit';
 import { base58 } from '@scure/base';
+import { steadyFromEnv, steadyCluster } from './steady.js';
 
 export const MEMO_PROGRAM = 'MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr';
 export const STAMP_RPC = { devnet: 'https://api.devnet.solana.com', 'mainnet-beta': 'https://api.mainnet-beta.solana.com' };
@@ -20,7 +21,7 @@ export const stampExplorer = (sig, cluster = 'devnet') => `https://explorer.sola
 export function stampSettings(env = process.env) {
   const secret = env.SOLANA_STAMP_KEY || env.SOLANA_PRIVATE_KEY || null;
   const cluster = String(env.MONEYOWED_NETWORK || 'testnet').toLowerCase() === 'mainnet' ? 'mainnet-beta' : 'devnet';
-  return { on: Boolean(secret) && env.MONEYOWED_STAMP !== 'off', secret, cluster, rpc: env.SOLANA_RPC || STAMP_RPC[cluster] };
+  return { on: Boolean(secret) && env.MONEYOWED_STAMP !== 'off', secret, cluster, rpc: env.SOLANA_RPC || STAMP_RPC[cluster], steady: steadyFromEnv(env) };
 }
 
 // Build and sign the memo transaction; returns { signature, wire } (base64). Sends nothing.
@@ -40,17 +41,20 @@ const rpcCall = async (fetchImpl, rpc, method, params) => {
   return j.result;
 };
 
-// Write the memo and wait until it is confirmed. Returns { signature, url, cluster, slot }.
+// Write the memo and wait until it is confirmed. Returns { signature, url, cluster, slot, steady }.
 export async function stamp({ checkId, sha256, settings = stampSettings(), fetchImpl = fetch, waitMs = 45000 }) {
   if (!settings.on) throw new Error('stamping is off: set SOLANA_STAMP_KEY (or SOLANA_PRIVATE_KEY)');
   const { value: { blockhash, lastValidBlockHeight } } = await rpcCall(fetchImpl, settings.rpc, 'getLatestBlockhash', [{ commitment: 'confirmed' }]);
   const { signature, wire, payer } = await signStamp({ secret: settings.secret, memo: memoFor(checkId, sha256), blockhash: { blockhash, lastValidBlockHeight: BigInt(lastValidBlockHeight) } });
+  // Steady tries the signed stamp on Solana without sending it; a block means it is never sent
+  const steady = settings.steady ? await settings.steady({ wallet: payer, transaction: wire, cluster: steadyCluster(settings.cluster) }) : null;
+  if (steady?.verdict === 'block') { const e = new Error(`Steady blocked the stamp before it was sent: ${(steady.reasons || []).join('; ') || 'no reason given'}`); e.steady = steady; throw e; }
   await rpcCall(fetchImpl, settings.rpc, 'sendTransaction', [wire, { encoding: 'base64', preflightCommitment: 'confirmed' }]);
   const t0 = Date.now();
   while (Date.now() - t0 < waitMs) {
     const st = (await rpcCall(fetchImpl, settings.rpc, 'getSignatureStatuses', [[signature]])).value[0];
     if (st?.err) throw new Error(`stamp failed on chain: ${JSON.stringify(st.err)}`);
-    if (st && (st.confirmationStatus === 'confirmed' || st.confirmationStatus === 'finalized')) return { signature, url: stampExplorer(signature, settings.cluster), cluster: settings.cluster, slot: st.slot, payer };
+    if (st && (st.confirmationStatus === 'confirmed' || st.confirmationStatus === 'finalized')) return { signature, url: stampExplorer(signature, settings.cluster), cluster: settings.cluster, slot: st.slot, payer, ...(steady && { steady }) };
     await new Promise((ok) => setTimeout(ok, 1500));
   }
   throw new Error(`stamp ${signature} not confirmed within ${waitMs / 1000} s`);

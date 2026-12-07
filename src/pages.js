@@ -170,7 +170,8 @@ ${err ? `<section class="panel"><p><b>Not read.</b> ${esc(err.message)}</p>${rea
     const st = db.getStamp?.(id);
     if (!st || !st.signature) return '';
     const net = st.cluster === 'mainnet-beta' ? 'Solana' : `Solana ${st.cluster}`;
-    return `<p class="fine">Proof fingerprint written to ${esc(net)} at ${dt(st.at)} UTC: <a href="${esc(st.url)}" rel="noopener">sha256 ${esc(st.proof_sha256.slice(0, 16))}…</a>. If the vendor later edits its status history, this shows what the records said when the check was made. Check the file against it: <code style="word-break:break-all">node bin/moneyowed.js verify moneyowed-proof-${esc(id)}.json --stamp ${esc(st.signature)}</code></p>`;
+    const sty = st.steady ? ` ${st.steady.verdict ? `Steady checked the stamp before it was sent: ${esc(st.steady.verdict)}${st.steady.reasons?.length ? ` (${esc(st.steady.reasons.join('; '))})` : ''}.` : 'Steady could not be reached, so the stamp was sent unchecked.'}` : '';
+    return `<p class="fine">Proof fingerprint written to ${esc(net)} at ${dt(st.at)} UTC: <a href="${esc(st.url)}" rel="noopener">sha256 ${esc(st.proof_sha256.slice(0, 16))}…</a>. If the vendor later edits its status history, this shows what the records said when the check was made.${sty} Check the file against it: <code style="word-break:break-all">node bin/moneyowed.js verify moneyowed-proof-${esc(id)}.json --stamp ${esc(st.signature)}</code></p>`;
   }
 
   function checkPage(id) {

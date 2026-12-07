@@ -23,6 +23,7 @@ export function openDb(file = path.resolve(process.env.MONEYOWED_DATA || 'data',
   `);
   // sales made before renewal packs were sold have no product column: add it (a check, unless it says otherwise)
   try { db.exec('ALTER TABLE sales ADD COLUMN product TEXT'); } catch {}
+  try { db.exec('ALTER TABLE stamps ADD COLUMN steady TEXT'); } catch {}
   return {
     db,
     newId: () => crypto.randomBytes(6).toString('base64url'),
@@ -67,10 +68,10 @@ export function openDb(file = path.resolve(process.env.MONEYOWED_DATA || 'data',
     },
     allSales(limit = 500) { return db.prepare('SELECT * FROM sales ORDER BY id DESC LIMIT ?').all(limit).map((x) => ({ ...x, product: x.product || 'check' })); },
     saveStamp(st) {
-      db.prepare('INSERT OR REPLACE INTO stamps (check_id, at, proof_sha256, signature, url, cluster, slot, error) VALUES (?,?,?,?,?,?,?,?)')
-        .run(st.check_id, new Date().toISOString(), st.proof_sha256, st.signature || null, st.url || null, st.cluster || null, st.slot == null ? null : Number(st.slot), st.error || null);
+      db.prepare('INSERT OR REPLACE INTO stamps (check_id, at, proof_sha256, signature, url, cluster, slot, error, steady) VALUES (?,?,?,?,?,?,?,?,?)')
+        .run(st.check_id, new Date().toISOString(), st.proof_sha256, st.signature || null, st.url || null, st.cluster || null, st.slot == null ? null : Number(st.slot), st.error || null, st.steady ? JSON.stringify(st.steady) : null);
     },
-    getStamp(checkId) { return db.prepare('SELECT * FROM stamps WHERE check_id = ?').get(checkId) || null; },
+    getStamp(checkId) { const r = db.prepare('SELECT * FROM stamps WHERE check_id = ?').get(checkId); if (!r) return null; let steady = null; try { steady = r.steady ? JSON.parse(r.steady) : null; } catch {} return { ...r, steady }; },
     stampsToday() { return db.prepare('SELECT COUNT(*) n FROM stamps WHERE at >= ?').get(new Date().toISOString().slice(0, 10)).n; },
     getClaim(checkId) { return db.prepare('SELECT * FROM claims WHERE check_id = ?').get(checkId) || null; },
   };

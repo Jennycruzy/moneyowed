@@ -53,3 +53,43 @@ test('readStamp reads the memo and the block time back from chain', async () => 
   const r = await readStamp({ signature: 'sig', rpc: 'x', fetchImpl });
   assert.equal(r.sha256, SHA); assert.equal(r.check_id, 'a1'); assert.equal(r.block_time, '2025-12-04T12:06:40.000Z'); assert.equal(r.ok, true);
 });
+
+const rpcOk = (seen) => async (url, init) => {
+  const { method } = JSON.parse(init.body); seen.push(method);
+  const result = method === 'getLatestBlockhash' ? { value: { blockhash: BH, lastValidBlockHeight: 100 } }
+    : method === 'sendTransaction' ? 'sig' : { value: [{ confirmationStatus: 'confirmed', slot: 7, err: null }] };
+  return { json: async () => ({ result }) };
+};
+
+test('on mainnet, Steady sees the signed stamp before it is sent, and its verdict is kept', async () => {
+  const seen = []; let asked;
+  const steady = async (x) => { asked = x; return { verdict: 'ok', reasons: [] }; };
+  const st = await stamp({ checkId: 'a1', sha256: SHA, settings: { on: true, secret: secret(), cluster: 'mainnet-beta', rpc: 'http://rpc', steady }, fetchImpl: rpcOk(seen), waitMs: 5000 });
+  assert.equal(asked.cluster, 'mainnet'); assert.equal(asked.wallet, st.payer);
+  assert.ok(Buffer.from(asked.transaction, 'base64').includes(Buffer.from(memoFor('a1', SHA))));
+  assert.deepEqual(st.steady, { verdict: 'ok', reasons: [] }); assert.ok(seen.includes('sendTransaction'));
+});
+
+test('Steady blocks the stamp: it is never sent, and why is kept', async () => {
+  const seen = [];
+  const steady = async () => ({ verdict: 'block', reasons: ['A token account would change owner'] });
+  await assert.rejects(stamp({ checkId: 'a1', sha256: SHA, settings: { on: true, secret: secret(), cluster: 'mainnet-beta', rpc: 'http://rpc', steady }, fetchImpl: rpcOk(seen) }),
+    (e) => /^Steady blocked the stamp before it was sent: A token account/.test(e.message) && e.steady.verdict === 'block');
+  assert.ok(!seen.includes('sendTransaction'));
+});
+
+test('stamp settings turn Steady on with its key', () => {
+  assert.equal(stampSettings({ SOLANA_STAMP_KEY: 'k' }).steady, null);
+  assert.equal(typeof stampSettings({ SOLANA_STAMP_KEY: 'k', STEADY_KEY: 's' }).steady, 'function');
+});
+
+import path from 'node:path';
+import { openDb } from '../src/db.js';
+import { tmpDir } from './tmpdir.js';
+test('a stamp keeps Steady\'s verdict in the database (and older stamps read back with none)', () => {
+  const db = openDb(path.join(tmpDir('stamp-'), 'm.sqlite'));
+  db.saveStamp({ check_id: 'a1', proof_sha256: SHA, signature: 's', url: 'u', cluster: 'mainnet-beta', slot: 1, steady: { verdict: 'caution', reasons: ['Memo'] } });
+  db.saveStamp({ check_id: 'a2', proof_sha256: SHA, signature: 's2', url: 'u', cluster: 'devnet', slot: 2 });
+  assert.deepEqual(db.getStamp('a1').steady, { verdict: 'caution', reasons: ['Memo'] });
+  assert.equal(db.getStamp('a2').steady, null);
+});

@@ -1,0 +1,55 @@
+{
+ "check_id": "P18Q0z2a",
+ "stamp": {
+  "signature": "4gaYrjAE13UznjJZbXfArg9bJXKtpkJ7mXMsnQXqv2p9A5wAiaopHNRZuMUMaGbivp36aqKRZou6hfUecPv6iw3V",
+  "url": "https://explorer.solana.com/tx/4gaYrjAE13UznjJZbXfArg9bJXKtpkJ7mXMsnQXqv2p9A5wAiaopHNRZuMUMaGbivp36aqKRZou6hfUecPv6iw3V",
+  "cluster": "mainnet-beta",
+  "slot": 478538919,
+  "proof_sha256": "ade9ad08393922f51e196d9640fb025c0a6e94df4bb2dec4546ddc96781112c5"
+ },
+ "steady": {
+  "verdict": "caution",
+  "reasons": [
+   "It calls 1 program(s) Steady does not recognise: Memo\u2026fcHr"
+  ],
+  "simulation_ok": true,
+  "memo": {
+   "body": {
+    "wallet": "6Y1dgKhpGjf13d46i7YMFgFzXmwtVrEpbCuJxbmTUg5x",
+    "result": {
+     "verdict": "caution",
+     "cluster": "mainnet",
+     "reasons": [
+      "It calls 1 program(s) Steady does not recognise: Memo\u2026fcHr"
+     ],
+     "simulation": {
+      "ok": true,
+      "logsTail": [
+       "Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr invoke [1]",
+       "Program log: Memo (len 102): \"moneyowed proof sha256:ade9ad08393922f51e196d9640fb025c0a6e94df4bb2dec4546ddc96781112c5 check:P18Q0z2a\"",
+       "Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr consumed 37635 of 200000 compute units",
+       "Program MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr success"
+      ]
+     },
+     "signerChanges": [
+      {
+       "mint": "SOL",
+       "symbol": "SOL",
+       "delta": -5e-06
+      }
+     ],
+     "ownerChanges": [],
+     "programs": [
+      "MemoSq4gqABAXKb96qnH8TysNcWxMyWCqXgDLGmfcHr"
+     ],
+     "recipients": [],
+     "evidence": []
+    }
+   },
+   "digest": "4735ce1e71035b4ea742dc5dc96c5e44dd6a4092bceadfe7b52446a80e9ff9b6",
+   "signer": "0x364C521eee6694304f22b8eAFA8F618c08e8f5b2",
+   "signature": "0x98da6631389433df50f733b6bc8ec45f43725577cfab42abc98a2df35eb19e8a49e288e471c0154de767c3d4c594e9270864ee737c91c2375299e97195be4e621b"
+  },
+  "checked_at": "2026-12-07T09:38:30.893Z"
+ }
+}

@@ -148,7 +148,7 @@ async function startStamp(id, result) {
   try { proof = keepProof(id, result); } catch (e) { return; }
   if (!STAMP.on || db.stampsToday() >= STAMP_DAY) return;
   try { db.saveStamp({ check_id: id, proof_sha256: proof.proof_sha256, ...(await stamp({ checkId: id, sha256: proof.proof_sha256, settings: STAMP })) }); }
-  catch (e) { db.saveStamp({ check_id: id, proof_sha256: proof.proof_sha256, error: String(e.message).slice(0, 300) }); }
+  catch (e) { db.saveStamp({ check_id: id, proof_sha256: proof.proof_sha256, error: String(e.message).slice(0, 300), steady: e.steady || null }); }
 }
 
 // Agents buy a check over x402 (USDC on Base or Solana). The seller is made on the first request, since it asks the
