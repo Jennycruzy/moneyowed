@@ -24,20 +24,27 @@ export async function buySecondOpinions(tg, result, { bucket, checkId, ownMinerI
   for (const m of SECOND_OPINION_MINERS) plan.push({ minerId: m, label: `direct pick ${m}` });
   const own = ownIds(ownMinerId);
   if (own.length) plan.push({ minerId: own[0], label: 'our scoped SLA miner (disclosed: run by the same team)' });
-  const out = [];
-  const asked = new Set();
-  for (const p of plan) {
-    if (p.minerId && asked.has(String(p.minerId))) { out.push({ label: p.label, skipped: 'Telegraph routing already bought this miner\'s answer; not paying twice for the same fact' }); continue; }
+  // Telegraph routing goes first, so the direct picks know which miner it already paid; the direct picks are then bought
+  // at the same time (each Solana payment waits for Steady's check, so one after another would take minutes)
+  const one = async (p) => {
     try {
       const cached = reuse?.(q, p.minerId);
       const purchase = cached || await tg.ask(q, { minerId: p.minerId, bucket, checkId });
-      if (purchase.miner_id) asked.add(String(purchase.miner_id));
-      out.push({ ...compare(purchase, result, s, q, { own: isOwn(own, purchase.miner_id) }), label: p.label, reused: Boolean(cached) });
+      return { purchase, row: { ...compare(purchase, result, s, q, { own: isOwn(own, purchase.miner_id) }), label: p.label, reused: Boolean(cached) } };
     } catch (e) {
-      if (e instanceof SpendLimitError) { out.push({ label: p.label, error: e.message, code: 'LIMIT_REACHED' }); break; }
-      out.push({ label: p.label, error: e.message });
+      return { row: e instanceof SpendLimitError ? { label: p.label, error: e.message, code: 'LIMIT_REACHED' } : { label: p.label, error: e.message } };
     }
-  }
+  };
+  const first = await one(plan[0]);
+  const out = [first.row];
+  if (first.row.code === 'LIMIT_REACHED') return { question: q, opinions: out };
+  const asked = new Set(first.purchase?.miner_id ? [String(first.purchase.miner_id)] : []);
+  const rest = plan.slice(1).map((p) => {
+    if (p.minerId && asked.has(String(p.minerId))) return { row: { label: p.label, skipped: 'Telegraph routing already bought this miner\'s answer; not paying twice for the same fact' } };
+    if (p.minerId) asked.add(String(p.minerId));
+    return one(p);
+  });
+  for (const r of await Promise.all(rest)) out.push(r.row);
   return { question: q, opinions: out };
 }
 

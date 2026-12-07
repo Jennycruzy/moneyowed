@@ -78,3 +78,34 @@ test('the evidence row says Steady checked the payment', () => {
   assert.equal(steadyLine(row.paid_on.steady), 'checked by Steady before sending: ok');
   assert.equal(steadyLine({ verdict: null, error: 'x' }), 'not checked by Steady (Steady could not be reached)');
 });
+
+import { buySecondOpinions, SECOND_OPINION_MINERS } from '../src/evidence.js';
+const RESULT = { vendor: 'bitbucket', vendor_name: 'Bitbucket', period: '2026-11', period_start: '2026-11-01T00:00:00Z', period_end: '2026-12-01T00:00:00Z', regions: [], services: [{ service: 'Bitbucket', credit_pct: 10, threshold_pct: 99.9, uptime_pct: 99.3618 }] };
+
+test('second opinions: routing first, then the direct picks at the same time, never paying the routed miner twice', async () => {
+  const log = []; let open = 0, most = 0;
+  const routed = SECOND_OPINION_MINERS[0];
+  const tg = { ask: async (q, { minerId }) => {
+    open++; most = Math.max(most, open); log.push(minerId);
+    await new Promise((r) => setTimeout(r, 30)); open--;
+    return { miner_id: minerId ?? routed, status: 200, paid: true, cost_usd: 0.01, answer: { uptime_pct: 99.3618, compliant: false } };
+  } };
+  const t = Date.now();
+  const r = await buySecondOpinions(tg, RESULT, { bucket: 'b', ownMinerId: '6198' });
+  assert.equal(log[0], null, 'routing first');
+  assert.ok(!log.slice(1).includes(routed), 'routed miner not bought again');
+  assert.equal(r.opinions.find((o) => o.label === `direct pick ${routed}`).skipped.startsWith('Telegraph routing already bought'), true);
+  assert.ok(most >= 2, 'direct picks overlap'); assert.ok(Date.now() - t < 30 * log.length, 'faster than one after another');
+  assert.deepEqual(r.opinions.map((o) => o.label), ['Telegraph routing (auto)', ...SECOND_OPINION_MINERS.map((m) => `direct pick ${m}`), 'our scoped SLA miner (disclosed: run by the same team)']);
+});
+
+test('asks paid at the same time cannot pass the daily limit together', async () => {
+  const fetchImpl = async (url, init) => (init.headers['X-PAYMENT'] ? (await new Promise((r) => setTimeout(r, 30)), res(200, ANSWER)) : res(402, CHALLENGE));
+  const L = { rows: [], spentToday() { return this.rows.reduce((t, p) => t + p.cost_usd, 0); }, record(p) { this.rows.push(p); } };
+  const tg = new Telegraph({ privateKey: KEY, ledger: L, fetchImpl, solana: payer({ verdict: 'ok', reasons: [] }), limits: { perBucketUsd: 0.02, globalUsd: 3 } });
+  const q = { intent: 'SLA_COMPLIANCE_GENERAL', params: { service: 'bitbucket', period: '2026-11' } };
+  const out = await Promise.allSettled([1, 2, 3].map((m) => tg.ask(q, { minerId: String(m), bucket: 'b' })));
+  assert.equal(out.filter((o) => o.status === 'fulfilled' && o.value.paid).length, 2);
+  assert.match(out.find((o) => o.status === 'rejected').reason.message, /daily limit for this user reached/);
+  assert.equal(tg.pending.length, 0, 'nothing left counted as under way');
+});

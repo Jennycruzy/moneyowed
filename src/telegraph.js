@@ -40,6 +40,7 @@ export class Telegraph {
     this.fetch = fetchImpl;
     this.payers = payers ?? (solana !== undefined ? (solana ? [{ kind: 'solana', payer: solana }] : []) : payersFromEnv());
     this.payment = payment; // { mode: testnet|mainnet, maxAskUsd }: checked before anything is signed
+    this.pending = []; // payments under way: { bucket, cost }
   }
 
   // body: { intent, query, params }. minerId: direct pick, or null for the node's own routing.
@@ -64,18 +65,20 @@ export class Telegraph {
     const cost = Number(amount) / 1e6;
     const refused = refuseOffer({ network: e.network, costUsd: cost }, this.payment);
     if (refused) return this.#done({ body, minerId, bucket, checkId, status: 402, text: JSON.stringify(challenge), cost: 0, ms: Date.now() - t0, paid: false, error: refused, payment: { network: e.network, scheme: 'escrow', ...exactErrors } });
-    this.#checkLimits(bucket, cost);
-    const now = Math.floor(Date.now() / 1000);
-    const va = String(now - 30), vb = String(now + 80), nonce = crypto.randomBytes(16).toString('hex'); // node accepts windows up to 2 minutes
-    const msg = e.extra.message.replace('{from}', this.from).replace('{nonce}', nonce).replace('{validAfter}', va).replace('{validBefore}', vb);
-    const signature = await this.acct.signMessage({ message: msg });
-    const pay = { x402Version: 2, scheme: 'escrow', network: e.network, payload: { signature, authorization: { from: this.from, to: e.payTo.toLowerCase(), value: amount, validAfter: va, validBefore: vb, nonce } } };
-    r = await this.fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'X-PAYMENT': Buffer.from(JSON.stringify(pay)).toString('base64') }, body: JSON.stringify(body) });
-    const text = await r.text();
-    const rh = r.headers.get('x-telegraph-receipt');
-    let receipt = null;
-    if (rh) { try { receipt = JSON.parse(Buffer.from(rh, 'base64').toString('utf8')); } catch { receipt = rh; } }
-    return this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: r.ok ? cost : 0, ms: Date.now() - t0, paid: r.ok, receipt, nonce, payment: { network: e.network, scheme: 'escrow', ...exactErrors } });
+    const release = this.#hold(bucket, cost);
+    try {
+      const now = Math.floor(Date.now() / 1000);
+      const va = String(now - 30), vb = String(now + 80), nonce = crypto.randomBytes(16).toString('hex'); // node accepts windows up to 2 minutes
+      const msg = e.extra.message.replace('{from}', this.from).replace('{nonce}', nonce).replace('{validAfter}', va).replace('{validBefore}', vb);
+      const signature = await this.acct.signMessage({ message: msg });
+      const pay = { x402Version: 2, scheme: 'escrow', network: e.network, payload: { signature, authorization: { from: this.from, to: e.payTo.toLowerCase(), value: amount, validAfter: va, validBefore: vb, nonce } } };
+      r = await this.fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', 'X-PAYMENT': Buffer.from(JSON.stringify(pay)).toString('base64') }, body: JSON.stringify(body) });
+      const text = await r.text();
+      const rh = r.headers.get('x-telegraph-receipt');
+      let receipt = null;
+      if (rh) { try { receipt = JSON.parse(Buffer.from(rh, 'base64').toString('utf8')); } catch { receipt = rh; } }
+      return this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: r.ok ? cost : 0, ms: Date.now() - t0, paid: r.ok, receipt, nonce, payment: { network: e.network, scheme: 'escrow', ...exactErrors } });
+    } finally { release(); }
   }
 
   // Pay this ask in USDC through the node's x402 "exact" offer on the payer's chain. Returns { purchase } when the node
@@ -89,22 +92,34 @@ export class Telegraph {
     if (offer.refused) return { error: offer.refused };
     const refused = refuseOffer({ network: offer.network, costUsd: offer.cost_usd }, this.payment); // a payer that ignores refuse()
     if (refused) return { error: refused };
-    this.#checkLimits(bucket, offer.cost_usd);
-    const r = await this.fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...offer.headers }, body: JSON.stringify(body) });
-    const text = await r.text();
-    // refused payment: hand on. Any other failure is the miner's or the node's: record it, do not ask again.
-    if (r.status === 402) return { error: `${kind} payment not accepted (HTTP 402: the node did not take it; is the wallet funded with ${kind === 'solana' ? 'devnet' : 'Base Sepolia'} USDC?)` };
-    const steady = offer.steady ? { steady: offer.steady } : {};
-    if (!r.ok) return { purchase: this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: 0, ms: Date.now() - t0, paid: false, payment: { network: offer.network, scheme: 'exact', payer: payer.address, ...steady }, from: payer.address }) };
-    const settle = payer.settled(r);
-    const tx = settle?.transaction || null;
-    const link = payer.explorerTx || explorerTx;
-    const payment = { network: offer.network, scheme: 'exact', asset: offer.asset, pay_to: offer.pay_to, payer: payer.address, tx, tx_url: tx ? link(tx, offer.network) : null, ...steady };
-    return { purchase: this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: offer.cost_usd, ms: Date.now() - t0, paid: true, payment, from: payer.address }) };
+    const release = this.#hold(bucket, offer.cost_usd);
+    try {
+      const r = await this.fetch(url, { method: 'POST', headers: { 'content-type': 'application/json', ...offer.headers }, body: JSON.stringify(body) });
+      const text = await r.text();
+      // refused payment: hand on. Any other failure is the miner's or the node's: record it, do not ask again.
+      if (r.status === 402) return { error: `${kind} payment not accepted (HTTP 402: the node did not take it; is the wallet funded with ${kind === 'solana' ? 'devnet' : 'Base Sepolia'} USDC?)` };
+      const steady = offer.steady ? { steady: offer.steady } : {};
+      if (!r.ok) return { purchase: this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: 0, ms: Date.now() - t0, paid: false, payment: { network: offer.network, scheme: 'exact', payer: payer.address, ...steady }, from: payer.address }) };
+      const settle = payer.settled(r);
+      const tx = settle?.transaction || null;
+      const link = payer.explorerTx || explorerTx;
+      const payment = { network: offer.network, scheme: 'exact', asset: offer.asset, pay_to: offer.pay_to, payer: payer.address, tx, tx_url: tx ? link(tx, offer.network) : null, ...steady };
+      return { purchase: this.#done({ body, minerId, bucket, checkId, status: r.status, text, cost: offer.cost_usd, ms: Date.now() - t0, paid: true, payment, from: payer.address }) };
+    } finally { release(); }
+  }
+
+  // check the limits and count this payment as under way until it is recorded; returns the release
+  #hold(bucket, cost) {
+    this.#checkLimits(bucket, cost);
+    const entry = { bucket, cost };
+    this.pending.push(entry);
+    return () => { this.pending = this.pending.filter((x) => x !== entry); };
   }
 
   #checkLimits(bucket, cost) {
-    const spentBucket = this.ledger.spentToday(bucket), spentAll = this.ledger.spentToday(null);
+    // payments still in flight count too, so asks bought at the same time cannot pass the limit together
+    const inFlight = (b) => this.pending.filter((x) => b === null || x.bucket === b).reduce((t, x) => t + x.cost, 0);
+    const spentBucket = this.ledger.spentToday(bucket) + inFlight(bucket), spentAll = this.ledger.spentToday(null) + inFlight(null);
     if (spentBucket + cost > this.limits.perBucketUsd) throw new SpendLimitError(`daily limit for this user reached ($${spentBucket.toFixed(2)} of $${this.limits.perBucketUsd.toFixed(2)})`);
     if (spentAll + cost > this.limits.globalUsd) throw new SpendLimitError(`daily service limit reached ($${spentAll.toFixed(2)} of $${this.limits.globalUsd.toFixed(2)})`);
   }
