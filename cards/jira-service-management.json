@@ -4,10 +4,13 @@
  "sla_url": "https://www.atlassian.com/legal/sla",
  "sla_texts": [
   {
-   "file": "atlassian.txt",
-   "sha256": "98251f91eb9e58e12bfb3e1f73e2315cfba5606d7eee6ff0f5d6dc4be16ee688"
+   "file": "atlassian-until-2027-01-10.txt",
+   "sha256": "98251f91eb9e58e12bfb3e1f73e2315cfba5606d7eee6ff0f5d6dc4be16ee688",
+   "note": "Atlassian SLA as published until 11 Dec 2026; these terms apply to periods ending on or before 10 Jan 2027"
   }
  ],
+ "terms_until": "2027-01-10",
+ "terms_until_reason": "Atlassian's new SLA takes effect 11 January 2027 (Jira Service Management alerts get their own \"Send Alert Notification\" measure). Periods ending after 10 January 2027 need a card read from the new terms.",
  "checked_at": "2026-11-21",
  "status": "checked",
  "plans": [

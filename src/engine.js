@@ -219,9 +219,17 @@ export function measureWindow({ vendor, plan: planId, service: serviceName, star
   if (!from || from > start) throw new CheckError('NO_HISTORY', from ? `${card.name} history we hold starts ${from.toISOString().slice(0, 10)}.` : `We hold no ${card.name} history yet.`);
   if (plan.per_region && !regions.length) throw new CheckError('BAD_INPUT', `${card.name} is measured per region; name one (e.g. us-east-1).`);
   const groupsById = new Map((store.components || []).filter((c) => c.group).map((c) => [c.id, c.name]));
+  termsCover(card, end);
   const periodEnd = end > now ? now : end;
   const { rows, ev } = measureService(store, s, { groupsById, regions, mode, periodStart: start, periodEnd, now });
   return { card, plan, service: s, ...ev, incidents: rows.sort((a, b) => a.start - b.start), period_start: start, period_end: periodEnd, history: { collected_at: store.collected_at, coverage_from: store.coverage_from || null } };
+}
+
+// A card read from terms that a newer SLA replaces on a set date covers only periods that end by then.
+function termsCover(card, end) {
+  if (!card.terms_until) return;
+  const last = new Date(`${card.terms_until}T23:59:59.999Z`);
+  if (end - 1 > last) throw new CheckError('TERMS_CHANGED', `${card.name}: the terms on this card apply to periods ending by ${card.terms_until}. ${card.terms_until_reason || ''}`.trim());
 }
 
 // ---------- main entry
@@ -238,6 +246,7 @@ export function checkCredit(input, { slaDir = path.resolve(process.env.MONEYOWED
   if (pb.kind !== kind) throw new CheckError('BAD_INPUT', `${card.name} ${plan.label} is measured per ${kind}; give the period as ${kind === 'quarter' ? 'YYYY-Qn (e.g. 2026-Q3)' : 'YYYY-MM (e.g. 2026-10)'}`);
   const off = (plan.period_utc_offset_hours || 0) * 3600000;
   const periodStart = new Date(+pb.start - off), periodEnd = new Date(+pb.end - off);
+  termsCover(card, periodEnd);
   const periodMinutes = (periodEnd - periodStart) / 60000;
 
   const store = readIncidents(input.vendor);

@@ -32,5 +32,5 @@
  "gcp_load-balancing.txt": {"url": "https://cloud.google.com/load-balancing/sla", "kind": "html", "via": "live"},
  "gcp_functions.txt": {"url": "https://cloud.google.com/functions/sla", "kind": "html", "via": "live"},
  "gcp_firestore.txt": {"url": "https://cloud.google.com/firestore/sla", "kind": "html", "via": "live"},
- "azure_sla.txt": {"url": "https://www.microsoft.com/licensing/docs/documents/download/OnlineSvcsConsolidatedSLA(WW)(English)(October_2026)(CR).docx", "kind": "docx", "via": "archive"}
+ "azure_sla.txt": {"url": "https://www.microsoft.com/licensing/docs/documents/download/OnlineSvcsConsolidatedSLA(WW)(English)(October_2026)(CR).docx", "kind": "docx", "via": "live"}
 }

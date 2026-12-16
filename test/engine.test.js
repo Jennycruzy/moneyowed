@@ -127,6 +127,20 @@ test('page chrome changing keeps checks running with a note; a changed quoted te
   } finally { fs.writeFileSync(f, orig); }
 });
 
+test('a card pinned to superseded terms keeps working after the live page changes, and stops where the new terms begin', () => {
+  seed('jira-service-management', []);
+  const f = path.join(tmp, 'sla', 'atlassian.txt');
+  const orig = fs.readFileSync(f);
+  fs.writeFileSync(f, orig.toString().replace('Raise Request from Help Desk - Receive Alert', 'Raise Request from Help Desk - Send Alert Notification'));
+  try {
+    const r = checkCredit({ vendor: 'jira-service-management', plan: 'premium', period: '2026-10', spend: 1000, now: NOW });
+    assert.equal(r.card.texts[0].file, 'atlassian-until-2027-01-10.txt');
+    assert.ok(['NOT_OWED', 'OWED', 'WINDOW_CLOSED'].includes(r.code), r.code);
+    assert.equal(checkCredit({ vendor: 'jira-service-management', plan: 'premium', period: '2026-12', spend: 1000, now: '2027-01-05T00:00:00Z' }).card.texts[0].file, 'atlassian-until-2027-01-10.txt');
+    for (const period of ['2027-01', '2027-02']) assert.throws(() => checkCredit({ vendor: 'jira-service-management', plan: 'premium', period, now: '2027-03-20T00:00:00Z' }), (e) => e.code === 'TERMS_CHANGED' && /11 January 2027/.test(e.message));
+  } finally { fs.writeFileSync(f, orig); }
+});
+
 test('period before held history is NO_HISTORY; open period is PERIOD_OPEN', () => {
   seed('github', []);
   assert.throws(() => checkCredit({ vendor: 'github', plan: 'enterprise-cloud', period: '2025-Q2', now: NOW }), (e) => e.code === 'NO_HISTORY');
