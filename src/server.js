@@ -242,6 +242,10 @@ function loadRecord() {
   const f = path.join(DATA, 'record.json');
   return fs.existsSync(f) ? JSON.parse(fs.readFileSync(f, 'utf8')) : null;
 }
+// the daily run of our miner against the hand counts, newest first
+function loadAccuracy() {
+  try { const a = JSON.parse(fs.readFileSync(path.join(DATA, 'miner-accuracy.json'), 'utf8')); return a.runs?.length ? a : null; } catch { return null; }
+}
 // where each claim goes, with AskLens's check of that link (kept a day; asked again in the background when older)
 const linkChecks = new LinkChecks({ file: path.join(DATA, 'linkchecks.json') });
 // AskLens is asked only for people: crawlers, link previews and scripts see the saved answer and never trigger a call
@@ -254,7 +258,7 @@ function claimLinkView(vendor, { refresh = false } = {}) {
   const c = linkChecks.get(l.check);
   return { vendor, ...l, asklens: c, label: linkLabel(c) };
 }
-const pages = makePages({ db, jobs, loadRecord, ROOT, DEFAULT_REGIONS, REGION_CHOICES, claimLinkView });
+const pages = makePages({ db, jobs, loadRecord, loadAccuracy, ROOT, DEFAULT_REGIONS, REGION_CHOICES, claimLinkView });
 
 // ---------- router
 const server = http.createServer(async (req, res) => {
@@ -356,6 +360,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && p === '/record') return html(res, 200, pages.recordPage());
     if (req.method === 'GET' && p === '/record.json') { const r = loadRecord(); return r ? json(res, 200, r) : json(res, 404, { error: 'not built' }); }
+    if (req.method === 'GET' && p === '/miner/accuracy.json') { const a = loadAccuracy(); return a ? json(res, 200, a) : json(res, 404, { error: 'no run yet' }); }
     if (req.method === 'GET' && p === '/record.csv') {
       const r = loadRecord(); if (!r) return json(res, 404, { error: 'not built' });
       const cols = ['period', 'vendor', 'plan', 'service', 'uptime_pct', 'threshold_pct', 'covered_minutes', 'credit_pct', 'deadline', 'owed'];

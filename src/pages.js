@@ -23,7 +23,7 @@ const windowCell = (deadline, last) => {
   return `<span class="pill ${open ? 'pill-open' : ''}">${open ? 'last day' : 'closed, last day was'} ${longDay(last || lastDay(deadline))}</span>`;
 };
 
-export function makePages({ db, jobs, loadRecord, ROOT, DEFAULT_REGIONS, REGION_CHOICES, claimLinkView = () => null }) {
+export function makePages({ db, jobs, loadRecord, loadAccuracy = () => null, ROOT, DEFAULT_REGIONS, REGION_CHOICES, claimLinkView = () => null }) {
   // ---------- check form
   function checkForm(prefill = {}) {
     const cards = listCards();
@@ -345,6 +345,7 @@ ${sales.length ? `<p>${sales.length} sold, ${money(sales.reduce((t, x) => t + x.
     const reg = read('registration.json');
     if (!reg) return '';
     const acc = read('accuracy.json');
+    const daily = loadAccuracy()?.runs[0];
     const yamlFile = path.join(ROOT, 'miner', 'moneyowed-sla.yaml');
     const yamlHash = fs.existsSync(yamlFile) ? crypto.createHash('sha256').update(fs.readFileSync(yamlFile)).digest('hex') : '';
     const st = db.minerStats();
@@ -355,7 +356,7 @@ ${sales.length ? `<p>${sales.length} sold, ${money(sales.reduce((t, x) => t + x.
 <div><dt>Miner file</dt><dd><a href="/miner.yaml">miner.yaml</a> · sha256 <span class="mono">${esc(yamlHash.slice(0, 16))}…</span>, the hash stored on chain</dd></div>
 <div><dt>Ask it directly</dt><dd><a class="mono" href="/miner/sla?service=GitHub&amp;period=2026-Q3&amp;detail=full">/miner/sla?service=GitHub&amp;period=2026-Q3&amp;detail=full</a></dd></div>
 <div><dt>Calls served</dt><dd>${st.n || 0} (${st.ok || 0} answered)${st.last ? `, last ${esc(dt(st.last))} UTC` : ''}</dd></div>
-${ib ? `<div><dt>Paid by others</dt><dd>${ib.summary.from_other_wallets} paid asks from ${ib.summary.other_wallets} wallets that are not ours, out of ${ib.summary.asks_routed_to_miner} Telegraph routed here (${Object.entries(ib.summary.by_intent).map(([k, v]) => `${v} ${esc(k)}`).join(', ')}), counted from Telegraph's public records on ${esc(dayOnly(ib.summary.checked_at))}. <a href="https://github.com/Jennycruzy/moneyowed/blob/build/evidence/telegraph/independent-buyers.json">Every ask with its signal hash</a></dd></div>` : ''}</dl>
+${daily ? `<div><dt>Daily accuracy check</dt><dd>${daily.pass} of ${daily.total} answers match the hand count, last run ${esc(dt(daily.run_at))} UTC. <a href="/miner/accuracy.json">Every run, answer by answer</a></dd></div>\n` : ''}${ib ? `<div><dt>Paid by others</dt><dd>${ib.summary.from_other_wallets} paid asks from ${ib.summary.other_wallets} wallets that are not ours, out of ${ib.summary.asks_routed_to_miner} Telegraph routed here (${Object.entries(ib.summary.by_intent).map(([k, v]) => `${v} ${esc(k)}`).join(', ')}), counted from Telegraph's public records on ${esc(dayOnly(ib.summary.checked_at))}. <a href="https://github.com/Jennycruzy/moneyowed/blob/build/evidence/telegraph/independent-buyers.json">Every ask with its signal hash</a></dd></div>` : ''}</dl>
 ${acc ? `<h3 class="sub">Every SLA miner against hand-checked truth</h3><p class="body">${esc(acc.items)} vendor-months whose correct answer was worked out by hand before any miner was asked. Each miner got the same question, paid through Telegraph, under rules fixed in advance (sha256 <span class="mono">${esc(acc.protocol_sha256.slice(0, 12))}…</span>). Our miner uses the same counting rules as the hand check, so its row is not an independent test. "Answered" counts replies with an uptime figure or a verdict; several miners were paid for replies with neither. Run ${longDay(acc.run_at)}, ${money(acc.table.reduce((t, r) => t + r.spent, 0))} spent.</p>
 <div class="tscroll"><table class="acc-t"><thead><tr><th>Miner</th><th class="num">Answered</th><th class="num">Verdict right</th><th class="num">Uptime within 0.01 pt</th><th class="num">Breaches caught</th></tr></thead><tbody>${acc.table.map((r) => `<tr class="${r.own ? 'own' : ''}"><td>${r.own ? `${esc(r.name)} <span class="fine mono">${esc(r.miner)} · ours</span>` : `Miner <span class="mono">${esc(r.miner)}</span>`}</td><td class="num mono">${r.answered}/${r.asked}</td><td class="num mono">${r.verdict_right}/${r.asked}</td><td class="num mono">${r.uptime_close}/${r.asked}</td><td class="num mono">${r.owed_caught}/${r.owed_total}</td></tr>`).join('')}</tbody></table></div>` : ''}
 </section>`;
