@@ -43,3 +43,17 @@ test('a changed page that lost a quoted term is not pinned, so its checks stay s
   const card = JSON.parse(fs.readFileSync(path.join(cards, 'sanity.json'), 'utf8'));
   assert.equal(card.sla_texts[0].sha256, sha(text));
 });
+
+test("a quote found only on another product's page does not count", () => {
+  const { sla, cards, text } = setup();
+  const f = path.join(cards, 'sanity.json');
+  const card = JSON.parse(fs.readFileSync(f, 'utf8'));
+  const other = `Another product. ${card.plans[0].services[0].threshold_quote}`;
+  fs.writeFileSync(path.join(sla, 'other.txt'), other);
+  card.sla_texts.push({ file: 'other.txt', sha256: sha(other) });
+  card.plans[0].services[0].file = 'sanity.txt';
+  assert.equal(checkCard(card, sla).length, 0);
+  card.plans[0].services[0].file = 'other.txt';
+  fs.writeFileSync(path.join(sla, 'other.txt'), 'Another product.');
+  assert.ok(checkCard(card, sla).some((p) => /threshold quote not in SLA text/.test(p)));
+});

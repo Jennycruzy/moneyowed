@@ -55,6 +55,8 @@ export function checkCard(card, slaDir, { withWarnings = false } = {}) {
   }
   const all = Object.values(texts).join('\n');
   const inText = (q) => q && all.includes(q);
+  // a rule that names its page is checked against that page alone, so the same words on a sibling page never stand in
+  const onPage = (s, q) => q && (s.file && texts[s.file] !== undefined ? texts[s.file].includes(q) : all.includes(q));
   for (const n of card.no_sla_plans || []) {
     if (!inText(n.quote)) problems.push(`${n.plan}: no-SLA quote not found in SLA text`);
     if (card.plans.some((p) => p.plan === n.plan)) problems.push(`${n.plan}: listed both with and without an SLA`);
@@ -70,10 +72,10 @@ export function checkCard(card, slaDir, { withWarnings = false } = {}) {
     if (p.cap && !(inText(p.cap.quote) && hasNumber(p.cap.quote, p.cap.pct_of_fee))) problems.push(`${p.plan}: cap ${p.cap.pct_of_fee}% not backed by its quote`);
     for (const s of p.services) {
       const tag = `${p.plan}/${s.service}`;
-      if (!inText(s.threshold_quote)) problems.push(`${tag}: threshold quote not in SLA text`);
+      if (!onPage(s, s.threshold_quote)) problems.push(`${tag}: threshold quote not in SLA text`);
       else if (!hasNumber(s.threshold_quote, s.threshold_pct)) problems.push(`${tag}: threshold ${s.threshold_pct}% not in its quote`);
       if (s.tiers) {
-        if (!inText(s.tiers_quote)) problems.push(`${tag}: tiers quote not in SLA text`);
+        if (!onPage(s, s.tiers_quote)) problems.push(`${tag}: tiers quote not in SLA text`);
         else {
           for (const t of s.tiers) {
             if (!hasNumber(s.tiers_quote, t.credit_pct)) problems.push(`${tag}: credit ${t.credit_pct}% not in tiers quote`);
@@ -85,10 +87,10 @@ export function checkCard(card, slaDir, { withWarnings = false } = {}) {
         for (let i = 1; i < sorted.length; i++) if (sorted[i].below_pct !== sorted[i - 1].from_pct) problems.push(`${tag}: tiers leave a gap at ${sorted[i].below_pct}-${sorted[i - 1].from_pct}`);
         if (sorted[sorted.length - 1].from_pct !== 0) problems.push(`${tag}: lowest tier does not reach 0%`);
       } else if (s.credit_formula) {
-        if (!inText(s.credit_quote)) problems.push(`${tag}: credit formula quote not in SLA text`);
+        if (!onPage(s, s.credit_quote)) problems.push(`${tag}: credit formula quote not in SLA text`);
       } else problems.push(`${tag}: no tiers and no credit formula`);
       if (!s.match || !Object.keys(s.match).length) problems.push(`${tag}: no scope match`);
-      if (s.scope_quote !== undefined && s.scope_quote !== null && !inText(s.scope_quote)) problems.push(`${tag}: scope quote not in SLA text`);
+      if (s.scope_quote !== undefined && s.scope_quote !== null && !onPage(s, s.scope_quote)) problems.push(`${tag}: scope quote not in SLA text`);
     }
   }
   return withWarnings ? { problems, warnings } : problems;

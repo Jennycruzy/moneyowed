@@ -114,25 +114,25 @@
         {
           "service": "Compute Engine",
           "threshold_pct": 99.9,
-          "threshold_quote": "95.00% - < 99.90% 10% 90.00% - < 95.00% 25% < 90.00% 100%",
+          "threshold_quote": "99.00% - < 99.99% (Premium Tier) 99.00% - < 99.9% (Standard Tier) 10% 95.00% - < 99.00% (Premium and Standard Tier) 25% < 95.00% (Premium and Standard Tier) 100%",
           "tiers": [
             {
-              "from_pct": 95,
+              "from_pct": 99,
               "below_pct": 99.9,
               "credit_pct": 10
             },
             {
-              "from_pct": 90,
-              "below_pct": 95,
+              "from_pct": 95,
+              "below_pct": 99,
               "credit_pct": 25
             },
             {
               "from_pct": 0,
-              "below_pct": 90,
+              "below_pct": 95,
               "credit_pct": 100
             }
           ],
-          "tiers_quote": "95.00% - < 99.90% 10% 90.00% - < 95.00% 25% < 90.00% 100%",
+          "tiers_quote": "99.00% - < 99.99% (Premium Tier) 99.00% - < 99.9% (Standard Tier) 10% 95.00% - < 99.00% (Premium and Standard Tier) 25% < 95.00% (Premium and Standard Tier) 100%",
           "match": {
             "cloud_products": [
               "Google Compute Engine"
@@ -140,7 +140,7 @@
           },
           "global": false,
           "file": "gcp_compute.txt",
-          "config_note": "Single instance (all other families)."
+          "config_note": "Instances in multiple zones, Standard Tier (Premium Tier is 99.99%). Google's terms of 20 December 2026 list no credit table for ordinary single instances."
         },
         {
           "service": "Cloud Storage",
@@ -392,12 +392,12 @@
         },
         {
           "service": "Firestore",
-          "threshold_pct": 99.95,
-          "threshold_quote": "99.0% – < 99.95% 10% 95.0% – < 99.0% 25% < 95.0% 50%",
+          "threshold_pct": 99.99,
+          "threshold_quote": "99.0% – < 99.99% 10% 95.0% – < 99.0% 25% < 95.0% 50%",
           "tiers": [
             {
               "from_pct": 99,
-              "below_pct": 99.95,
+              "below_pct": 99.99,
               "credit_pct": 10
             },
             {
@@ -411,7 +411,7 @@
               "credit_pct": 50
             }
           ],
-          "tiers_quote": "99.0% – < 99.95% 10% 95.0% – < 99.0% 25% < 95.0% 50%",
+          "tiers_quote": "99.0% – < 99.99% 10% 95.0% – < 99.0% 25% < 95.0% 50%",
           "match": {
             "cloud_products": [
               "Cloud Firestore",
