@@ -394,6 +394,9 @@ const server = http.createServer(async (req, res) => {
         const status = ERROR_STATUS[e.code] || 500;
         db.minerCall({ service: q.service || q.question, period: q.period, status, code: e.code || 'ERROR', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
         if (status === 500) { console.error('miner', e); return json(res, 500, { error: { code: 'ERROR', message: 'internal error' } }); }
+        // figures stated in the request itself (they can arrive in any of the three fields) still give a verdict
+        const t = answerTerms({ question: [q.question || q.query, q.service, q.plan, q.period].filter(Boolean).join('. ') });
+        if (t.compliant != null) return full ? send({ ...t, period: q.period || t.period }) : (res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }), res.end(JSON.stringify(termsView(t), null, 2)));
         return send(abstainSla(q, e));
       }
     }
@@ -434,7 +437,7 @@ const server = http.createServer(async (req, res) => {
       const full = String(q.detail || '').toLowerCase() === 'full';
       const asked = String(q.po_number || q.organisation || q.question || q.vendor || '').slice(0, 80);
       try {
-        const a = answerLinks(linksRegister(path.join(DATA, 'links', 'austender'), [path.join(ROOT, 'links'), path.join(DATA, 'links', 'documents')]), q);
+        const a = await answerLinks(linksRegister(path.join(DATA, 'links', 'austender'), [path.join(ROOT, 'links'), path.join(DATA, 'links', 'documents')]), q);
         db.minerCall({ service: `links: ${asked}`, period: q.since || null, status: 200, code: a.status, from_telegraph: fromTelegraph, ms: Date.now() - t0 });
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
         return res.end(JSON.stringify(full ? a : linksView(a), null, 2));

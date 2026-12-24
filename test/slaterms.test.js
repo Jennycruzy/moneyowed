@@ -122,3 +122,34 @@ test('figures arriving only in the service and period fields are still read', ()
   assert.equal(a.compliant, false);
   assert.equal(a.uptime_pct, 99.8835);
 });
+
+test('what the contract counts as unavailable is counted, over a stated number of hours', () => {
+  const a = ask('A kiln hosting contract counts any hour below target heat as unavailable. During 720 June hours, 6 hours were below heat and 3 hours lost power; these were separate. The minimum is 99%. Compliant?');
+  assert.equal(a.uptime_pct, 98.75); assert.equal(a.compliant, false);
+});
+
+test('hit ratio and error rate are checked from counts, never reported as uptime', () => {
+  const a = ask('Check the CDN SLA requiring BOTH (a) Cache Hit Ratio >= 90.0% AND (b) 5xx error rate <= 0.10%. Monthly telemetry: 1,000,000 requests total, 930,000 cache hits, 2,000 HTTP 5xx responses.', { service: 'CDN' });
+  assert.equal(a.compliant, false); assert.equal(a.uptime_pct, null); assert.equal(a.sla_target_pct, null);
+  assert.match(a.lead, /5xx error rate of 0\.2%/);
+});
+
+test('a fix that runs on from a workaround is timed from the start', () => {
+  const q = (n) => `The contract wants a permanent fix in 300 minutes and says a workaround does not stop the clock. The workaround came after 90 minutes, the permanent fix ${n} minutes after that. Did it comply?`;
+  const ok = ask(q(180)), bad = ask(q(240));
+  assert.equal(ok.compliant, true); assert.equal(ok.checks[0].actual_minutes, 270);
+  assert.equal(bad.compliant, false); assert.match(bad.lead, /330 minutes against a 300-minute limit/);
+});
+
+test('an exact date range is the period', () => {
+  const a = ask('2026-11-01 00:00 UTC to 2026-11-11 00:00 UTC exclusive. 20 minutes down. No exclusions. Compare unrounded uptime against 99.90%.');
+  assert.equal(a.uptime_pct, 99.8611); assert.equal(a.compliant, false);
+});
+
+test('maintenance terms: allowance, notice and the unplanned outage are told apart', () => {
+  const q = (m, how, out) => `An SLA specifies 99.9% uptime with scheduled maintenance excluded (max 3 hrs/month with 72h notice). The actual month had ${m} min of ${how} scheduled maintenance and ${out} min of unplanned outage.`;
+  const ok = ask(q(120, 'properly noticed', 30));
+  assert.equal(ok.compliant, true); assert.equal(ok.checks[0].downtime_minutes, 30);
+  assert.equal(ask(q(200, 'properly noticed', 30)).checks[0].downtime_minutes, 50);
+  assert.equal(ask(`${q(120, '', 30)} The maintenance was done without notice.`).checks[0].downtime_minutes, 150);
+});

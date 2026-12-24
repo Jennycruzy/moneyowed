@@ -2,6 +2,7 @@
 // Department of Finance, CC BY 3.0 AU). Every link is a published contract notice: buyer, supplier, ABN, value in
 // AUD, dates and the notice number, with a link to the record. Nothing is estimated and no language model is used.
 // A notice that was amended counts once, at its latest published value.
+import { awardIn, checkOrder, checkStated } from './pocheck.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -134,10 +135,19 @@ function rollup(list, side) {
     .sort((a, b) => b.total_aud - a.total_aud);
 }
 
+// Months between the first and last held that are not on file: totals leave them out, so the answer says so.
+export function missingMonths(months) {
+  const have = new Set(months), out = [];
+  if (!months.length) return out;
+  let [y, m] = months[0].split('-').map(Number); const last = months[months.length - 1];
+  for (let k = months[0]; k < last;) { m += 1; if (m > 12) { m = 1; y += 1; } k = `${y}-${String(m).padStart(2, '0')}`; if (k <= last && !have.has(k)) out.push(k); }
+  return out;
+}
+
 // Who supplies this organisation (it is the buyer) and who buys from it (it is the supplier), with totals.
 export function linksFor(reg, organisation, { direction = 'both', since = null, until = null, limit = 10 } = {}) {
   const asked = String(organisation || '').trim().slice(0, 200);
-  const cover = { from: reg.from, to: reg.to, months_held: reg.months.length, contracts_in_register: reg.count, pulled_at: reg.pulledAt };
+  const cover = { from: reg.from, to: reg.to, months_held: reg.months.length, months_missing: missingMonths(reg.months), contracts_in_register: reg.count, pulled_at: reg.pulledAt };
   if (!asked) return { organisation: null, found: false, answer: 'Name an organisation: a federal agency, or a company that supplies one.', suppliers: null, customers: null, coverage: cover, source: SOURCE };
   const lim = Math.max(1, Math.min(50, Number(limit) || 10));
   const side = (map, role) => {
@@ -149,7 +159,8 @@ export function linksFor(reg, organisation, { direction = 'both', since = null, 
   };
   const suppliers = direction === 'customers' ? null : side(reg.buyers, 'buyer');
   const customers = direction === 'suppliers' ? null : side(reg.suppliers, 'supplier');
-  const span = since || until ? `${since ? since.slice(0, 10) : reg.from} to ${until ? until.slice(0, 10) : reg.to}` : reg.from === reg.to ? `in ${reg.from}` : `${reg.from} to ${reg.to}`;
+  const gaps = missingMonths(reg.months);
+  const span = since || until ? `${since ? since.slice(0, 10) : reg.from} to ${until ? until.slice(0, 10) : reg.to}` : reg.from === reg.to ? `in ${reg.from}` : `${reg.from} to ${reg.to}${gaps.length ? ` (${gaps.join(', ')} not held)` : ''}`;
   const parts = [];
   if (suppliers?.contracts) parts.push(`${suppliers.matched[0].name} bought from ${suppliers.counterparts} ${suppliers.counterparts === 1 ? 'supplier' : 'suppliers'} under ${suppliers.contracts} published contract ${suppliers.contracts === 1 ? 'notice' : 'notices'} worth ${aud(suppliers.total_aud)}; the largest supplier by value is ${suppliers.top[0].counterpart} at ${aud(suppliers.top[0].total_aud)}`);
   if (customers?.contracts) parts.push(`${customers.matched[0].name}${customers.matched_count > 1 ? ` (and ${customers.matched_count - 1} more matching ${customers.matched_count - 1 === 1 ? 'entity' : 'entities'})` : ''} supplied ${customers.counterparts} federal ${customers.counterparts === 1 ? 'agency' : 'agencies'} under ${customers.contracts} published contract ${customers.contracts === 1 ? 'notice' : 'notices'} worth ${aud(customers.total_aud)}; the largest buyer is ${customers.top[0].counterpart} at ${aud(customers.top[0].total_aud)}`);
@@ -211,6 +222,9 @@ export const noticeView = (v) => ({ po_number: v.po_number, verified: v.verified
 export function organisationIn(question) {
   const t = String(question || '').replace(/\s+/g, ' ').trim();
   const pats = [
+    /\b(?:who|which|what)\b[^?.]{0,60}?\b(?:uses?|rel(?:y|ies)\s+on|depends?\s+on|runs?\s+on|hosts?\s+(?:on|with)|ships?\s+through|operates?\s+(?:at|from))\s+(?:the\s+)?(.+?)(?:\s+(?:and\b|in\s+(?:\d{4}|australia)|since|over|during|by\s+value)|[?.,;]|$)/i,
+    /\b(?:who|which|what)\s+(?:are|is)\s+(?:the\s+)?(.+?)['’]s?\s+(?:\w+\s+){0,2}(?:suppliers?|vendors?|contractors?|customers?|partners?|tenants?|users?|clients?|buyers?)\b/i,
+    /\b(?:partners?|tenants?|users?)\s+(?:of|at)\s+(?:the\s+)?(.+?)(?:\s+(?:and\b|in\s+\d{4}|since)|[?.,;]|$)/i,
     /\b(?:suppliers?|vendors?|contractors?|customers?|buyers?|clients?|contracts?)\s+(?:of|to|for|with|does|do|did)\s+(?:the\s+)?(.+?)(?:\s+(?:have|has|had|hold|depend|rely|use|buy|pay|and\b|in\s+\d{4}|since|over|during|by\s+value|worth)|[?.,;]|$)/i,
     /\bwho\s+(?:supplies|sells\s+to|buys\s+from|contracts\s+with|pays|is\s+paid\s+by|provides\s+services\s+to)\s+(?:the\s+)?(.+?)(?:\s+(?:and\b|in\s+\d{4}|since|over|during|by\s+value)|[?.,;]|$)/i,
     /\b(?:does|do|did|is|are)\s+(?:the\s+)?(.+?)\s+(?:depend|rely|buy|supply|sell|contract)\b/i,
@@ -229,20 +243,23 @@ export function register(dir, docDirs = []) {
   return cache.reg;
 }
 
-export function answerLinks(reg, q = {}) {
+export async function answerLinks(reg, q = {}, opts = {}) {
   const question = String(q.question || q.query || q.prompt || '').trim().slice(0, 4000);
   const po = String(q.po_number || q.notice || '').trim();
   if (noticeIn(`${po} ${question}`)) return { kind: 'notice', ...verifyNotice(reg, { po_number: po, vendor: q.vendor, amount: q.amount, question }) };
   const organisation = String(q.organisation || q.organization || q.company || '').trim() || organisationIn(question) || (po ? '' : String(q.vendor || '').trim());
-  if (organisation && !po) {
+  // an order question that happens to name a company is an order check, not a list of links
+  const named = Boolean(String(q.organisation || q.organization || q.company || '').trim());
+  const order = po || (!named && (awardIn(question) || /\b(?:PO|BPO|purchase order)\b[\s#:.-]*[A-Z0-9-]*\d/i.test(question) || checkStated(question)));
+  if (organisation && !order) {
     const since = /^\d{4}-\d{2}(-\d{2})?$/.test(q.since || '') ? (q.since.length === 7 ? `${q.since}-01` : q.since) : null;
     const until = /^\d{4}-\d{2}(-\d{2})?$/.test(q.until || '') ? (q.until.length === 7 ? `${q.until}-01` : q.until) : null;
     const direction = ['suppliers', 'customers'].includes(String(q.direction || '').toLowerCase()) ? String(q.direction).toLowerCase() : 'both';
     const l = linksFor(reg, organisation, { direction, since, until, limit: q.limit });
     const top = l.suppliers?.top?.[0] || l.customers?.top?.[0] || null;
-    return { kind: 'links', po_number: null, verified: null, status: l.found ? 'supplier_links' : 'no_links_on_record', amount: l.suppliers?.contracts ? l.suppliers.total_aud : l.customers?.contracts ? l.customers.total_aud : null, vendor: top ? top.counterpart : null, currency: 'AUD', ...l };
+    return { kind: 'links', po_number: null, verified: null, status: l.found ? 'supplier_links' : 'no_links_on_record', amount: top ? top.total_aud : null, vendor: top ? top.counterpart : null, currency: 'AUD', ...l };
   }
-  return { kind: 'notice', ...verifyNotice(reg, { po_number: po, vendor: q.vendor, amount: q.amount, question }) };
+  return checkOrder({ po_number: po, vendor: q.vendor, amount: q.amount, question }, opts);
 }
 
 export const linksView = (a) => (a.kind === 'links'

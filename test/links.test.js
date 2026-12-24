@@ -88,14 +88,14 @@ test('the organisation is read from a plain question', () => {
   assert.equal(organisationIn('What is the weather?'), null);
 });
 
-test('one request is routed to a notice check or to links', () => {
-  assert.equal(answerLinks(reg, { question: 'Is CN4000004 real?' }).kind, 'notice');
-  const l = answerLinks(reg, { question: 'Who supplies the Department of Home Affairs?' });
-  assert.deepEqual([l.kind, l.status, l.vendor, l.amount], ['links', 'supplier_links', 'UNISYS AUSTRALIA PTY LIMITED', 81700000.5]);
+test('one request is routed to a notice check or to links', async () => {
+  assert.equal((await answerLinks(reg, { question: 'Is CN4000004 real?' })).kind, 'notice');
+  const l = (await answerLinks(reg, { question: 'Who supplies the Department of Home Affairs?' }));
+  assert.deepEqual([l.kind, l.status, l.vendor, l.amount], ['links', 'supplier_links', 'UNISYS AUSTRALIA PTY LIMITED', 80500000]);
   assert.deepEqual(Object.keys(linksView(l)).slice(0, 6), ['po_number', 'verified', 'status', 'amount', 'vendor', 'answer']);
-  assert.equal(answerLinks(reg, { po_number: 'PO-2231', vendor: 'Telstra' }).kind, 'notice');
-  assert.equal(answerLinks(reg, { organisation: 'Telstra', direction: 'customers', since: '2026-12' }).customers.contracts, 1);
-  assert.equal(answerLinks(reg, {}).status, 'not_a_contract_notice');
+  assert.equal((await answerLinks(reg, { po_number: 'PO-2231', vendor: 'Telstra' })).kind, 'notice');
+  assert.equal((await answerLinks(reg, { organisation: 'Telstra', direction: 'customers', since: '2026-12' })).customers.contracts, 1);
+  assert.equal((await answerLinks(reg, {})).status, 'details_missing');
 });
 
 test('month files load, and an amended notice counts once at its latest value', () => {
@@ -153,4 +153,14 @@ test('the list pullers keep names and sources only', async () => {
   assert.deepEqual([rows[0].detail, rows[0].stories, rows[0].published, rows[0].source_url], ['NAB & Q', 2, '2025-03-17', 'https://www.youtube.com/watch?v=x']);
   const names = auspostRows('<h2>x</h2><span>See all eCommerce partners (in alphabetical order)</span><div><p>.wms</p>\r\n<p>17TRACK</p><p>Shopify&nbsp;</p><p>17TRACK</p></div></div></div><p>Not this one.</p>');
   assert.deepEqual(names.map((n) => n.counterpart), ['.wms', '17TRACK', 'Shopify']);
+});
+
+test('months missing from the register are named, and plain wording finds the organisation', async () => {
+  const { missingMonths, organisationIn } = await import('../src/links.js');
+  assert.deepEqual(missingMonths(['2025-11', '2025-12', '2026-03']), ['2026-01', '2026-02']);
+  assert.deepEqual(missingMonths(['2026-01', '2026-02']), []);
+  assert.equal(organisationIn('Which Australian organisations use AWS?'), 'AWS');
+  assert.equal(organisationIn('Who uses the Port of Melbourne?'), 'Port of Melbourne');
+  assert.equal(organisationIn("Who are Australia Post's eCommerce partners?"), 'Australia Post');
+  assert.equal(organisationIn('Which companies rely on Telstra?'), 'Telstra');
 });
