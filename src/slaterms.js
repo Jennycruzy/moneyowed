@@ -210,15 +210,18 @@ export function answerTerms(q = {}, { now = new Date() } = {}) {
   const name = service || 'The service';
   const failed = checks.filter((c) => !c.met).length;
   const over = period ? ` over ${/^\d+-day/.test(period.label) ? 'a ' : ''}${period.label}` : '';
-  const lineOf = (c) => (c.check === 'time' ? `time limit ${mins(c.limit_minutes)}, actual ${mins(c.actual_minutes)}${c.met ? '' : ` (${mins(c.actual_minutes - c.limit_minutes)} late)`}`
-    : c.check === 'share' ? `${c.share_pct}% achieved against a ${c.target_pct}% target`
-      : c.check === 'latency' ? `latency limit ${fmt(c.limit_ms)} ms, measured ${fmt(c.actual_ms)} ms`
-        : `${c.uptime_pct}% uptime against a ${c.target_pct}% target`);
+  const an = (x) => (/^(8|11\b|18\b)/.test(String(x)) ? 'an' : 'a');
+  const phrase = (c) => (c.check === 'time' ? `took ${mins(c.actual_minutes)} against ${an(mins(c.limit_minutes))} ${mins(c.limit_minutes)} limit`
+    : c.check === 'share' ? `delivered ${c.share_pct}% within the limit against a ${c.target_pct}% target`
+      : c.check === 'latency' ? `delivered ${fmt(c.actual_ms)} ms${/latency/i.test(name) ? '' : ' latency'} against ${an(fmt(c.limit_ms))} ${fmt(c.limit_ms)} ms limit`
+        : `delivered ${c.uptime_pct}% uptime against a ${c.target_pct}% target`);
+  const subject = name === 'The service' ? 'the service' : name;
+  // one sentence: the uptime figure first when there is one, then any other check that failed
+  const first = up || checks.find((c) => !c.met) || checks[0];
+  const alsoFailed = checks.filter((c) => c !== first && !c.met);
   const lead = compliant == null
-    ? `Cannot be decided from the question: still needed: ${missing.join('; ') || 'the SLA target and the measured figure'}.`
-    : up && (compliant || !up.met)
-      ? `${compliant ? 'SLA MET' : 'SLA NOT MET'}: ${name}${over} delivered ${up.uptime_pct}% uptime against a ${up.target_pct}% target${checks.length > 1 ? `; ${checks.length - failed} of ${checks.length} checks passed` : ''}.`
-      : `${compliant ? 'SLA MET' : 'SLA NOT MET'}${service ? ` for ${service}` : ''}${over}: ${lineOf(checks.find((c) => !c.met) || checks[0])}${checks.length > 1 ? `; ${checks.length - failed} of ${checks.length} checks passed` : ''}.`;
+    ? `SLA NOT ASSESSED: ${subject}${over} cannot be judged because the question does not give ${missing.join('; ') || 'the SLA target and the measured figure'}.`
+    : `${compliant ? 'SLA MET' : 'SLA NOT MET'}: ${subject}${over} ${phrase(first)}${alsoFailed.length ? `${first.met ? ', but' : ' and'} ${alsoFailed.map(phrase).join(' and ')}` : ''}.`;
   return {
     service: service || 'the service', period: period ? period.label : String(q.period || '').slice(0, 100),
     uptime_pct: up ? up.uptime_pct : null, sla_target_pct: up ? up.target_pct : target ? target.pct : null, compliant,

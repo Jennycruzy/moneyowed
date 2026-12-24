@@ -86,7 +86,7 @@ test('missing facts are named, never filled in', () => {
   assert.equal(a.has_figures, false);
   const b = ask('The service had 2 hours of downtime. Was the SLA met?');
   assert.equal(b.compliant, null);
-  assert.match(b.answer, /still needed: the SLA uptime target \(a percentage\); the length of the period/);
+  assert.match(b.answer, /^SLA NOT ASSESSED: the service cannot be judged because the question does not give the SLA uptime target \(a percentage\); the length of the period/);
   const c = ask('The SLA is 99.9% uptime. Was it met in May 2026?');
   assert.equal(c.compliant, null);
   assert.match(c.answer, /measured uptime, or the minutes of downtime/);
