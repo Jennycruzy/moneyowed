@@ -21,6 +21,7 @@ import { readUsdcPayment, usdcQuote } from './usdcbill.js';
 import { LinkChecks, linkLabel } from './asklens.js';
 import { answerSla, abstainSla, shortView, ERROR_STATUS } from './miner.js';
 import { answerTerms, termsView } from './slaterms.js';
+import { register as linksRegister, answerLinks, linksView } from './links.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
 import { stamp, stampSettings } from './stamp.js';
@@ -425,6 +426,24 @@ const server = http.createServer(async (req, res) => {
         return json(res, 500, { error: { code: 'ERROR', message: 'internal error' } });
       }
     }
+    if ((p === '/miner/links' || p === '/supplier-links') && (req.method === 'GET' || req.method === 'POST')) {
+      const t0 = Date.now();
+      let q = Object.fromEntries(url.searchParams);
+      if (req.method === 'POST') q = { ...q, ...(await minerBody(req, 'question')) };
+      const fromTelegraph = /telegraph|anjoman|go-http-client/i.test(req.headers['user-agent'] || '');
+      const full = String(q.detail || '').toLowerCase() === 'full';
+      const asked = String(q.po_number || q.organisation || q.question || q.vendor || '').slice(0, 80);
+      try {
+        const a = answerLinks(linksRegister(path.join(DATA, 'links', 'austender'), [path.join(ROOT, 'links'), path.join(DATA, 'links', 'documents')]), q);
+        db.minerCall({ service: `links: ${asked}`, period: q.since || null, status: 200, code: a.status, from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
+        return res.end(JSON.stringify(full ? a : linksView(a), null, 2));
+      } catch (e) {
+        console.error('miner links', e);
+        db.minerCall({ service: `links: ${asked}`, period: null, status: 500, code: 'ERROR', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        return json(res, 500, { error: { code: 'ERROR', message: 'internal error' } });
+      }
+    }
     if ((p === '/miner/uptime' || p === '/miner/api-health' || p === '/server-uptime' || p === '/api-health') && (req.method === 'GET' || req.method === 'POST')) {
       const t0 = Date.now();
       let q = Object.fromEntries(url.searchParams);
@@ -468,6 +487,12 @@ const server = http.createServer(async (req, res) => {
       if (!fs.existsSync(f)) return html(res, 404, pages.notFound());
       res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="moneyowed-extension.zip"' });
       return fs.createReadStream(f).pipe(res);
+    }
+    if (req.method === 'GET' && p === '/miner-links.yaml') {
+      const f = path.join(ROOT, 'miner', 'moneyowed-supplier-links.yaml');
+      if (!fs.existsSync(f)) return html(res, 404, pages.notFound());
+      res.writeHead(200, { 'content-type': 'text/yaml; charset=utf-8', 'access-control-allow-origin': '*' });
+      return res.end(fs.readFileSync(f));
     }
     if (req.method === 'GET' && p === '/miner-terms.yaml') {
       const f = path.join(ROOT, 'miner', 'moneyowed-sla-terms.yaml');

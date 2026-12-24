@@ -1,0 +1,12 @@
+{
+ "intent": "PURCHASE_ORDER_VERIFY_GENERAL",
+ "slug": "moneyowed-supplier-links",
+ "registration_id": "7116",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x1096842b6f50bbf8730a2cb2670dad9c6dbe853bb6a8686b709f51b4985d4036",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-links.yaml",
+ "yaml_sha256": "b8d8eed74c3130f98b38f41ebc803d096a74b7a9d72784680a41deab5ae47428",
+ "registered_on": "2026-12-24"
+}

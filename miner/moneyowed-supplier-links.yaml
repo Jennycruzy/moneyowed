@@ -1,0 +1,159 @@
+version: "1"
+kind: miner
+id: 2612243
+slug: moneyowed-supplier-links
+protocol: generic
+name: MONEY OWED Supplier Links (Australian federal contract register)
+description: >-
+  Checks a government purchase record against the public Australian federal contract register (AusTender
+  contract notices, Department of Finance, CC BY 3.0 AU) and shows who an organisation buys from and sells
+  to, with the money. A contract notice number (CN followed by digits) is verified: whether it is
+  published, the buyer, the supplier and its ABN, the value in AUD, the start and end dates and whether it
+  was amended, and whether a stated supplier or amount matches the record. An organisation name returns
+  its supplier links: for a federal agency, each supplier with the number of contract notices, the total
+  value and the largest and latest notice; for a company, each agency that buys from it. Every link carries
+  the notice number and a link to the public record. More than a year of notices is held and refreshed
+  daily. Three published lists add links that carry no contract value: organisations AWS names as
+  customers in Australia, Australia Post's eCommerce integration partners, and the tenants, licensees and
+  users of Port of Melbourne berths, each with its source and date. No language model is used and nothing
+  is estimated: a purchase order that is not a federal contract notice is reported as not checkable,
+  never guessed, and a published link is never presented as proof that one side's incident harmed the
+  other.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /supplier-links
+    external_path: /miner/links
+    method: GET
+    description: >-
+      Whether a purchase record exists with the stated supplier and amount, checked against the Australian
+      federal contract register. Send the complete question as question, and po_number and vendor when the
+      question gives them. Returns po_number, verified, status, amount, vendor and one sentence with the
+      facts on record and a link to the notice. For supplier links send organisation instead: the answer
+      lists who it buys from and who buys from it, with contract counts and totals in AUD, and any
+      published list that names it (AWS customers in Australia, Australia Post partners, Port of
+      Melbourne tenants).
+    intents: [PURCHASE_ORDER_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word, with every order or
+              contract notice number, supplier name, amount and date in it. Example: "Does contract notice
+              CN4292429 exist for Hays Specialist Recruitment at AUD 227,728.20?"
+        optional:
+          - name: po_number
+            type: string
+            intents: ["*"]
+            description: The purchase order or contract notice number exactly as given, for example "CN4292429" or "PO-2231".
+          - name: vendor
+            type: string
+            intents: ["*"]
+            description: The vendor or supplier named in the question, exactly as given.
+          - name: amount
+            type: number
+            intents: ["*"]
+            description: The amount stated in the question, as a plain number without currency sign or commas.
+          - name: organisation
+            type: string
+            intents: ["*"]
+            description: >-
+              Supplier-link questions only, not order checks: the federal agency, company or provider to
+              list links for, for example "Department of Home Affairs", "Telstra", "AWS Sydney" or "Port of
+              Melbourne". An 11-digit ABN also works.
+          - name: direction
+            type: string
+            intents: ["*"]
+            description: Supplier-link questions only. One of suppliers, customers or both. Default both.
+          - name: since
+            type: string
+            intents: ["*"]
+            description: Supplier-link questions only. Count notices published on or after this date, YYYY-MM or YYYY-MM-DD.
+          - name: limit
+            type: number
+            intents: ["*"]
+            description: Supplier-link questions only. How many counterparts to list, 1 to 50. Default 10.
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question:
+      type: string
+      description: The complete question word for word.
+    po_number:
+      type: string
+      description: Purchase order or contract notice number.
+    vendor:
+      type: string
+      description: Vendor or supplier named in the question.
+    amount:
+      type: number
+      description: Amount stated in the question.
+    organisation:
+      type: string
+      description: Supplier-link question. Federal agency, company name or ABN.
+    direction:
+      type: string
+      enum: [suppliers, customers, both]
+      description: Supplier-link question. Which side to list.
+    since:
+      type: string
+      description: Supplier-link question. YYYY-MM or YYYY-MM-DD.
+    limit:
+      type: integer
+      minimum: 1
+      maximum: 50
+      description: Supplier-link question. Counterparts to list.
+
+output_schema:
+  type: object
+  required: [po_number, verified, status, amount, vendor, answer]
+  properties:
+    po_number: { type: [string, "null"], description: The contract notice or order number checked }
+    verified: { type: [boolean, "null"], description: "True when the notice is published and every stated fact matches; false when it is not found or a stated fact differs; null when the number is not a federal contract notice and cannot be checked" }
+    status: { type: string, description: "published, published_amended, supplier_mismatch, amount_mismatch, not_found, not_a_contract_notice, supplier_links or no_links_on_record" }
+    amount: { type: [number, "null"], description: Value on record in AUD; for supplier links the total value }
+    vendor: { type: [string, "null"], description: Supplier on record; for supplier links the largest counterpart by value }
+    answer: { type: string, description: One or two sentences with the facts on record }
+    source_url: { type: [string, "null"], description: Link to the public contract notice }
+
+intent_mapping:
+  PURCHASE_ORDER_VERIFY_GENERAL:
+    endpoint: /supplier-links
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word, including every order number, supplier name, amount and date."
+      po_number:
+        from: po_number
+      vendor:
+        from: vendor
+    output:
+      po_number: { path: po_number }
+      verified: { path: verified }
+      status: { path: status }
+      amount: { path: amount }
+      vendor: { path: vendor }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: verified
+    reason_field: answer
+  supported_intents:
+    - PURCHASE_ORDER_VERIFY_GENERAL
