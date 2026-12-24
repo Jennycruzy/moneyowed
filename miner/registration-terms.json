@@ -1,0 +1,12 @@
+{
+ "intent": "SLA_COMPLIANCE_GENERAL",
+ "slug": "moneyowed-sla-terms",
+ "registration_id": "7115",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x5694846c17cf0ce72c55a73a5927f2f4f69de483a9cb244c25158c880ea16f2a",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-terms.yaml",
+ "yaml_sha256": "1e621b0c09dc052ca900e3acd3dd1da64072ef6f360ac5e7a09ad5af139cbe81",
+ "registered_on": "2026-12-24"
+}

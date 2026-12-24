@@ -1,5 +1,6 @@
 // Register (or dry-run) the SLA miner on the Telegraph Diamond.
 // Usage: node scripts/register-miner.js [--approve] [--send] [--update <registrationId>]   (update = new YAML/hash for an existing registration)
+// A second miner: MINER_YAML_URL, MINER_YAML_FILE (file name under miner/) and MINER_INTENTS (comma separated) name it.
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import { createPublicClient, createWalletClient, http, parseAbi, decodeEventLog } from 'viem';
@@ -10,7 +11,8 @@ const DIAMOND = '0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b';
 const USDC = '0xcc194e1a843B658526D0D5C431f670028582Ae17';
 const RPC = process.env.SEPOLIA_RPC || 'https://ethereum-sepolia-rpc.publicnode.com';
 const YAML_URL = process.env.MINER_YAML_URL || 'https://moneyowed.38-49-216-59.sslip.io/miner.yaml';
-const INTENTS = ['SLA_COMPLIANCE_GENERAL', 'SERVER_UPTIME_MONITOR_GENERAL', 'API_HEALTH_CHECK_GENERAL', 'CONTRACT_OBLIGATION_AUDIT_GENERAL'];
+const INTENTS = process.env.MINER_INTENTS ? process.env.MINER_INTENTS.split(',').map((x) => x.trim()) : ['SLA_COMPLIANCE_GENERAL', 'SERVER_UPTIME_MONITOR_GENERAL', 'API_HEALTH_CHECK_GENERAL', 'CONTRACT_OBLIGATION_AUDIT_GENERAL'];
+const YAML_FILE = process.env.MINER_YAML_FILE || 'moneyowed-sla.yaml';
 const MIN_PRICE = 10000n;
 
 const account = privateKeyToAccount(process.env.TELEGRAPH_PRIVATE_KEY);
@@ -25,8 +27,8 @@ const reg = parseAbi([
 ]);
 
 const served = Buffer.from(await (await fetch(YAML_URL)).arrayBuffer());
-const local = fs.readFileSync(new URL('../miner/moneyowed-sla.yaml', import.meta.url));
-if (!served.equals(local)) throw new Error('served YAML differs from miner/moneyowed-sla.yaml; deploy first');
+const local = fs.readFileSync(new URL(`../miner/${YAML_FILE}`, import.meta.url));
+if (!served.equals(local)) throw new Error(`served YAML differs from miner/${YAML_FILE}; deploy first`);
 const hash = `0x${crypto.createHash('sha256').update(served).digest('hex')}`;
 console.log('wallet', account.address, '\nyaml', YAML_URL, hash);
 for (const i of INTENTS) console.log(i, 'canonical', await pub.readContract({ address: DIAMOND, abi: reg, functionName: 'isCanonicalIntent', args: [i] }));

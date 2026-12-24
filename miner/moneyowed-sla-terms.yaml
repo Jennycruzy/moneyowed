@@ -1,0 +1,94 @@
+version: "1"
+kind: miner
+id: 2612242
+slug: moneyowed-sla-terms
+protocol: generic
+name: MONEY OWED SLA Terms Calculator
+description: >-
+  Decides whether a service met its SLA from the terms and measured figures stated in the question, for any
+  service, real or internal. Reads the uptime target, the downtime (one outage or several, or a clock range),
+  maintenance the terms exclude, the period (a named month, an N-day month, a quarter, the last N hours or
+  days), a stated measured uptime, response and resolution time limits against the actual times, shares such
+  as "182 of 200 tickets within the limit" against a percentage target, and latency limits. Every figure is
+  worked out in code with exact calendar lengths: period minutes, counted downtime, uptime percent, the
+  downtime the target allows and the minutes over or under. No language model is used and no number is
+  guessed: when the question leaves out a fact the answer names it. When a question gives no figures but
+  names one of 17 tracked vendors (GitHub, Atlassian, Vercel, DigitalOcean, Twilio, AWS, Google Cloud, Azure
+  and others), the answer is measured from that vendor's own public incident history instead.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /sla-terms
+    external_path: /miner/sla-terms
+    method: GET
+    description: >-
+      Whether a service met its SLA, decided from the figures in the question. Send the complete question,
+      word for word, as question. Returns service, uptime_pct, sla_target_pct, compliant (true, false, or
+      null when a needed fact is missing), period and one sentence with the verdict and the deciding figure.
+      Add detail=full for the working, the assumptions and the missing facts.
+    intents: [SLA_COMPLIANCE_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word and not shortened or
+              summarised. It must keep every number in it: percentages, minutes and hours of downtime,
+              the length of the period, time limits, actual times, counts and dates. Example: "Webhook
+              Gateway had 52 minutes of downtime in a 31-day month. The SLA guarantees 99.9% availability.
+              Was the SLA met?"
+        optional:
+          - name: service
+            type: string
+            intents: ["*"]
+            description: The name of the service or vendor the question is about, for example "Webhook Gateway" or "GitHub Actions".
+          - name: period
+            type: string
+            intents: ["*"]
+            description: The period the question asks about, copied from it, for example "May 2026", "last 30 days", "31-day month" or "2026-Q3".
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question:
+      type: string
+      description: The complete question word for word, with every figure in it.
+    service:
+      type: string
+      description: Service or vendor name.
+    period:
+      type: string
+      description: Period asked about, e.g. May 2026, last 30 days, 31-day month.
+
+output_schema:
+  type: object
+  required: [service, uptime_pct, sla_target_pct, compliant, period, answer]
+  properties:
+    service: { type: string, description: Service the question is about }
+    uptime_pct: { type: [number, "null"], description: "Uptime in the period, percent 0-100, computed from the stated downtime or as stated; null when the question is not about uptime or a needed figure is missing" }
+    sla_target_pct: { type: [number, "null"], description: Uptime target stated in the question, percent }
+    compliant: { type: [boolean, "null"], description: True when every stated service level was met, false when any was missed, null when a needed fact is missing }
+    period: { type: string, description: Period measured, with its length }
+    answer: { type: string, description: One sentence with the verdict and the deciding figure, or the facts still needed }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: compliant
+    reason_field: answer
+  supported_intents:
+    - SLA_COMPLIANCE_GENERAL

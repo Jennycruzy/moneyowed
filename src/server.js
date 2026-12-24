@@ -20,6 +20,7 @@ import { readCoin, priceFromArgus, applyCoin } from './argus.js';
 import { readUsdcPayment, usdcQuote } from './usdcbill.js';
 import { LinkChecks, linkLabel } from './asklens.js';
 import { answerSla, abstainSla, shortView, ERROR_STATUS } from './miner.js';
+import { answerTerms, termsView } from './slaterms.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
 import { stamp, stampSettings } from './stamp.js';
@@ -395,6 +396,35 @@ const server = http.createServer(async (req, res) => {
         return send(abstainSla(q, e));
       }
     }
+    // SLA compliance from the figures in the question itself; a tracked vendor asked with no figures gets its measured record
+    if ((p === '/miner/sla-terms' || p === '/sla-terms') && (req.method === 'GET' || req.method === 'POST')) {
+      const t0 = Date.now();
+      let q = Object.fromEntries(url.searchParams);
+      if (req.method === 'POST') q = { ...q, ...(await minerBody(req, 'question')) };
+      const fromTelegraph = /telegraph|anjoman|go-http-client/i.test(req.headers['user-agent'] || '');
+      const full = String(q.detail || '').toLowerCase() === 'full';
+      const send = (body) => { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(body, null, 2)); };
+      const asked = String(q.question || q.query || q.prompt || q.service || '').slice(0, 80);
+      try {
+        const a = answerTerms(q);
+        if (a.compliant == null) {
+          // the question leaves the measurement out: a vendor we hold an incident record for is measured from it
+          for (const service of [q.service, q.question || q.query || q.prompt].filter((x) => x && String(x).trim())) {
+            try {
+              const m = answerSla({ service: String(service).slice(0, 300), period: q.period || a.period_ask || undefined, plan: q.plan });
+              db.minerCall({ service: `terms: ${asked}`, period: q.period, status: 200, uptime_pct: m.uptime_pct, code: 'MEASURED', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+              return send(full ? m : shortView(m));
+            } catch { /* not a vendor we hold a record for: the answer below names what is missing */ }
+          }
+        }
+        db.minerCall({ service: `terms: ${asked}`, period: q.period, status: 200, uptime_pct: a.uptime_pct, code: a.status === 'not_decided' ? 'NOT_DECIDED' : null, from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        return send(full ? a : termsView(a));
+      } catch (e) {
+        console.error('miner terms', e);
+        db.minerCall({ service: `terms: ${asked}`, period: q.period, status: 500, code: 'ERROR', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        return json(res, 500, { error: { code: 'ERROR', message: 'internal error' } });
+      }
+    }
     if ((p === '/miner/uptime' || p === '/miner/api-health' || p === '/server-uptime' || p === '/api-health') && (req.method === 'GET' || req.method === 'POST')) {
       const t0 = Date.now();
       let q = Object.fromEntries(url.searchParams);
@@ -438,6 +468,12 @@ const server = http.createServer(async (req, res) => {
       if (!fs.existsSync(f)) return html(res, 404, pages.notFound());
       res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="moneyowed-extension.zip"' });
       return fs.createReadStream(f).pipe(res);
+    }
+    if (req.method === 'GET' && p === '/miner-terms.yaml') {
+      const f = path.join(ROOT, 'miner', 'moneyowed-sla-terms.yaml');
+      if (!fs.existsSync(f)) return html(res, 404, pages.notFound());
+      res.writeHead(200, { 'content-type': 'text/yaml; charset=utf-8', 'access-control-allow-origin': '*' });
+      return res.end(fs.readFileSync(f));
     }
     if (req.method === 'GET' && p === '/miner.yaml') {
       const f = path.join(ROOT, 'miner', 'moneyowed-sla.yaml');
