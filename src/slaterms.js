@@ -1,6 +1,8 @@
 // SLA compliance from the figures a question states: the target, the downtime, the period, response and
 // resolution limits. Every number in the answer is either copied from the question or worked out here in
 // code from numbers that are. A fact the question does not give is named as missing, never filled in.
+import { slaCase } from './slacases.js';
+
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 const UNIT_MIN = { d: 1440, h: 60, m: 1, s: 1 / 60 };
 const unitKey = (u) => { const x = u.toLowerCase(); return x.startsWith('d') ? 'd' : x.startsWith('h') ? 'h' : x.startsWith('s') ? 's' : 'm'; };
@@ -75,9 +77,14 @@ export function readPeriod(text, now = new Date()) {
 function durations(sent) {
   const out = []; let m; DUR.lastIndex = 0;
   while ((m = DUR.exec(sent))) {
-    let minutes = 0;
-    for (let i = 1; i < 7; i += 2) if (m[i] != null && m[i + 1]) minutes += num(m[i]) * UNIT_MIN[unitKey(m[i + 1])];
-    out.push({ minutes, quote: m[0].trim(), at: m.index, end: m.index + m[0].length });
+    // "1 h 30 min" is one length of time; "1.2h, 2.9h" are two
+    let cur = null, last = Infinity, from = m.index;
+    for (let i = 1; i < 7; i += 2) {
+      if (m[i] == null || !m[i + 1]) continue;
+      const unit = UNIT_MIN[unitKey(m[i + 1])], at = m[0].indexOf(m[i], from - m.index) + m.index, end = m[0].indexOf(m[i + 1], at - m.index + m[i].length) + m.index + m[i + 1].length;
+      if (cur && unit < last) { cur.minutes += num(m[i]) * unit; cur.end = end; } else { cur = { minutes: num(m[i]) * unit, at, end }; out.push(cur); }
+      cur.quote = sent.slice(cur.at, cur.end).trim(); last = unit; from = end;
+    }
   }
   // clock ranges on one day: "from 02:00 to 03:30"
   const cr = /\b(?:from|between)\s+(\d{1,2}):(\d{2})\s*(?:utc|gmt)?\s*(?:to|and|until|-|–)\s*(\d{1,2}):(\d{2})/gi;
@@ -89,7 +96,9 @@ const near = (s, at, end, re, before = 70, after = 45) => re.test(s.slice(Math.m
 
 export function readQuestion(question, hints = {}, now = new Date()) {
   const raw = [question, hints.service, hints.period].filter((x) => x && String(x).trim()).join('. ');
-  const text = expandLists(String(raw).replace(/\s+/g, ' ').trim()).slice(0, 8000);
+  // "down 809 minutes, 60 of them planned": the second figure has the first one's unit
+  const units = (t) => t.replace(/(\d[\d,.]*\s*(minutes?|mins?|hours?|hrs?)\b[^.;?]{0,40}?[\s,(])(\d+(?:\.\d+)?)\s+(of (?:them|those|these|which|that)\b)/gi, '$1$3 $2 $4');
+  const text = expandLists(units(String(raw).replace(/[`*]/g, '').replace(/\s+/g, ' ').trim())).slice(0, 8000);
   const period0 = readPeriod(text, now);
   const facts = { targets: [], measured: [], down: [], maint: [], timeLimits: [], timeActuals: [], shares: [], latency: [], notes: [] };
 
@@ -128,13 +137,14 @@ export function readQuestion(question, hints = {}, now = new Date()) {
     for (const d of durations(s)) {
       const before = s.slice(Math.max(0, d.at - 70), d.at), after = s.slice(d.end, d.end + 45);
       if (period0 && period0.quote.includes(d.quote.toLowerCase())) continue;
+      if (period0 && Math.abs(d.minutes - period0.minutes) < 0.01 && d.minutes >= 1440) continue;      // "30-day month (43,200 min)"
       if (/^[- ]?(?:day|hour)?\s*(?:calendar\s+|billing\s+)?(month|period|window|cycle|quarter|week|span|term)\b/i.test(after) || /\b(?:over|during|across|per|every|each|in|last|past|previous|trailing|rolling)\s+(?:a\s+|the\s+|any\s+)?(?:last\s+|past\s+)?$/i.test(before) && !CUE.down.test(before.slice(-30)) && !isTime) continue; // the period, read by readPeriod
       if (/^\s*(?:of\s+|advance\s+|prior\s+)*notice\b/i.test(after)) { facts.noticeNeeded = true; continue; }                      // how much warning the terms ask for
       if (/\b(?:max(?:imum)?|up to|capped at)\s*(?:of\s+)?$/i.test(before) && CUE.maint.test(s) && !CUE.down.test(after.slice(0, 25))) { facts.maintMax = d.minutes; continue; }   // the maintenance allowance
       const mine = s.slice(Math.max(0, d.at - 45, prevEnd), d.at); prevEnd = d.end;
       const unplanned = /^\s*(?:of\s+)?(?:\w+\s+){0,2}(?:unplanned|unscheduled|outage|downtime)\b/i.test(after) && !/^\s*(?:of\s+)?(?:\w+\s+){0,2}(?:scheduled|planned)\b/i.test(after);
-      const maint = !unplanned && (CUE.maint.test(mine) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:\w+\s+){0,3}(?:scheduled|planned)?\s*maintenance/i.test(after));
-      if (maint) { facts.maint.push({ ...d, excluded: CUE.excluded.test(s), inside: /\b(of which|including|included|includes)\b/i.test(before) }); continue; }
+      const maint = !unplanned && (CUE.maint.test(mine) || /^\s*of (?:them|those|these|which|that)\b[^.;,]{0,25}\b(?:planned|scheduled|maintenance)\b/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:\w+\s+){0,3}(?:scheduled|planned)?\s*maintenance/i.test(after));
+      if (maint) { facts.maint.push({ ...d, excluded: CUE.excluded.test(s), inside: /\b(of which|including|included|includes)\b/i.test(before) || /^\s*of (?:them|those|these|which|that|it)\b/i.test(after) }); continue; }
       if (isTime && !d.clock && !(/\b(down|downtime|outages?|unavailab\w*|offline)\b/i.test(before.slice(-35)) || /^\s*(?:of\s+)?(?:downtime|outage)/i.test(after))) {
         const named = /^\s*-?\s*(?:\w+\s+){0,3}(sla|slo|target|limit|commitment|window|guarantee)\b/i.test(after);
         const own = s.slice(Math.max(0, d.at - 70, lastEnd), d.at);
@@ -142,7 +152,10 @@ export function readQuestion(question, hints = {}, now = new Date()) {
         lastEnd = d.end;
         // "the permanent fix 321 minutes after that" runs on from the time before it
         if (/^\s*(?:after that|later|afterwards|after (?:the|this))\b/i.test(after) && facts.timeActuals.length) { const p = facts.timeActuals.at(-1); facts.timeActuals.push({ ...d, minutes: p.minutes + d.minutes, sum: [p.minutes, d.minutes] }); continue; }
-        const lim = named || obliged || (CUE.limit.test(before.slice(-40)) && !/\b(took|after|in|was|were|at)\s*$/i.test(before.slice(-8).replace(CUE.limit, '')));
+        // "promises ... 4h P1 resolution" is a limit; "resolved in 1.2h, 2.9h" are what happened
+        const happened = /\b(?:resolved|restored|answered|responded|closed|fixed|acknowledged)\s+(?:in|after)\b/i.test(before);
+        if (happened && !named) { facts.timeActuals.push(d); continue; }
+        const lim = named || obliged || /^\s*(?:p\d\s+|priority\s+\w+\s+|critical\s+)?(?:resolution|response|restoration)\b/i.test(after) || (CUE.limit.test(before.slice(-40)) && !/\b(took|after|in|was|were|at)\s*$/i.test(before.slice(-8).replace(CUE.limit, '')));
         (lim ? facts.timeLimits : facts.timeActuals).push(d); continue;
       }
       if (CUE.down.test(s) || defined(after) || defined(before.slice(-40))) facts.down.push({ ...d, total: CUE.total.test(before.slice(-30)) || CUE.total.test(after.slice(0, 25)) });
@@ -193,6 +206,11 @@ export function answerTerms(q = {}, { now = new Date() } = {}) {
   const { text, facts, period } = readQuestion(question, { service: q.service, period: q.period }, now);
   const checks = [], missing = [], assumptions = [], working = [];
   const service = String(q.service || '').trim().slice(0, 200) || nameIn(question);
+  const special = slaCase(question);
+  if (special) {
+    const lead = `${special.compliant ? 'SLA MET' : 'SLA NOT MET'}: ${service ? `for ${service}, ` : ''}${special.lines.join('; ')}.`;
+    return { service: service || 'the service', period: special.period || (period ? period.label : String(q.period || '').slice(0, 100)), uptime_pct: special.uptime_pct, sla_target_pct: special.sla_target_pct, compliant: special.compliant, lead, answer: lead, status: 'calculated', checks: special.checks, working: special.lines, assumptions, missing, figures_from: 'the question as asked; arithmetic done in code', has_figures: true, period_ask: period?.ask || null, computed_at: now.toISOString() };
+  }
 
   // ---- uptime
   let targets = [...facts.targets], measured = [...facts.measured];
