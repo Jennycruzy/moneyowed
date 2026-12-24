@@ -95,14 +95,16 @@ test('api health default view drops only repeated fields', async () => {
   assert.equal(moved.ttfb_ms, 4); assert.equal(moved.final_url, 'https://b.example'); assert.equal(moved.redirects, 1);
 });
 
-test('miner answers: one plain-language answer with every measured fact and the scope of the check', async () => {
+test('miner answers: the verdict, one plain sentence and the measured facts as fields that agree with it', async () => {
   const { uptimeAnswer, apiHealthAnswer } = await import('../src/probe.js');
   const base = { status: 'checked', url: 'https://example.net', service: 'example.net', is_up: true, status_code: 200, latency_ms: 71, check: { result: 'up', reasons: [] } };
   const up = uptimeAnswer(base);
-  assert.deepEqual(Object.keys(up), ['answer']);
-  assert.equal(up.answer, 'Yes, https://example.net is up right now. It answered HTTP 200 in 71 ms to a live request from one location. This is one live check from one location at the time of the request, not an uptime percentage over time.');
+  assert.deepEqual([up.verdict, up.url, up.is_up, up.status_code, up.latency_ms, up.error], ['up', 'https://example.net', true, 200, 71, null]);
+  assert.match(up.scope, /not an uptime percentage over time/);
+  assert.equal(up.answer, 'Yes, https://example.net is up right now. It answered HTTP 200 in 71 ms to a live request from one location.');
   const down = uptimeAnswer({ ...base, is_up: false, status_code: null, latency_ms: null, check: { result: 'down', reasons: ['DNS lookup failed'] } });
   assert.match(down.answer, /^No, https:\/\/example.net is down right now: DNS lookup failed\./);
+  assert.deepEqual([down.verdict, down.is_up, down.error], ['down', false, 'DNS lookup failed']);
   const hist = uptimeAnswer({ ...base, service: 'GitHub', uptime_pct: 99.5, sla_target_pct: 99.9, vendor_status: { open_incidents: [{ name: 'Actions delays' }] } });
   assert.match(hist.answer, /GitHub's status page shows 1 open incident: Actions delays\./);
   assert.match(hist.answer, /99\.5% uptime over the last 30 days, below the 99\.9% target in its SLA\./);
@@ -110,7 +112,7 @@ test('miner answers: one plain-language answer with every measured fact and the 
   const nc = uptimeAnswer({ status: 'not_checked', url: null, check: { reasons: ['no address was given to check'] } });
   assert.match(nc.answer, /was not checked: no address was given to check\. Nothing was measured/);
   const h = apiHealthAnswer({ status: 'checked', url: 'https://api.ipify.org?format=json', status_code: 200, latency_ms: 62, content_type: 'application/json', json: { valid: true }, check: { result: 'healthy', reasons: [] } });
-  assert.deepEqual(Object.keys(h), ['answer']);
+  assert.deepEqual([h.url, h.status_code, h.latency_ms, h.content_type], ['https://api.ipify.org?format=json', 200, 62, 'application/json']);
   assert.equal(h.answer, 'https://api.ipify.org?format=json is healthy: it answered HTTP 200 in 62 ms with application/json, and the body is valid JSON. No problems found. This is one live request from one location at the time of the check, not a measure of uptime over time.');
   const shape = apiHealthAnswer({ status: 'checked', url: 'https://j.example/posts/1', status_code: 200, latency_ms: 17, content_type: 'application/json', json: { valid: true, type: 'object', keys: ['userId', 'id', 'title', 'body'] }, check: { result: 'healthy', reasons: [] } });
   assert.match(shape.answer, /the body is valid JSON: an object with 4 top-level fields \(userId, id, title, body\)\. No problems found\./);

@@ -277,7 +277,7 @@ export async function answerApiHealth(q, { now = new Date() } = {}) {
 }
 
 // What the miner routes return to Telegraph: one plain-language answer that states every fact the check measured
-// and what it does not measure. Structured fields stay on the public routes and behind ?detail=full.
+// and what it does not measure, with the measured facts beside it as fields. ?detail=full gives everything.
 const SCOPE_UPTIME = 'This is one live check from one location at the time of the request, not an uptime percentage over time.';
 const SCOPE_HEALTH = 'This is one live request from one location at the time of the check, not a measure of uptime over time.';
 const incidentsLine = (a) => {
@@ -288,14 +288,16 @@ const incidentsLine = (a) => {
 export function uptimeAnswer(a) {
   if (a.status === 'not_checked') return { answer: `${a.url || 'This request'} was not checked: ${a.check.reasons[0]}. Nothing was measured, so no up or down verdict is given.` };
   const slow = a.is_up && a.latency_ms > SLOW_MS;
+  const down = a.is_up ? null : a.check.reasons[0];
   let s = a.is_up
     ? `Yes, ${a.url} is up right now. It answered HTTP ${a.status_code} in ${a.latency_ms} ms to a live request from one location.${slow ? ` That is slow (over ${SLOW_MS} ms).` : ''}`
     : `No, ${a.url} is down right now: ${a.check.reasons[0]}.`;
   s += incidentsLine(a);
   s += a.uptime_pct != null
     ? ` ${a.service}'s own status history gives ${a.uptime_pct}% uptime over the last 30 days${a.uptime_pct >= a.sla_target_pct ? ', at or above' : ', below'} the ${a.sla_target_pct}% target in its SLA. The live check is a single point in time.`
-    : ` ${SCOPE_UPTIME}`;
-  return { answer: s };
+    : '';
+  // the verdict, one sentence for people, then the same facts as fields for programs
+  return { verdict: a.is_up ? 'up' : 'down', answer: s, url: a.url, is_up: a.is_up, status_code: a.status_code, latency_ms: a.latency_ms, error: down, source: 'live HTTP request from one location', scope: SCOPE_UPTIME };
 }
 export function apiHealthAnswer(a) {
   if (a.status === 'not_checked') return { answer: `${a.url || 'This request'} was not checked: ${a.check.reasons[0]}. Nothing was measured, so no health verdict is given.` };
@@ -308,7 +310,7 @@ export function apiHealthAnswer(a) {
   else if (a.status_code != null) s += ' No problems found.';
   s += incidentsLine(a);
   s += ` ${SCOPE_HEALTH}`;
-  return { answer: s };
+  return { answer: s, url: a.url, healthy: a.healthy, status_code: a.status_code, latency_ms: a.latency_ms, content_type: a.content_type ?? null };
 }
 
 // The default API health answer: the full answer without fields that repeat another one
