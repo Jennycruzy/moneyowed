@@ -4,6 +4,7 @@
 import { probe, targetFrom } from './probe.js';
 import { answerCreditCase } from './slacredit.js';
 import { quantityCase, noTextCase } from './contractcases.js';
+import { factCase, plainClauses } from './contractfacts.js';
 
 const MAX_TEXT = 60000;
 
@@ -201,11 +202,12 @@ export async function answerObligations(q) {
     const base = readText(c);
     return { verdict: credit.verdict, obligations: base.obligations.length ? base.obligations : credit.obligations, clauses: base.clauses.length ? base.clauses : credit.clauses, summary: credit.summary };
   }
-  const worked = quantityCase(c.text) || noTextCase(c.text);
+  const read = extract(c.text);
+  const worked = quantityCase(c.text) || factCase(c.text) || (read.length ? null : plainClauses(c.text)) || noTextCase(c.text);
   if (worked) {
     return {
       ...worked,
-      deadlines: [],
+      deadlines: worked.deadlines || [],
       conditions: [], amounts: [], facts_checked: [],
       status: worked.obligations.length ? 'audited' : 'not_audited',
       source: c.source,

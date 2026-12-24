@@ -135,6 +135,17 @@ export function parsePeriod(raw, now = new Date()) {
     if (+end - +start > 400 * DAY) throw new CheckError('BAD_INPUT', `period "${raw}" is longer than 400 days`);
     return { key: null, kind: 'window', start, end, label: `${m[1]} to ${m[2]} (both days included)` };
   }
+  // "the week of 12 October 2026" is seven days from that date; "11 August 2026" is that one day
+  const wk = /^(?:the\s+)?week\s+(?:of|beginning|starting|commencing)\s+/.exec(t), dt = wk ? t.slice(wk[0].length) : t.replace(/^on\s+/, '');
+  const mon = `(${MONTHS.join('|')}|${MONTHS.map((x) => x.slice(0, 3)).join('|')})`;
+  let d = null;
+  if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dt))) d = [+m[1], +m[2] - 1, +m[3]];
+  else if ((m = new RegExp(`^(\\d{1,2})\\s+${mon}\\.?,?\\s+(\\d{4})$`).exec(dt))) d = [+m[3], MONTHS.findIndex((x) => x.startsWith(m[2].slice(0, 3))), +m[1]];
+  else if ((m = new RegExp(`^${mon}\\.?\\s+(\\d{1,2}),?\\s+(\\d{4})$`).exec(dt))) d = [+m[3], MONTHS.findIndex((x) => x.startsWith(m[1].slice(0, 3))), +m[2]];
+  if (d) {
+    const start = new Date(Date.UTC(...d));
+    if (start.getUTCDate() === d[2] && start.getUTCMonth() === d[1]) { const day = start.toISOString().slice(0, 10); return { key: null, kind: 'window', start, end: new Date(+start + (wk ? 7 : 1) * DAY), label: wk ? `the week of ${day}` : day }; }
+  }
   throw new CheckError('BAD_INPUT', `period "${String(raw).slice(0, 60)}" not understood. Use "last 30 days", "2026-10", "October 2026", "2026-Q3" or "2026-09-01 to 2026-09-30".`);
 }
 
