@@ -1,0 +1,12 @@
+{
+ "intent": "API_HEALTH_CHECK_GENERAL",
+ "slug": "moneyowed-outage-history",
+ "registration_id": "7142",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0xcf13fb264b382c190bf1c9f4e79fc7be26450917f2cca58a86475fa0c823c69a",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-outages.yaml",
+ "yaml_sha256": "a4b4c2443c122c05cdd03dd04736b99ca0174a51b8fa6f681fc49b60b478971a",
+ "registered_on": "2026-12-25"
+}

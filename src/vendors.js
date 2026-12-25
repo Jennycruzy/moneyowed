@@ -35,6 +35,20 @@ export const CHAIN_NAMES = { ethereum: 'Ethereum', solana: 'Solana', base: 'Base
 export const ALL_SOURCES = [...VENDORS, ...RPC_PROVIDERS];
 export const vendorInfo = (id) => ALL_SOURCES.find((x) => x.vendor === id);
 
+// Providers read for their public status history only: no credit SLA card, so they never appear in a credit check.
+// They are collected by their own job (scripts/status-build.js --collect), apart from ALL_SOURCES, so a status page
+// that fails to answer can never hold up the hourly refresh of the covered vendors.
+export const STATUS_ONLY = [
+  { vendor: 'yotpo', name: 'Yotpo', source: 'statuspage', host: 'status.yotpo.com' },
+  { vendor: 'bazaarvoice', name: 'Bazaarvoice', source: 'statuspage', host: 'status.bazaarvoice.com' },
+  { vendor: 'xero', name: 'Xero', source: 'statuspage', host: 'status.xero.com' },
+  { vendor: 'canva', name: 'Canva', source: 'statuspage', host: 'www.canvastatus.com' },
+  { vendor: 'akamai', name: 'Akamai', source: 'statuspage', host: 'www.akamaistatus.com' },
+  { vendor: 'snowflake', name: 'Snowflake', source: 'statuspage', host: 'status.snowflake.com' },
+  { vendor: 'mongodb', name: 'MongoDB Cloud', source: 'statuspage', host: 'status.mongodb.com' },
+  { vendor: 'squarespace', name: 'Squarespace', source: 'statuspage', host: 'status.squarespace.com' },
+];
+
 export const NOT_COVERED = [
   { name: 'Cloudflare', reason: 'publishes a credit SLA but no machine-readable incident history' },
   { name: 'Supabase', reason: 'no machine-readable incident history' },

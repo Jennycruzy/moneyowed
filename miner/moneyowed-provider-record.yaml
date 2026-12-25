@@ -1,0 +1,150 @@
+version: "1"
+kind: miner
+id: 2612251
+slug: moneyowed-provider-record
+protocol: generic
+name: MONEY OWED Provider Incident Record (what a provider itself published, at a point in time)
+description: >-
+  Answers whether a cloud or software provider was itself reporting an incident at a stated time, in a
+  stated region, from the provider's own published status record. Held: AWS, Google Cloud and Microsoft
+  Azure by region (Sydney, Melbourne and every other region by name or code), GitHub, Atlassian Jira,
+  Confluence, Jira Service Management and Bitbucket, Vercel, DigitalOcean, Twilio, Linode, Mailgun, Yotpo,
+  Bazaarvoice, Xero, Canva, Akamai, Snowflake, MongoDB, Squarespace and others, refreshed every
+  hour, each raw page archived with its sha256. A past time is read in the zone given (UTC, AEDT, AEST,
+  "Sydney time" and others) and the UTC time is shown. With as_of, only what the provider had published by
+  that moment is used, so an incident resolved later still shows as open and one published later is not
+  shown: a replay never uses later information. Each answer names whose claim it is, the dates the record
+  covers, and the time it was last read. An incident that names no region is never counted as an incident
+  in the region asked, a global incident is reported apart, and no published incident is never turned into
+  "the service was up". A report the provider posted after the fact is shown in the provider's own words
+  with the time it was really posted, and is never placed in time by guess. A time outside the record is
+  answered "not known". An incident at the same time is never presented as the cause of another
+  organisation's incident. A request that only gives a web address to check now gets a live availability
+  check of that address. No language model is used and nothing is estimated.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /provider-record
+    external_path: /miner/provider
+    method: GET
+    description: >-
+      Send the complete question as question. For a web address to check now ("Is https://example.com
+      up?") the answer is a live check: is_up, status_code, latency_ms and one sentence. For a provider
+      ("Was AWS itself reporting an incident in ap-southeast-2 on 12 March 2026 at 03:00 UTC?") the answer
+      is what the provider's own status record shows for that time: status, incident_reported,
+      outage_marked, the incidents with start, end, state, impact, regions and link, the dates the record
+      covers and one sentence. Add as_of to see only what had been published by that moment.
+    intents: [SERVER_UPTIME_MONITOR_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word, with every web address,
+              provider name, region, date, time and time zone in it. Example: "Is https://api.github.com up
+              right now?" or "Was Azure reporting an incident in Australia East on 31 August 2023 at 9am
+              Sydney time?"
+        optional:
+          - name: url
+            type: string
+            intents: ["*"]
+            description: The web address to check now, copied from the question, for example "https://api.github.com". Leave out when the question names a provider and a past time.
+          - name: provider
+            type: string
+            intents: ["*"]
+            description: The provider whose own status record is asked about, for example "AWS", "Google Cloud", "Azure", "GitHub", "Yotpo" or "Xero".
+          - name: region
+            type: string
+            intents: ["*"]
+            description: The provider region or city, for example "ap-southeast-2", "Sydney", "Australia East" or "australia-southeast1".
+          - name: at
+            type: string
+            intents: ["*"]
+            description: The time asked about, with its zone, for example "2026-03-12 03:00 UTC" or "12 March 2026 2pm AEDT". A date alone means that whole day. Leave out for now.
+          - name: as_of
+            type: string
+            intents: ["*"]
+            description: Replay cut-off. Only what the provider had published by this moment is used, for example "2026-07-14 21:00 UTC".
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question:
+      type: string
+      description: The complete question word for word.
+    url:
+      type: string
+      description: Web address to check now.
+    provider:
+      type: string
+      description: Provider whose own status record is asked about.
+    region:
+      type: string
+      description: Provider region code or city.
+    at:
+      type: string
+      description: Time asked about, with its zone. A date alone means the whole day.
+    as_of:
+      type: string
+      description: Replay cut-off time.
+
+output_schema:
+  type: object
+  required: [is_up, url, answer]
+  properties:
+    is_up: { type: [boolean, "null"], description: "Live check: true when the address answered below HTTP 500. Provider record: false only when the provider itself marked an outage at that time; null otherwise, because no published incident does not prove the service was up" }
+    url: { type: [string, "null"], description: The address checked, or the provider's status page }
+    status_code: { type: [integer, "null"], description: "Live check only: HTTP status" }
+    latency_ms: { type: [integer, "null"], description: "Live check only: total time in milliseconds" }
+    error: { type: [string, "null"], description: "Live check only: why the address did not answer" }
+    answer: { type: string, description: The result in one or two sentences with the facts behind it }
+    status: { type: string, description: "Provider record: incident_published, global_incident_published, incident_published_region_not_stated, report_posted_after_the_fact, open_incident_not_confirmed, no_incident_published, outside_record, after_last_read, time_after_cut_off, region_not_recognised, provider_not_named, provider_not_held or time_not_clear" }
+    incident_reported: { type: [boolean, "null"], description: "Provider record: whether the provider had an incident published covering the time asked; null when the record cannot say" }
+    region_named: { type: [boolean, "null"], description: "Provider record with a region: true when an incident names that region, false when only a global incident was open" }
+    outage_marked: { type: [boolean, "null"], description: "Provider record: whether the provider itself marked an outage or disruption, not only a degradation or notice" }
+    provider: { type: [string, "null"], description: The provider whose record was read }
+    region: { type: [string, "null"], description: The region as read from the question }
+    time: { type: [string, "null"], description: The time the question was read as, in UTC }
+    as_of: { type: [string, "null"], description: The replay cut-off used, in UTC }
+    incident_count: { type: integer, description: How many published incidents covered the time asked }
+    incidents: { type: array, description: "Up to three incidents: title, started, ended, state, impact, regions, url" }
+    reports: { type: array, description: "Reports the provider posted after the fact near the time asked, which state their times only in text: title, filed_under, posted, text, url" }
+    record: { type: object, description: "from and checked_at: the dates the record covers and when the provider's page was last read; basis: whose claim it is" }
+
+intent_mapping:
+  SERVER_UPTIME_MONITOR_GENERAL:
+    endpoint: /provider-record
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word, including the full web address or host name, any provider name, region, date, time and time zone."
+      url:
+        from: url
+    output:
+      is_up: { path: is_up }
+      url: { path: url }
+      status_code: { path: status_code }
+      latency_ms: { path: latency_ms }
+      error: { path: error }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: is_up
+    reason_field: answer
+  supported_intents:
+    - SERVER_UPTIME_MONITOR_GENERAL

@@ -1,0 +1,12 @@
+{
+ "intent": "SERVER_UPTIME_MONITOR_GENERAL",
+ "slug": "moneyowed-provider-record",
+ "registration_id": "7141",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x222cb64330ea2cd0534a0588f096bf89b993b452971297e4f6737a504dae17c5",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-provider.yaml",
+ "yaml_sha256": "4aee44c61544a142d4ce89d1786d85a24bc7be4fc5b3477ac2f6abd0fe1138bb",
+ "registered_on": "2026-12-25"
+}

@@ -22,6 +22,7 @@ import { LinkChecks, linkLabel } from './asklens.js';
 import { answerSla, abstainSla, shortView, ERROR_STATUS } from './miner.js';
 import { answerTerms, termsView } from './slaterms.js';
 import { register as linksRegister, answerLinks, linksView } from './links.js';
+import { recordAt, recordView, outageHistory, historyView, wantsProbe } from './provider.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
 import { stamp, stampSettings } from './stamp.js';
@@ -447,6 +448,34 @@ const server = http.createServer(async (req, res) => {
         return json(res, 500, { error: { code: 'ERROR', message: 'internal error' } });
       }
     }
+    // A provider's own published incident record: what it showed at a time, and how long its past incidents lasted.
+    // A request that only gives an address to check now gets the live check instead (same answer as the uptime routes).
+    if ((p === '/miner/provider' || p === '/provider-record' || p === '/miner/outages' || p === '/outage-history') && (req.method === 'GET' || req.method === 'POST')) {
+      const t0 = Date.now();
+      let q = Object.fromEntries(url.searchParams);
+      if (req.method === 'POST') q = { ...q, ...(await minerBody(req, 'question')) };
+      const fromTelegraph = /telegraph|anjoman|go-http-client/i.test(req.headers['user-agent'] || '');
+      const full = String(q.detail || '').toLowerCase() === 'full';
+      const kind = /provider/.test(p) ? 'record' : 'history';
+      const asked = String(q.question || q.query || q.prompt || q.provider || q.url || '').slice(0, 80);
+      const send = (body) => { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(body, null, 2)); };
+      try {
+        if (wantsProbe(q, kind)) {
+          const a = kind === 'record' ? await answerUptime(q) : await answerApiHealth(q);
+          db.minerCall({ service: `${kind}: ${a.url || asked}`, period: 'live check', status: 200, code: a.status === 'not_checked' ? 'NOT_CHECKED' : 'PROBE', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+          // every reply carries the fields the miner file maps, empty when nothing was measured
+          const blank = kind === 'record' ? { is_up: null, url: a.url ?? null, status_code: null, latency_ms: null, error: null } : { healthy: null, url: a.url ?? null, status_code: null, latency_ms: null, content_type: null };
+          return send(full ? a : { ...blank, ...(kind === 'record' ? uptimeAnswer(a) : apiHealthAnswer(a)) });
+        }
+        const a = kind === 'record' ? await recordAt(q) : outageHistory(q);
+        db.minerCall({ service: `${kind}: ${asked}`, period: a.as_of || null, status: 200, code: a.status, from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        return send(full ? a : kind === 'record' ? recordView(a) : historyView(a));
+      } catch (e) {
+        console.error('miner', kind, e);
+        db.minerCall({ service: `${kind}: ${asked}`, period: null, status: 500, code: 'ERROR', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        return json(res, 500, { error: { code: 'ERROR', message: 'internal error' } });
+      }
+    }
     if ((p === '/miner/uptime' || p === '/miner/api-health' || p === '/server-uptime' || p === '/api-health') && (req.method === 'GET' || req.method === 'POST')) {
       const t0 = Date.now();
       let q = Object.fromEntries(url.searchParams);
@@ -490,6 +519,12 @@ const server = http.createServer(async (req, res) => {
       if (!fs.existsSync(f)) return html(res, 404, pages.notFound());
       res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': 'attachment; filename="moneyowed-extension.zip"' });
       return fs.createReadStream(f).pipe(res);
+    }
+    if (req.method === 'GET' && (p === '/miner-provider.yaml' || p === '/miner-outages.yaml')) {
+      const f = path.join(ROOT, 'miner', p === '/miner-provider.yaml' ? 'moneyowed-provider-record.yaml' : 'moneyowed-outage-history.yaml');
+      if (!fs.existsSync(f)) return html(res, 404, pages.notFound());
+      res.writeHead(200, { 'content-type': 'text/yaml; charset=utf-8', 'access-control-allow-origin': '*' });
+      return res.end(fs.readFileSync(f));
     }
     if (req.method === 'GET' && p === '/miner-links.yaml') {
       const f = path.join(ROOT, 'miner', 'moneyowed-supplier-links.yaml');

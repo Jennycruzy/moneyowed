@@ -1,0 +1,157 @@
+version: "1"
+kind: miner
+id: 2612252
+slug: moneyowed-outage-history
+protocol: generic
+name: MONEY OWED Outage History (how long a provider's past incidents lasted)
+description: >-
+  Answers how long a cloud or software provider's past incidents lasted, from the provider's own published
+  status record: how many incidents, the median length, the 90th percentile, the shortest and the longest
+  with its link, and how many ran past 1 hour, 4 hours, 24 hours, 7 days and 30 days. Held: AWS, Google
+  Cloud and Microsoft Azure by region (Sydney, Melbourne and every other region by name or code), GitHub,
+  Atlassian Jira, Confluence, Jira Service Management and Bitbucket, Vercel, DigitalOcean, Twilio, Linode,
+  Mailgun, Yotpo, Bazaarvoice, Xero, Canva, Akamai, Snowflake, MongoDB, Squarespace and others,
+  refreshed every hour, each raw page archived with its sha256. Figures are counted, not modelled: nearest
+  rank percentiles, a 90th percentile only with ten or more incidents, the number of incidents always
+  shown, and one event counted once however many services it touched. A region's figures use only
+  incidents that name that region; global incidents and incidents with no region stated are kept apart,
+  and when a region has no incident on record the answer says so instead of borrowing another region's
+  figures. With as_of, only incidents the provider had published and closed by that moment are counted, so
+  a replay never uses later information. Scheduled maintenance, incidents still open and notices posted
+  after the fact with no length are left out and counted. Every answer says these are lengths of past
+  incidents, a historical frequency and not a forecast. A request that only gives an API address to check
+  now gets a live health check of that address. No language model is used and nothing is estimated.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /outage-history
+    external_path: /miner/outages
+    method: GET
+    description: >-
+      Send the complete question as question. For an API address to check now ("Is
+      https://api.example.com/v1/status healthy?") the answer is a live health check: healthy,
+      status_code, latency_ms, content_type and one sentence. For a provider ("How long did past Azure
+      incidents in Australia East last?") the answer is the length of its past published incidents:
+      incidents_counted, median_minutes, p90_minutes, longest_minutes, ran_past, the longest incident with
+      its link, the dates counted and one sentence. Add component to count one product only, since to
+      start later, and as_of to count only what had been published and closed by that moment.
+    intents: [API_HEALTH_CHECK_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word, with every API address,
+              provider name, region, product and date in it. Example: "Is https://api.github.com/status
+              healthy?" or "How long do GitHub Actions incidents usually last?"
+        optional:
+          - name: url
+            type: string
+            intents: ["*"]
+            description: The API address to check now, copied from the question, for example "https://api.example.com/v1/status". Leave out when the question asks about a provider's past incidents.
+          - name: provider
+            type: string
+            intents: ["*"]
+            description: The provider whose past incidents are asked about, for example "AWS", "Google Cloud", "Azure", "GitHub", "Yotpo" or "Xero".
+          - name: region
+            type: string
+            intents: ["*"]
+            description: The provider region or city, for example "ap-southeast-2", "Sydney", "Australia East" or "australia-southeast1".
+          - name: component
+            type: string
+            intents: ["*"]
+            description: One product or component of the provider to count on its own, for example "Actions" or "EC2".
+          - name: since
+            type: string
+            intents: ["*"]
+            description: Count incidents that started on or after this date, YYYY-MM-DD.
+          - name: as_of
+            type: string
+            intents: ["*"]
+            description: Replay cut-off. Only incidents published and closed by this moment are counted, for example "2026-08-01".
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question:
+      type: string
+      description: The complete question word for word.
+    url:
+      type: string
+      description: API address to check now.
+    provider:
+      type: string
+      description: Provider whose past incidents are asked about.
+    region:
+      type: string
+      description: Provider region code or city.
+    component:
+      type: string
+      description: One product or component to count on its own.
+    since:
+      type: string
+      description: Start date, YYYY-MM-DD.
+    as_of:
+      type: string
+      description: Replay cut-off date or time.
+
+output_schema:
+  type: object
+  required: [healthy, url, answer]
+  properties:
+    healthy: { type: [boolean, "null"], description: "Live check only: whether the address answered with a success status and a body that parses; null for an outage history answer" }
+    url: { type: [string, "null"], description: The address checked, or the provider's status page }
+    status_code: { type: [integer, "null"], description: "Live check only: HTTP status" }
+    latency_ms: { type: [integer, "null"], description: "Live check only: total time in milliseconds" }
+    content_type: { type: [string, "null"], description: "Live check only: content type of the reply" }
+    answer: { type: string, description: The result in sentences with the figures behind it }
+    status: { type: string, description: "Outage history: history, no_incidents_in_scope, outside_record, region_not_recognised, provider_not_named, provider_not_held or time_not_clear" }
+    provider: { type: [string, "null"], description: The provider whose record was read }
+    region: { type: [string, "null"], description: The region as read from the question }
+    as_of: { type: [string, "null"], description: The replay cut-off used, in UTC }
+    incidents_counted: { type: integer, description: How many closed incidents the figures are counted from }
+    median_minutes: { type: [integer, "null"], description: Half the incidents ended within this many minutes }
+    p90_minutes: { type: [integer, "null"], description: "Nine in ten ended within this many minutes; null with fewer than ten incidents" }
+    longest_minutes: { type: [integer, "null"], description: Length of the longest incident in minutes }
+    ran_past: { type: [object, "null"], description: "Count and share of incidents that ran past 1 hour, 4 hours, 24 hours, 7 days and 30 days" }
+    longest: { type: object, description: "The longest incident: title, started, ended, url" }
+    window: { type: object, description: "from and to: the dates counted" }
+    record: { type: object, description: "from and checked_at: the dates the record covers and when the provider's page was last read; basis: how a length is measured" }
+
+intent_mapping:
+  API_HEALTH_CHECK_GENERAL:
+    endpoint: /outage-history
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word, including the full API address, any provider name, region, product and date."
+      url:
+        from: url
+    output:
+      healthy: { path: healthy }
+      url: { path: url }
+      status_code: { path: status_code }
+      latency_ms: { path: latency_ms }
+      content_type: { path: content_type }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: healthy
+    reason_field: answer
+  supported_intents:
+    - API_HEALTH_CHECK_GENERAL
