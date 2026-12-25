@@ -250,7 +250,7 @@ export async function answerLinks(reg, q = {}, opts = {}) {
   const organisation = String(q.organisation || q.organization || q.company || '').trim() || organisationIn(question) || (po ? '' : String(q.vendor || '').trim());
   // an order question that happens to name a company is an order check, not a list of links
   const named = Boolean(String(q.organisation || q.organization || q.company || '').trim());
-  const order = po || (!named && (awardIn(question) || /\b(?:PO|BPO|purchase order)\b[\s#:.-]*[A-Z0-9-]*\d/i.test(question) || checkStated(question)));
+  const order = po || (!named && (awardIn(question) || /\b(?:PO|BPO|purchase order)\b[\s#:.-]*[A-Z0-9-]*\d/i.test(question) || checkStated(question, {}, { figuresOnly: true })));
   if (organisation && !order) {
     const since = /^\d{4}-\d{2}(-\d{2})?$/.test(q.since || '') ? (q.since.length === 7 ? `${q.since}-01` : q.since) : null;
     const until = /^\d{4}-\d{2}(-\d{2})?$/.test(q.until || '') ? (q.until.length === 7 ? `${q.until}-01` : q.until) : null;

@@ -96,6 +96,11 @@ test('one request is routed to a notice check or to links', async () => {
   assert.equal((await answerLinks(reg, { po_number: 'PO-2231', vendor: 'Telstra' })).kind, 'notice');
   assert.equal((await answerLinks(reg, { organisation: 'Telstra', direction: 'customers', since: '2026-12' })).customers.contracts, 1);
   assert.equal((await answerLinks(reg, {})).status, 'details_missing');
+  // a supplier question stays a supplier question when it mentions an order's state in passing
+  assert.equal((await answerLinks(reg, { question: 'Who supplies the Department of Home Affairs? One order was cancelled last year.' })).kind, 'links');
+  // an order question with a stated status and no figures to compare is still an order check
+  const held = await answerLinks(reg, { po_number: 'PO-77', vendor: 'Telstra', question: 'ERP record: PO-77, vendor Telstra, status: on hold. Can it be released?' });
+  assert.equal(held.kind, 'notice'); assert.equal(held.status, 'order_on_hold');
 });
 
 test('month files load, and an amended notice counts once at its latest value', () => {

@@ -50,21 +50,97 @@ const ROLES = [
   ['budget', /\bbudget\b/i],
   ['ceiling', /\b(approval (?:ceiling|limit|threshold|authority)|ceiling|authority limit|sign[- ]?off limit|doa limit|delegat\w*)\b/i],
   ['joint', /\b(require\w*|above|over|exceeding|greater than)\b/i],
+  ['paid', /\b(paid|settled|remitted)\b/i],
   ['invoice', /\b(invoiced?|bill(?:ed)?)\b/i],
-  ['award', /\b(award|contract|record|register)\b/i],
+  ['award', /\b(award|contract)\b/i],
   ['po', /\b(po|purchase order|order|notional)\b/i],
 ];
+// "an invoice arrives referencing PO-3099 for another $12,000": the order number there says which order, not whose amount
+const REFERS = /\b(invoic\w*|bill\w*)\b([^.;]{0,40}?)\b(?:referenc\w*|against|citing|quoting|under|on|to|for)\s+(?:the\s+)?(?:same\s+)?#?(?:b?po|purchase order)\b[\s#:.-]*(?=[A-Z0-9-]*\d)[A-Z0-9][A-Z0-9-]*/gi;
 function roleOf(before, after) {
+  // "$12,000 paid last month": the word straight after the amount says what it is
+  if (/^\s*(?:(?:was|were|already|been|has|have|fully)\s+)*(?:paid|settled|remitted)\b/i.test(after)) return 'paid';
+  before = before.replace(REFERS, (all, a, b) => a + b + ' '.repeat(all.length - a.length - b.length));
   let best = null;
   for (const [role, re] of ROLES) { const all = [...before.matchAll(new RegExp(re.source, 'gi'))]; if (all.length) { const at = all.at(-1).index; if (!best || at > best.at + 14) best = { role, at }; } }
   if (best) return best.role;
-  for (const role of ['committed', 'available', 'cap', 'budget', 'invoice', 'po']) if (ROLES.find((r) => r[0] === role)[1].test(after.slice(0, 30))) return role;
+  for (const role of ['committed', 'paid', 'available', 'cap', 'budget', 'invoice', 'po']) if (ROLES.find((r) => r[0] === role)[1].test(after.slice(0, 30))) return role;
   return null;
 }
 const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const DATE = /\b(\d{4})-(\d{2})-(\d{2})\b|\b(\d{1,2})\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:,?\s+(\d{4}))?\b|\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2})(?:,?\s+(\d{4}))?\b/gi;
 const DAY = 86400000;
 const iso = (t) => new Date(t).toISOString().slice(0, 10);
+
+// ---- what the question says the order's own record shows
+const LABELS = 'po number|po no\\.?|purchase order number|order number|vendor name|vendor|supplier name|supplier|total amount|amount|total|department|dept|cost cent(?:er|re)|status|entered|created|order date|currency|buyer|requester|approved by';
+const KEY = [['po', /^(po n|purchase order n|order n)/i], ['vendor', /^(vendor|supplier)/i], ['amount', /^(total|amount)/i], ['department', /^(department|dept)/i], ['cost_center', /^cost/i], ['status', /^status/i], ['entered', /^(entered|created|order date)/i]];
+// a record quoted as labelled fields ("PO number: 26007756 Vendor: ... Status: Closed"); null with fewer than two
+export function recordIn(text) {
+  const hits = [...String(text || '').matchAll(new RegExp(`\\b(${LABELS})\\s*[:=]\\s*`, 'gi'))];
+  if (hits.length < 2) return null;
+  const rec = { at: hits[0].index, fields: 0 };
+  hits.forEach((h, i) => {
+    let v = text.slice(h.index + h[0].length, i + 1 < hits.length ? hits[i + 1].index : text.length);
+    if (i + 1 === hits.length) v = v.split(/[.?!](?:\s|$)/)[0];
+    v = v.split(/\s*[;(]/)[0].trim().replace(/[\s,.]+$/, '');
+    const key = (KEY.find(([, re]) => re.test(h[1])) || [])[0];
+    if (key && v && rec[key] == null) { rec[key] = v.slice(0, 120); rec.fields++; }
+  });
+  return rec.fields >= 2 ? rec : null;
+}
+// in order: a state that blocks the order is read before one that allows it
+const STATES = [
+  ['pending', /\b(pending (?:approval|review|sign[- ]?off|authori[sz]ation)|awaiting (?:approval|review|sign[- ]?off|authori[sz]ation)|not (?:yet )?approved|unapproved|draft|under review|in review)\b|^\s*pending\s*$/gi],
+  ['rejected', /\b(rejected|declined|denied)\b/gi],
+  ['cancelled', /\b(cancell?ed|void(?:ed)?|withdrawn)\b/gi],
+  ['hold', /\b(on hold|blocked|suspended|frozen)\b/gi],
+  ['expired', /\b(expired|lapsed)\b/gi],
+  ['closed', /\b(closed|fully (?:billed|invoiced|paid)|paid in full)\b/gi],
+  ['approved', /\bapproved\b/gi],
+  ['open', /\b(open|released|active|issued|confirmed)\b/gi],
+];
+const ASKING = /\b(confirm\w*|whether|if|verif\w*|check\w*|asks?|asked|asking|ensure|make sure|tell me|wants? to know|claims?|claimed|says?|said|told|states? that|according to)\b/i;
+// is the wording at this place a statement? a question, a request to confirm and a party's own claim are not
+function stated(t, at, verb) {
+  const start = Math.max(t.lastIndexOf('. ', at), t.lastIndexOf('? ', at), t.lastIndexOf('! ', at), t.lastIndexOf('; ', at)) + 1;
+  const rest = t.slice(at), e = rest.search(/[.?!;](?:\s|$)/);
+  if (e >= 0 && rest[e] === '?') return false;
+  return !(verb && ASKING.test(t.slice(start, at)));
+}
+// the order's recorded state: { cls, say, span } or null when none is stated or the wording is negated
+export function statusIn(text, rec = null) {
+  const t = String(text || '');
+  const found = [];
+  if (rec?.status) { const at = t.indexOf(rec.status, rec.at); found.push({ raw: rec.status, at: Math.max(at, 0) }); }
+  let m = /\bstatus\s*(?:[:=]|\bis\b|\bwas\b|\bshows\b|\breads\b)\s*["'“]?([A-Za-z][A-Za-z /-]{1,40})/i.exec(t);
+  if (m && !/\b(invoice|payment|delivery|shipment|receipt|vendor|supplier)\s*$/i.test(t.slice(Math.max(0, m.index - 12), m.index)) && stated(t, m.index, !/^status\s*[:=]/i.test(m[0]))) found.push({ raw: m[1], at: m.index + m[0].length - m[1].length });
+  m = /\b(?:PO|BPO|purchase order|order)\b[\s#:.-]*(?:#?[A-Z0-9][A-Z0-9-]*\s+)?(?:is now|is currently|is marked(?: as)?|has been|marked(?: as)?|shows as|is|was)\s+((?:not\s+(?:yet\s+)?)?[A-Za-z][A-Za-z /-]{1,40})/i.exec(t);
+  if (m && stated(t, m.index, true)) found.push({ raw: m[1], at: m.index + m[0].length - m[1].length });
+  for (const f of found) {
+    const cut = new RegExp(`\\b(?:${LABELS})\\b`, 'i').exec(f.raw.slice(1));
+    const raw = cut ? f.raw.slice(0, cut.index + 1) : f.raw;
+    for (const [cls, re] of STATES) {
+      const all = [...raw.matchAll(re)];
+      if (!all.length) continue;
+      if (cls !== 'pending' && /\b(not|never|no longer)\s+(?:yet\s+)?$/i.test(raw.slice(0, all[0].index))) return null;
+      return { cls, say: [...new Set(all.map((x) => x[0].toLowerCase().trim()))].join(' and '), span: [f.at, f.at + raw.length] };
+    }
+  }
+  return null;
+}
+// words that can undo a match of figures; when one is stated and nothing here decides it, the answer is left open
+const FLAGS = /\b(duplicate|already (?:been )?paid|paid twice|double[- ]bill\w*|cancell?ed|rejected|on hold|expired|fully (?:billed|invoiced|paid)|closed)\b/gi;
+// the first such word that is not denied ("not a duplicate") and is not the status already read
+function flagIn(text, st, saidOnly = false) {
+  for (const f of text.matchAll(FLAGS)) {
+    if (st && f.index >= st.span[0] && f.index < st.span[1]) continue;
+    if (saidOnly && !stated(text, f.index, true)) continue;
+    if (/\b(not|no|never|isn't|wasn't|without)\s+(?:an?\s+|yet\s+|been\s+)?$/i.test(text.slice(Math.max(0, f.index - 16), f.index))) continue;
+    return f[0].toLowerCase();
+  }
+  return null;
+}
 
 export function readOrder(question) {
   const text = String(question || '').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim().slice(0, 6000);
@@ -90,7 +166,7 @@ export function readOrder(question) {
       const cut = Math.max(prev, text.slice(0, m.index).search(/[.;](?=\s)[^.;]*$/) + 1);
       const next = text.slice(end).search(/[.;](?=\s|$)|\$|€|£/);
       const role = roleOf(text.slice(Math.max(cut, m.index - 80), m.index), next < 0 ? text.slice(end) : text.slice(end, end + next));
-      o.money.push({ value: v, role, quote: text.slice(Math.max(cut, m.index - 30), end).trim() });
+      o.money.push({ value: v, role, at: m.index, quote: text.slice(Math.max(cut, m.index - 30), end).trim() });
     }
     prev = end;
   }
@@ -114,9 +190,11 @@ export function readOrder(question) {
 }
 
 // Every check the stated figures allow. Returns null when the question states nothing that can be compared.
-export function checkStated(question) {
+// figuresOnly: say only whether the question states figures that can be compared (used to tell an order question from a supplier question).
+export function checkStated(question, asked = {}, { figuresOnly = false } = {}) {
   const o = readOrder(question), c = [], cur = o.currency || 'USD';
   const pick = (role) => o.money.find((x) => x.role === role)?.value ?? null;
+  const rec = recordIn(o.text), st = statusIn(o.text, rec), paid = pick('paid'), notes = [];
   const poLine = o.lines.find((l) => l.side === 'po'), invLine = o.lines.find((l) => l.side === 'invoice');
   const po = pick('po') ?? poLine?.total ?? null, inv = pick('invoice') ?? invLine?.total ?? null;
   const cap = pick('cap'), used = pick('committed'), ceiling = pick('ceiling'), avail = pick('available') ?? (pick('budget') != null && used != null && cap == null ? n2(pick('budget') - used) : null);
@@ -129,7 +207,10 @@ export function checkStated(question) {
   if (poLine && invLine) {
     const pct = (invLine.price - poLine.price) / poLine.price * 100, tol = o.tolerance ?? 0, ok = pct <= tol + 1e-9;
     add('unit price', ok, 'price_variance', `the invoiced unit price of ${cash(invLine.price, cur)} is ${pct === 0 ? 'the same as' : `${n2(Math.abs(pct))}% ${pct > 0 ? 'above' : 'below'}`} the ordered ${cash(poLine.price, cur)}${o.tolerance != null ? `, ${ok ? 'within' : 'outside'} the ${o.tolerance}% tolerance` : ''}${invLine.total !== poLine.total ? ` (invoice ${cash(invLine.total, cur)} against order ${cash(poLine.total, cur)}, a difference of ${cash(n2(Math.abs(invLine.total - poLine.total)), cur)})` : ''}`);
-  } else if (po != null && inv != null && cap == null) {
+  } else if (po != null && inv != null && cap == null && paid != null) {
+    const sum = n2(paid + inv), ok = sum <= po + 0.005;
+    add('within order value', ok, 'over_billed', ok ? `${cash(paid, cur)} already paid plus the invoice of ${cash(inv, cur)} is ${cash(sum, cur)}, within the order of ${cash(po, cur)}` : `${cash(paid, cur)} already paid plus the invoice of ${cash(inv, cur)} is ${cash(sum, cur)}, ${cash(n2(sum - po), cur)} over the order of ${cash(po, cur)}`);
+  } else if (po != null && inv != null && cap == null && !(st?.cls === 'closed')) {
     const diff = n2(inv - po), pct = Math.abs(diff) / po * 100, ok = diff === 0 || (o.tolerance != null && pct <= o.tolerance + 1e-9);
     add('invoice amount', ok, 'amount_mismatch', diff === 0 ? `order and invoice are both ${cash(po, cur)}` : `the invoice of ${cash(inv, cur)} is ${cash(Math.abs(diff), cur)} (${n2(pct)}%) ${diff > 0 ? 'above' : 'below'} the order of ${cash(po, cur)}${o.tolerance != null ? `, ${ok ? 'within' : 'outside'} the ${o.tolerance}% tolerance` : ''}`);
   }
@@ -138,6 +219,7 @@ export function checkStated(question) {
   else if (ordered != null && got != null) add('quantity received', got >= ordered, 'quantity_mismatch', `${got} of ${ordered} ordered units were received`);
   if (ordered != null && billed != null && billed > ordered) add('quantity ordered', false, 'quantity_mismatch', `${billed} units are invoiced against ${ordered} ordered`);
   if (po != null && avail != null) add('within budget', po <= avail, 'over_budget', po <= avail ? `${cash(po, cur)} fits the ${cash(avail, cur)} still uncommitted` : `the order of ${cash(po, cur)} is ${cash(n2(po - avail), cur)} more than the ${cash(avail, cur)} still uncommitted`);
+  else if (po != null && pick('budget') != null && used == null && cap == null) { const b = pick('budget'); add('within budget', po <= b, 'over_budget', po <= b ? `${cash(po, cur)} is within the ${cash(b, cur)} budget` : `the order of ${cash(po, cur)} is ${cash(n2(po - b), cur)} more than the ${cash(b, cur)} budget`); }
   if (po != null && ceiling != null && po > ceiling) {
     const one = /\bonly\s+(?:the\s+)?([A-Z]{2,5}|\w+)(?:'s)?\s+(?:approval|sign[- ]?off|has approved|approved)/i.exec(o.text), both = /\b(joint|both|and)\b[^.;]{0,120}\b(sign[- ]?off|approval|cfo)\b/i.test(o.text);
     if (one || !/\bapproved by\b/i.test(o.text)) add('approval authority', false, 'approval_missing', `the order of ${cash(po, cur)} is above the ${cash(ceiling, cur)} approval ceiling${one ? ` and only ${one[1]} approval is recorded${both ? ', so the second required sign-off is missing' : ''}` : ''}`);
@@ -146,9 +228,47 @@ export function checkStated(question) {
   if (on('po') && on('invoice')) { const ok = on('invoice').t >= on('po').t; add('invoice date', ok, 'invoice_before_order', ok ? `the invoice (${on('invoice').text}) follows the order (${on('po').text})` : `the invoice is dated ${on('invoice').text}, ${Math.round((on('po').t - on('invoice').t) / DAY)} days before the order of ${on('po').text}`); }
   if (on('due') && on('received')) { const ok = on('received').t <= on('due').t; add('delivery date', ok, 'late_delivery', ok ? `delivery on ${on('received').text} met the ${on('due').text} due date` : `delivery on ${on('received').text} was ${Math.round((on('received').t - on('due').t) / DAY)} days after the ${on('due').text} due date`); }
   if (o.leadDays != null && on('po') && on('due')) { const days = Math.round((on('due').t - on('po').t) / DAY), ok = days >= o.leadDays; add('lead time', ok, 'lead_time_conflict', ok ? `${days} days are allowed for a ${o.leadDays}-day lead time` : `delivery is asked for in ${days} days (${on('due').text}) but the contracted lead time is ${o.leadDays} days, so the earliest date is ${iso(on('po').t + o.leadDays * DAY)}`); }
+  if (figuresOnly) return c.length ? { ok: c.every((x) => x.ok), checks: c } : null;
+  // the record quoted in the question against what is asked about it
+  let onRecord = false;
+  if (rec) {
+    const id = (x) => String(x || '').toUpperCase().replace(/^\s*#?(?:B?PO|PURCHASE ORDER)\b/, '').replace(/[^A-Z0-9]/g, '');
+    const head = o.text.slice(0, rec.at), same = (a, b) => { const x = norm(a).split(' ').filter(Boolean), y = norm(b).split(' ').filter(Boolean); return x.length > 0 && y.length > 0 && (x.every((w) => y.includes(w)) || y.every((w) => x.includes(w))); };
+    const cmp = (check, ok, yes, no) => { onRecord = true; add(check, ok, 'record_mismatch', ok ? yes : no); };
+    if (rec.po && asked.po && id(asked.po)) cmp('order on record', id(rec.po) === id(asked.po), 'the record quoted carries this order number', `the record quoted is for order ${rec.po}, not ${asked.po}`);
+    if (rec.vendor && asked.vendor) cmp('supplier on record', same(asked.vendor, rec.vendor), `supplier ${rec.vendor} as asked`, `the supplier on the record is ${rec.vendor}, not ${asked.vendor}`);
+    MONEY.lastIndex = 0; const rm = rec.amount ? MONEY.exec(rec.amount) : null; MONEY.lastIndex = 0;
+    const num = (m) => val(m[2] ?? m[4]) * (MULT[(m[3] || '').toLowerCase()] || 1);
+    // the amount asked about is one stated before the record as the order's own, never an invoice, a payment or a limit
+    const hm = o.money.find((x) => x.at < rec.at && (x.role === 'po' || x.role == null));
+    const want = hm ? hm.value : asked.amount != null && asked.amount !== '' && Number.isFinite(Number(asked.amount)) ? Number(asked.amount) : null;
+    const have = rm ? num(rm) : rec.amount && /^\d[\d,]*(?:\.\d+)?$/.test(rec.amount) ? val(rec.amount) : null;
+    if (want != null && have != null) cmp('amount on record', Math.abs(want - have) <= 0.005, `amount ${cash(have, cur)} as asked`, `the amount on the record is ${cash(have, cur)}, not ${cash(want, cur)}`);
+    const dm = /\b(?:department|dept\.?)\s+(?!is\b|of\b|on\b)([A-Za-z0-9&/-]+(?:\s+[A-Z][A-Za-z0-9&/-]*){0,3})/.exec(head);
+    if (dm && rec.department) cmp('department on record', norm(dm[1]) === norm(rec.department), `department ${rec.department} as asked`, `the department on the record is ${rec.department}, not ${dm[1]}`);
+  }
+  // the order's recorded state
+  const outside = st ? o.text.slice(0, st.span[0]) + ' ' + o.text.slice(st.span[1]) : o.text;
+  const asksApproval = /\b(?:is|was|been|confirm\w*|whether|if|verif\w*|check\w*)\b[^.?!]{0,80}\bapproved\b|\bapproved\s*\?|\bapproval status\b/i.test(outside);
+  const asksGo = asksApproval || /\b(releas\w*|proceed|pay|payable|payment|valid)\b/i.test(outside);
+  if (st) {
+    const bill = inv != null || /\b(?:new|another|further|additional|second)\s+(?:release\s+)?(?:invoice|bill|payment|release)\b|\binvoice\b[^.;]{0,40}\b(?:arrives|arrived|received|submitted|comes in)\b/i.test(o.text);
+    if (st.cls === 'pending' || st.cls === 'rejected') add('order status', false, 'not_approved', `the record gives its status as ${st.say}${/\b(not|un)\s?approved/.test(st.say) ? '' : ', not approved'}`);
+    else if (st.cls === 'cancelled') add('order status', false, 'order_cancelled', `the record gives its status as ${st.say}, so nothing can be released or paid against it`);
+    else if (st.cls === 'hold') add('order status', false, 'order_on_hold', `the record gives its status as ${st.say}, so nothing can be released or paid against it until that is lifted`);
+    else if (st.cls === 'expired') add('order status', false, 'order_expired', `the record gives its status as ${st.say}, so nothing can be released or paid against it`);
+    else if (st.cls === 'closed' && bill) add('order status', false, 'order_closed', `the order is recorded as ${st.say}${paid != null ? `, with ${cash(paid, cur)} already paid` : ''}, so ${inv != null ? `a further invoice of ${cash(inv, cur)}` : 'a further invoice'} has no open balance on it and cannot be matched to this order`);
+    else if (st.cls === 'approved' && asksGo) add('order status', true, 'not_approved', `the record gives its status as ${st.say}`);
+    else notes.push(`Recorded status: ${st.say}.`);
+  }
   if (!c.length) return null;
   const bad = c.filter((x) => !x.ok);
-  return { ok: !bad.length, status: bad.length ? bad[0].status : 'matches_stated_figures', checks: c, say: (bad.length ? bad : c).map((x) => x.say), amount: po ?? inv, currency: cur };
+  // figures can agree while the question also states something that undoes them; that is left open, never passed
+  const flag = bad.length ? null : flagIn(o.text, st);
+  // an approval question is settled only by a stated approval, never by figures that happen to agree
+  const open = !bad.length && !flag && asksApproval && !(st && st.cls === 'approved');
+  if (open) return { ok: null, status: 'approval_not_stated', checks: c, say: c.map((x) => x.say), amount: po ?? inv, currency: cur, flag: null, open, notes, basis: onRecord ? 'the record quoted in the question' : 'the figures stated in the question', yesNo: false };
+  return { ok: bad.length ? false : flag ? null : true, status: bad.length ? bad[0].status : flag ? 'needs_review' : onRecord ? 'matches_record' : 'matches_stated_figures', checks: c, say: (bad.length ? bad : c).map((x) => x.say), amount: po ?? inv, currency: cur, flag, notes, basis: onRecord ? 'the record quoted in the question' : 'the figures stated in the question', yesNo: /\byes or no\b|\byes\/no\b/i.test(o.text) };
 }
 
 // One purchase order question: the public award register when the number is a US federal award, otherwise the stated figures.
@@ -172,8 +292,18 @@ export async function checkOrder({ po_number, vendor, amount, question } = {}, {
       answer: ok ? `VERIFIED: award ${id} is in the US federal award register: ${facts}.`
         : `NOT VERIFIED: award ${id} exists, but ${bad.map((k) => (k.check === 'supplier matches' ? `the supplier on record is ${k.found}, not ${k.asked}` : `the amount on record is ${cash(k.found)}, not ${cash(k.asked)}`)).join(' and ')}. On record: ${facts}.` };
   }
-  const s = checkStated(question);
+  const s = checkStated(question, { po, vendor: askedVendor, amount });
   const what = po ? `order ${po}` : 'this order';
-  if (s) return { ...base, verified: s.ok, status: s.status, amount: s.amount ?? null, currency: s.currency, checks: s.checks.map(({ check, ok, say }) => ({ check, ok, found: say })), basis: 'the figures stated in the question', answer: `${s.ok ? 'VERIFIED on the stated figures' : 'NOT VERIFIED'}: for ${what}, ${s.say.join('; ')}.` };
+  if (s) {
+    const tail = s.notes.length ? ` ${s.notes.join(' ')}` : '';
+    const answer = s.open ? `NOT VERIFIED: for ${what}, ${s.say.join('; ')}, but nothing given says the order has been approved, so that is not confirmed.${tail}`
+      : s.ok === null ? `NOT VERIFIED: for ${what}, ${s.say.join('; ')}, but the question also says "${s.flag}", which these figures do not settle, so it is left for a person to decide.${tail}`
+      : `${s.ok ? `VERIFIED on ${s.basis === 'the record quoted in the question' ? s.basis : 'the stated figures'}` : 'NOT VERIFIED'}: ${s.yesNo ? `${s.ok ? 'yes' : 'no'}, ` : ''}for ${what}, ${s.say.join('; ')}.${tail}`;
+    return { ...base, verified: s.ok, status: s.status, amount: s.amount ?? null, currency: s.currency, checks: s.checks.map(({ check, ok, say }) => ({ check, ok, found: say })), basis: s.basis, answer };
+  }
+  // nothing could be compared: say what was given, and never call it missing when it was stated
+  const o = readOrder(question), flag = flagIn(o.text, null, true), given = o.money[0] ? cash(o.money[0].value, o.currency || 'USD') : null;
+  if (flag) return { ...base, status: 'needs_review', amount: null, answer: `NOT VERIFIED: for ${what}${askedVendor ? ` (${askedVendor})` : ''}, the question says "${flag}" and nothing else given settles that, so it cannot be confirmed or released on what is given.` };
+  if (given) return { ...base, status: 'details_missing', answer: `NOT VERIFIED: the question gives an amount (${given}) for ${what}${askedVendor ? ` (${askedVendor})` : ''} but no invoice, receipt, limit or approval record to check it against, and its number is not one a public register holds, so it cannot be confirmed or released on what is given.` };
   return { ...base, status: 'details_missing', answer: `NOT VERIFIED: the question gives no order amount, invoice, receipt or approval details for ${what}${askedVendor ? ` (${askedVendor})` : ''}, and its number is not one a public register holds, so it cannot be confirmed or released on what is given.` };
 }
