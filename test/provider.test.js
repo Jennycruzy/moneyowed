@@ -4,7 +4,7 @@ import { tmpDir } from './tmpdir.js';
 
 process.env.MONEYOWED_DATA = tmpDir('moneyowed-provider-');
 const { statuspageEvent, awsEvents, gcpEvent, azureWindow, azureRegionsIn, azureEvents, writeStatus, readStatus } = await import('../src/statusstore.js');
-const { findProviders, findPlace, scopeOf, readWhen, zoneOffsetMin, recordAt, recordView, outageHistory, historyView, lengthStats, wantsProbe } = await import('../src/provider.js');
+const { findProviders, findPlace, scopeOf, readWhen, readParam, zoneOffsetMin, recordAt, recordView, outageHistory, historyView, lengthStats, wantsProbe } = await import('../src/provider.js');
 
 const NOW = new Date('2026-12-20T12:00:00Z');
 const noLive = async () => null;
@@ -604,4 +604,126 @@ test('a request for a live check of an address is probed; a provider\'s record, 
   assert.equal(probe({ question: 'How long do outages at https://api.github.com usually last?' }, 'history'), false);
   assert.equal(probe({ question: 'How long do GitHub incidents last?' }, 'history'), false);
   assert.equal(probe({ question: 'Is https://api.github.com/status healthy?' }, 'history'), true);
+  // odd shapes
+  assert.equal(probe({ question: 'Is 8.8.8.8 up?' }), true, 'an IP address is an address');
+  assert.equal(probe({ question: 'Is GitHub up?', url: 'N/A' }), false, 'a stand-in value is not an address');
+  assert.equal(probe({ question: 'Is https://api.github.com up?', at: 'N/A', as_of: 'none' }), true, 'stand-in values are empty fields');
+  assert.equal(probe({ question: 'Is https://api.github.com up?', at: 'as soon as possible' }), true, 'a time field that is not a time leaves the question to say when');
+  assert.equal(probe({ question: 'Was https://api.github.com down in the last 7 days?' }), false, 'a stretch of days that ends now is the past');
+  assert.equal(probe({ question: 'Was https://api.github.com down 3 hours ago?' }), false);
+  assert.equal(probe({ question: 'Was https://api.github.com down on 12 March?' }), false, 'a date with no year is still a past date');
 });
+
+// ---- odd questions
+test('a time is read in the forms people write it, and one that cannot be read is never taken for now', () => {
+  const r = (t) => readWhen(t, { now: NOW });
+  assert.equal(r('Was AWS down on 12 March?').label, '12 Mar 2026 (UTC day) (no year was given; read as 2026)');
+  assert.equal(r('Was AWS down on March 12 at 9am Sydney time?').start.toISOString(), '2026-03-11T22:00:00.000Z');
+  assert.equal(r('Was AWS down on 28 December?').assumed_year, 2025, 'a date still to come this year is read as last year');
+  assert.equal(r('In 2025, was AWS down on 12 March?').start.toISOString(), '2025-03-12T00:00:00.000Z');
+  assert.equal(r('In 2025, was AWS down on 12 March?').assumed_year, undefined, 'the year is written in the question');
+  assert.equal(r('on 29 February').start.toISOString(), '2024-02-29T00:00:00.000Z');
+  assert.equal(r('between 1 March and 5 March 2026').start.toISOString(), '2026-03-01T00:00:00.000Z');
+  assert.equal(r('between 1 March and 5 March 2026').end.toISOString(), '2026-03-06T00:00:00.000Z');
+  assert.equal(r('am 12.03.2026 um 14:00 UTC').start.toISOString(), '2026-03-12T14:00:00.000Z');
+  assert.equal(r('2026/03/12').kind, 'day');
+  assert.equal(r('12-03-2026').kind, 'unclear', 'day/month or month/day');
+  assert.equal(r('13-03-2026').start.toISOString(), '2026-03-13T00:00:00.000Z');
+  assert.equal(r('in 2025').end.toISOString(), '2026-01-01T00:00:00.000Z');
+  assert.equal(r('last month').label, 'November 2026');
+  assert.equal(r('last week').start.toISOString(), '2026-12-13T12:00:00.000Z');
+  assert.equal(r('3 hours ago').start.toISOString(), '2026-12-20T09:00:00.000Z');
+  assert.equal(r('2 days ago').start.toISOString(), '2026-12-18T00:00:00.000Z');
+  assert.equal(r('yesterday at 3pm Sydney time').start.toISOString(), '2026-12-19T04:00:00.000Z');
+  assert.equal(r('yesterday').label, '19 Dec 2026 (UTC day)');
+  assert.equal(r('today at 02:00 UTC').start.toISOString(), '2026-12-20T02:00:00.000Z');
+  for (const t of ['le 12 mars 2026', 'last night', 'on Monday', 'two weeks ago', 'recently', 'at 03:00 UTC', 'at 2030 hrs', 'this morning']) assert.equal(r(t).kind, 'unclear', t);
+  for (const t of ['Is GitHub up?', 'Route 53 may be down', 'Windows Server 2022 on Azure', 'it may be down', 'Was S3 down 5 times?']) assert.equal(r(t).kind, 'now', t);
+  // a time in its own field
+  const f = (t) => readParam(t, { now: NOW });
+  assert.equal(f('1773284400').start.toISOString(), '2026-03-12T03:00:00.000Z', 'seconds since 1970');
+  assert.equal(f('2026-03-12 14:00 +11:00').start.toISOString(), '2026-03-12T03:00:00.000Z');
+  for (const t of ['now', 'right now', 'current', 'latest']) assert.equal(f(t).kind, 'now', t);
+  for (const t of ['garbage time', 'soon', 'whenever']) assert.equal(f(t).kind, 'unclear', t);
+});
+
+test('a time field that is not a time is refused, and a stand-in value is an empty field', async () => {
+  const ask = (q) => recordAt(q, { now: NOW, live: noLive });
+  const asked = 'Was AWS reporting an incident in Sydney on 12 March 2026 at 03:00 UTC?';
+  assert.equal((await ask({ question: 'Was AWS reporting an incident in Sydney?', at: 'garbage time' })).status, 'time_not_clear');
+  assert.equal((await ask({ question: asked, as_of: 'whenever' })).status, 'time_not_clear');
+  const a = await ask({ question: asked, at: 'N/A', as_of: 'none', region: 'n/a', provider: 'unknown' });
+  assert.equal(a.status, 'incident_published');
+  assert.equal(a.as_of, null);
+  assert.equal(a.region, 'Sydney');
+  assert.equal((await ask({ question: 'status', provider: 'AWS', region: 'Sydney', at: '1773284400' })).status, 'incident_published');
+  const b = await ask({ question: 'Was AWS reporting an incident in Sydney on 12 March?' });
+  assert.equal(b.status, 'incident_published');
+  assert.match(b.answer, /No year was given, so the most recent such date \(2026\) was used\./);
+  assert.equal((await ask({ question: 'Was AWS reporting an incident in Sydney last night?' })).status, 'time_not_clear');
+  assert.equal(outageHistory({ question: 'How long do GitHub incidents last?', since: 'garbage' }, { now: NOW }).status, 'time_not_clear');
+  const h = outageHistory({ question: 'How long do GitHub incidents last?', since: 'N/A', component: 'none', as_of: '-' }, { now: NOW });
+  assert.equal(h.status, 'history');
+  assert.equal(h.scope.service, null);
+  assert.equal(h.as_of, null);
+});
+
+test('a cut-off that is now, or still to come, is not a replay', async () => {
+  const ask = (q) => recordAt(q, { now: NOW, live: noLive });
+  const a = await ask({ question: 'Is AWS reporting an incident in Sydney?', as_of: '2026-12-20T12:00:00Z' });
+  assert.equal(a.as_of, null);
+  assert.equal(a.status, 'no_incident_published');
+  assert.match(a.answer, /the last read of AWS's status page/);
+  const b = await ask({ question: 'Is AWS reporting an incident in Sydney?', as_of: '2026-12-20' });
+  assert.equal(b.as_of, null, 'today is now');
+  assert.equal(b.status, 'no_incident_published');
+  const c = await ask({ question: 'Was AWS reporting an incident in Sydney on 12 March 2026 at 03:00 UTC?', as_of: '2030-01-01' });
+  assert.equal(c.as_of, null);
+  assert.equal(c.status, 'incident_published');
+  assert.doesNotMatch(c.answer, /Only what AWS had published/);
+  const d = await ask({ question: 'Is AWS reporting an incident in Sydney?', as_of: '2030-01-01' });
+  assert.equal(d.status, 'after_last_read', 'a time still to come is not known');
+  const h = outageHistory({ question: 'How long do GitHub incidents last?', as_of: '2026-12-20' }, { now: NOW });
+  assert.equal(h.as_of, null);
+  assert.equal(h.window.to, '2026-12-20T11:17:00.000Z', 'the window ends at the last read, never after it');
+});
+
+test('every provider named is answered or named as not answered, and one with an incident leads', async () => {
+  const ask = (q) => recordAt(q, { now: NOW, live: noLive });
+  const a = await ask({ question: 'Were AWS or Google Cloud reporting an incident in Melbourne on 14 July 2026 at 21:00 UTC?' });
+  assert.match(a.answer, /^Google Cloud published 1 incident for Melbourne/);
+  const b = await ask({ question: 'Did AWS, Google Cloud, Azure, GitHub, Vercel, Twilio, Xero and Yotpo report incidents on 14 July 2026?' });
+  assert.equal(b.providers.length, 6);
+  assert.deepEqual(b.not_answered, ['Yotpo', 'Xero']);
+  assert.match(b.answer, /Not answered here: Yotpo, Xero\. Ask about them in a separate question\./);
+  const h = outageHistory({ question: 'How long do AWS, Google Cloud, Azure, GitHub, Vercel, Twilio, Xero and Yotpo incidents last?' }, { now: NOW });
+  assert.deepEqual(h.not_answered, ['Yotpo', 'Xero']);
+});
+
+test('a cloud region code also finds its city on another provider\'s page, but never another cloud\'s line', () => {
+  const syd = findPlace('Was Snowflake reporting an incident in ap-southeast-2?');
+  assert.equal(scopeOf('statuspage', ev({ services: ['AWS - Asia Pacific (Sydney)'] }), syd), 'named');
+  assert.equal(scopeOf('statuspage', ev({ title: 'Elevated errors for clusters in AWS ap-southeast-2' }), syd), 'named');
+  assert.equal(scopeOf('statuspage', ev({ services: ['Hosted runners - Sydney'] }), syd), 'named');
+  assert.equal(scopeOf('statuspage', ev({ services: ['Azure - Australia East (New South Wales)'] }), syd), 'other');
+  assert.equal(scopeOf('statuspage', ev({ services: ['GCP - Sydney'] }), syd), 'other', 'the same city on another cloud');
+  assert.equal(scopeOf('statuspage', ev({ services: ['AWS - US East (N. Virginia)'] }), syd), 'other');
+  assert.equal(scopeOf('statuspage', ev({ services: ['Applications'] }), syd), 'unstated');
+  assert.equal(scopeOf('aws', ev({ regions: ['ap-southeast-2'] }), syd), 'named');
+  assert.equal(scopeOf('aws', ev({ regions: ['ap-southeast-4'] }), syd), 'other');
+  const mel = findPlace('in australia-southeast2');
+  assert.equal(scopeOf('statuspage', ev({ services: ['GCP - Melbourne'] }), mel), 'named');
+  assert.equal(scopeOf('statuspage', ev({ services: ['AWS - Asia Pacific (Melbourne)'] }), mel), 'other');
+});
+
+test('a product written right after the provider\'s name is counted on its own; an ordinary word is not', () => {
+  const all = outageHistory({ question: 'How long do GitHub incidents last?' }, { now: NOW }).sample.n;
+  const a = outageHistory({ question: 'How long does GitHub Actions usually stay down?' }, { now: NOW });
+  assert.equal(a.scope.service, 'Actions');
+  assert.equal(a.sample.n, 6);
+  assert.match(a.answer, /6 closed Actions incidents/);
+  assert.equal(outageHistory({ question: 'How long do GitHub actions take to recover?' }, { now: NOW }).sample.n, all, 'not spelled as the product');
+  assert.equal(outageHistory({ question: 'How long do Pages incidents at GitHub last?' }, { now: NOW }).sample.n, all, 'not written after the provider');
+  assert.equal(outageHistory({ question: 'How long do GitHub incidents last?', component: 'Action' }, { now: NOW }).status, 'no_incidents_in_scope', 'a product is matched as a whole word');
+});
+

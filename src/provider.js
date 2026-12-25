@@ -86,13 +86,16 @@ const GCP_CODE = /\b((?:us|europe|asia|australia|southamerica|northamerica|me|af
 const ZONE_CITY = /\b(sydney|melbourne|canberra|hobart|brisbane|adelaide|darwin|perth|auckland|wellington|singapore|tokyo|london|new york)\s+(?:local\s+)?time\b/gi;
 const ANY_PLACE = new RegExp(`${CITY.map((c) => c.page.source).join('|')}|${AWS_CODE.source}|${GCP_CODE.source}|${AZURE_REGIONS.map((n) => `\\b${esc(n)}\\b`).join('|')}`, 'i');
 
+const CLOUD_WORD = { aws: /\b(aws|amazon)\b/i, gcp: /\b(gcp|google)\b/i, azure: /\bazure\b/i };
 export function findPlace(text, param) {
   const raw = String(param || '').trim();
   const t = (raw || String(text || '')).replace(ZONE_CITY, ' ');
+  // other providers' pages write a cloud region by its city ("AWS Sydney"), so the code also matches that city
+  const codePage = (cloud, c) => { const city = CITY.find((x) => x.key !== 'australia' && x[cloud].length === 1 && x[cloud][0] === c); return new RegExp(`\\b${esc(c)}\\b${city ? `|${city.re.source}` : ''}`, 'i'); };
   let m = AWS_CODE.exec(t);
-  if (m) { const c = m[1].toLowerCase(); return { label: c, aws: [c], gcp: [], azure: [], page: new RegExp(`\\b${esc(c)}\\b`, 'i'), implies: 'aws' }; }
+  if (m) { const c = m[1].toLowerCase(); return { label: c, aws: [c], gcp: [], azure: [], page: codePage('aws', c), implies: 'aws' }; }
   m = GCP_CODE.exec(t);
-  if (m) { const c = m[1].toLowerCase(); return { label: c, aws: [], gcp: [c], azure: [], page: new RegExp(`\\b${esc(c)}\\b`, 'i'), implies: 'gcp' }; }
+  if (m) { const c = m[1].toLowerCase(); return { label: c, aws: [], gcp: [c], azure: [], page: codePage('gcp', c), implies: 'gcp' }; }
   const az = AZURE_REGIONS.find((n) => new RegExp(`\\b${n.replace(/ /g, '\\s+')}\\b(?!\\s*\\d)`, 'i').test(t));
   if (az) return { label: az, aws: [], gcp: [], azure: [az], page: new RegExp(`\\b${az.replace(/ /g, '[ -]')}\\b`, 'i'), implies: 'azure' };
   const city = CITY.find((c) => c.re.test(t));
@@ -118,9 +121,12 @@ export function scopeOf(source, e, place) {
     if (regs.some((r) => place.azure.includes(r))) return 'named';
     return regs.length ? 'other' : 'unstated';
   }
-  const hay = [...(e.services || []), e.title || ''].join(' | ');
-  if (place.page.test(hay)) return 'named';
-  return ANY_PLACE.test(hay) ? 'other' : 'unstated';
+  // a line that names a different cloud ("Azure - Australia East") is not the region of the cloud asked about
+  const strings = [...(e.services || []), e.title || ''];
+  const mine = place.implies ? CLOUD_WORD[place.implies] : null;
+  const names = (x) => place.page.test(x) && !(mine && !mine.test(x) && Object.values(CLOUD_WORD).some((re) => re !== mine && re.test(x)));
+  if (strings.some(names)) return 'named';
+  return ANY_PLACE.test(strings.join(' | ')) ? 'other' : 'unstated';
 }
 
 // ---------- when
@@ -176,23 +182,41 @@ const validDay = (y, mo, d) => { const x = new Date(Date.UTC(y, mo, d)); return 
 // One date, with or without a clock time, read from a short piece of text.
 function oneDate(text) {
   const t = String(text);
-  let m = /\b(\d{4})-(\d{2})-(\d{2})(?!\d)/.exec(t);
-  if (m) return { y: +m[1], mo: +m[2] - 1, d: +m[3], at: m.index, len: m[0].length };
+  let m = /\b(\d{4})([-/])(\d{2})\2(\d{2})(?!\d)/.exec(t);
+  if (m) return { y: +m[1], mo: +m[3] - 1, d: +m[4], at: m.index, len: m[0].length };
   m = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MON_RE}\\.?,?\\s+(\\d{4})\\b`, 'i').exec(t);
   if (m) return { y: +m[3], mo: MON[m[2].toLowerCase().slice(0, 3)], d: +m[1], at: m.index, len: m[0].length };
   m = new RegExp(`\\b${MON_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})\\b`, 'i').exec(t);
   if (m) return { y: +m[3], mo: MON[m[1].toLowerCase().slice(0, 3)], d: +m[2], at: m.index, len: m[0].length };
-  m = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/.exec(t);
+  // dots are written day.month.year
+  m = /\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/.exec(t);
+  if (m) return { y: +m[3], mo: +m[2] - 1, d: +m[1], at: m.index, len: m[0].length };
+  m = /\b(\d{1,2})([/-])(\d{1,2})\2(\d{4})\b/.exec(t);
   if (m) {
-    const a = +m[1], b = +m[2];
-    if (a > 12 && b <= 12) return { y: +m[3], mo: b - 1, d: a, at: m.index, len: m[0].length };
-    if (b > 12 && a <= 12) return { y: +m[3], mo: a - 1, d: b, at: m.index, len: m[0].length };
+    const a = +m[1], b = +m[3];
+    if (a > 12 && b <= 12) return { y: +m[4], mo: b - 1, d: a, at: m.index, len: m[0].length };
+    if (b > 12 && a <= 12) return { y: +m[4], mo: a - 1, d: b, at: m.index, len: m[0].length };
     return { unclear: `the date ${m[0]} can be read as day/month or month/day` };
   }
   return null;
 }
+// A day and a month with no year ("12 March", "March 12"). "may" counts as a month only when written "May".
+function dayMonth(text) {
+  const t = String(text);
+  const isMonth = (w) => w.toLowerCase() !== 'may' || w === 'May';
+  let m = new RegExp(`\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?${MON_RE}\\b`, 'i').exec(t);
+  if (m && isMonth(m[2]) && +m[1] >= 1 && +m[1] <= 31) return { mo: MON[m[2].toLowerCase().slice(0, 3)], d: +m[1], at: m.index, len: m[0].length };
+  m = new RegExp(`\\b${MON_RE}\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?(?![\\d:])`, 'i').exec(t);
+  if (m && isMonth(m[1]) && +m[2] >= 1 && +m[2] <= 31) return { mo: MON[m[1].toLowerCase().slice(0, 3)], d: +m[2], at: m.index, len: m[0].length };
+  return null;
+}
+// Four digits that are a year, not a clock time written "2030 hrs".
+const yearsIn = (text) => [...new Set([...String(text).matchAll(/\b((?:19|20)\d{2})\b(?!\s*(?:hrs|hours|h)\b)/gi)].map((m) => +m[1]))];
+// Words that point at a time this reader does not turn into a date.
+const VAGUE = /\b((?:mon|tues|wednes|thurs|fri|satur|sun)day|last night|tonight|this (?:morning|afternoon|evening|week|weekend)|last weekend|the other day|recently|lately|ago)\b/i;
 
 const fmtUtc = (d) => `${d.getUTCDate()} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getUTCMonth()]} ${d.getUTCFullYear()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')} UTC`;
+const MONTH_NAMES = 'January February March April May June July August September October November December'.split(' ');
 const fmtDay = (d) => `${d.getUTCDate()} ${'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
 export { fmtUtc };
 
@@ -211,7 +235,10 @@ export function readWhen(text, { now = new Date() } = {}) {
   // a span between two dates
   const span = /\b(?:between|from)\s+(.{6,60}?)\s+(?:and|to|until|through)\s+(.{6,60})/i.exec(t);
   if (span) {
-    const a = oneDate(span[1]), b = oneDate(span[2]);
+    const b = oneDate(span[2]);
+    // "between 1 March and 5 March 2026": the first date takes the year of the second
+    const bare = b && !b.unclear && !oneDate(span[1]) ? dayMonth(span[1]) : null;
+    const a = bare ? { ...bare, y: b.y } : oneDate(span[1]);
     if (a && b && !a.unclear && !b.unclear && validDay(a.y, a.mo, a.d) && validDay(b.y, b.mo, b.d)) {
       const ca = clockIn(span[1].slice(a.at + a.len)) || clockIn(span[1].slice(0, a.at));
       const cb = clockIn(span[2].slice(b.at + b.len)) || clockIn(span[2].slice(0, b.at));
@@ -220,43 +247,102 @@ export function readWhen(text, { now = new Date() } = {}) {
       if (end > start) return { kind: 'span', start, end, label: `${fmtUtc(start)} to ${fmtUtc(end)}`, ...note(start) };
     }
   }
-  const d = oneDate(t);
-  if (d && d.unclear) return { kind: 'unclear', why: d.unclear };
-  if (d) {
+  // a date, with a clock time just after or just before it
+  const dated = (d, extra = {}, said = '') => {
     if (!validDay(d.y, d.mo, d.d)) return { kind: 'unclear', why: 'the date does not exist' };
-    // the clock time belongs to the date: look just after it, then just before it
     const after = t.slice(d.at + d.len, d.at + d.len + 28), before = t.slice(Math.max(0, d.at - 28), d.at);
     const c = clockIn(after) || clockIn(before);
-    if (c) { const start = toUtc(d.y, d.mo, d.d, c.h, c.mi, zone); return { kind: 'instant', start, end: start, label: fmtUtc(start), ...note(start) }; }
+    if (c) { const start = toUtc(d.y, d.mo, d.d, c.h, c.mi, zone); return { kind: 'instant', start, end: start, label: `${fmtUtc(start)}${said}`, ...note(start), ...extra }; }
     const start = toUtc(d.y, d.mo, d.d, 0, 0, zone), end = toUtc(d.y, d.mo, d.d + 1, 0, 0, zone);
-    return { kind: 'day', start, end, label: zone.stated && (zone.iana || zone.min) ? `${fmtDay(new Date(Date.UTC(d.y, d.mo, d.d)))} ${zone.label} (${fmtUtc(start)} to ${fmtUtc(end)})` : `${fmtDay(start)} (UTC day)`, ...note(start) };
-  }
+    return { kind: 'day', start, end, label: `${zone.stated && (zone.iana || zone.min) ? `${fmtDay(new Date(Date.UTC(d.y, d.mo, d.d)))} ${zone.label} (${fmtUtc(start)} to ${fmtUtc(end)})` : `${fmtDay(start)} (UTC day)`}${said}`, ...note(start), ...extra };
+  };
+  const d = oneDate(t);
+  if (d && d.unclear) return { kind: 'unclear', why: d.unclear };
+  if (d) return dated(d);
   let m = new RegExp(`\\b${MON_RE}\\.?,?\\s+(\\d{4})\\b`, 'i').exec(t) || /\b(\d{4})-(\d{2})\b(?!-)/.exec(t);
   if (m) {
     const y = /^\d{4}$/.test(m[1]) ? +m[1] : +m[2];
     const mo = /^\d{4}$/.test(m[1]) ? +m[2] - 1 : MON[m[1].toLowerCase().slice(0, 3)];
     if (mo >= 0 && mo <= 11) {
       const start = toUtc(y, mo, 1, 0, 0, zone), end = toUtc(y, mo + 1, 1, 0, 0, zone);
-      return { kind: 'month', start, end, label: `${'January February March April May June July August September October November December'.split(' ')[mo]} ${y}`, ...note(start) };
+      return { kind: 'month', start, end, label: `${MONTH_NAMES[mo]} ${y}`, ...note(start) };
     }
   }
-  m = /\b(?:last|past|previous)\s+(\d{1,3})\s*(hours?|hrs?|days?|weeks?)\b/i.exec(t);
+  const years = yearsIn(t);
+  // a day and month with no year: the year written elsewhere in the question, else the most recent such date
+  const dm = dayMonth(t);
+  if (dm) {
+    if (years.length > 1) return { kind: 'unclear', why: 'a day and month are given with more than one year' };
+    if (years.length === 1) return dated({ ...dm, y: years[0] });
+    let y = now.getUTCFullYear();
+    for (let i = 0; i < 9 && (!validDay(y, dm.mo, dm.d) || +toUtc(y, dm.mo, dm.d, 0, 0, zone) > +now); i++) y--;
+    return dated({ ...dm, y }, { assumed_year: y }, ` (no year was given; read as ${y})`);
+  }
+  // today's date in the zone given
+  const local = (deltaDays = 0) => {
+    const l = new Date(+now + (zone.iana ? zoneOffsetMin(zone.iana, +now) : zone.min) * 60000);
+    return { y: l.getUTCFullYear(), mo: l.getUTCMonth(), d: l.getUTCDate() + deltaDays };
+  };
+  const wholeDay = (p) => {
+    const start = toUtc(p.y, p.mo, p.d, 0, 0, zone), end = toUtc(p.y, p.mo, p.d + 1, 0, 0, zone);
+    return { kind: 'day', start, end, label: zone.stated && (zone.iana || zone.min) ? `${fmtDay(new Date(Date.UTC(p.y, p.mo, p.d)))} ${zone.label} (${fmtUtc(start)} to ${fmtUtc(end)})` : `${fmtDay(start)} (UTC day)`, ...note(start) };
+  };
+  const soFar = (start, what) => ({ kind: 'span', start, end: now, label: `${what} (${fmtUtc(start)} to ${fmtUtc(now)})`, ...note(start) });
+  const back = (n, unit, what) => { const start = new Date(+now - n * unit); return { kind: 'span', start, end: now, label: `${what} (${fmtUtc(start)} to ${fmtUtc(now)})`, zone: 'UTC', assumed_utc: false }; };
+  m = /\b(?:last|past|previous)\s+(\d{1,3})\s*(minutes?|mins?|hours?|hrs?|days?|weeks?)\b/i.exec(t);
   if (m) {
     const n = Number(m[1]);
-    const ms = /^h/i.test(m[2]) ? 3600000 : /^d/i.test(m[2]) ? 86400000 : 7 * 86400000;
-    const start = new Date(+now - n * ms);
-    return { kind: 'span', start, end: now, label: `the last ${n} ${m[2].toLowerCase()} (${fmtUtc(start)} to ${fmtUtc(now)})`, zone: 'UTC', assumed_utc: false };
+    return back(n, /^m/i.test(m[2]) ? 60000 : /^h/i.test(m[2]) ? 3600000 : /^d/i.test(m[2]) ? 86400000 : 7 * 86400000, `the last ${n} ${m[2].toLowerCase()}`);
   }
-  if (/\byesterday\b/i.test(t)) {
-    const end = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())), start = new Date(+end - 86400000);
-    return { kind: 'day', start, end, label: `${fmtDay(start)} (UTC day)`, zone: 'UTC', assumed_utc: true };
+  m = /\b(\d{1,3})\s*(minutes?|mins?|hours?|hrs?|days?)\s+ago\b/i.exec(t);
+  if (m) {
+    const n = Number(m[1]);
+    if (/^d/i.test(m[2])) return wholeDay(local(-n));
+    const start = new Date(+now - n * (/^h/i.test(m[2]) ? 3600000 : 60000));
+    return { kind: 'instant', start, end: start, label: `${fmtUtc(start)} (${n} ${m[2].toLowerCase()} ago)`, zone: 'UTC', assumed_utc: false };
   }
-  if (/\btoday\b/i.test(t)) {
-    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-    return { kind: 'span', start, end: now, label: `today so far (${fmtUtc(start)} to ${fmtUtc(now)})`, zone: 'UTC', assumed_utc: true };
+  m = /\b(?:the\s+)?day before yesterday\b|\byesterday\b|\btoday\b/i.exec(t);
+  if (m) {
+    const p = local(/before/i.test(m[0]) ? -2 : /yesterday/i.test(m[0]) ? -1 : 0);
+    const c = clockIn(t);
+    if (c) { const start = toUtc(p.y, p.mo, p.d, c.h, c.mi, zone); return { kind: 'instant', start, end: start, label: fmtUtc(start), ...note(start) }; }
+    return /today/i.test(m[0]) ? soFar(toUtc(p.y, p.mo, p.d, 0, 0, zone), 'today so far') : wholeDay(p);
   }
+  if (/\b(?:last|past|previous)\s+week\b/i.test(t)) return back(7, 86400000, 'the last 7 days');
+  if (/\bpast\s+month\b/i.test(t)) return back(30, 86400000, 'the last 30 days');
+  if (/\bpast\s+year\b/i.test(t)) return back(365, 86400000, 'the last 365 days');
+  if (/\b(?:last|previous)\s+month\b/i.test(t)) {
+    const p = local();
+    const start = toUtc(p.y, p.mo - 1, 1, 0, 0, zone), end = toUtc(p.y, p.mo, 1, 0, 0, zone), shown = new Date(Date.UTC(p.y, p.mo - 1, 1));
+    return { kind: 'month', start, end, label: `${MONTH_NAMES[shown.getUTCMonth()]} ${shown.getUTCFullYear()}`, ...note(start) };
+  }
+  if (/\bthis\s+month\b/i.test(t)) { const p = local(); return soFar(toUtc(p.y, p.mo, 1, 0, 0, zone), 'this month so far'); }
+  if (/\bthis\s+year\b/i.test(t)) { const p = local(); return soFar(toUtc(p.y, 0, 1, 0, 0, zone), 'this year so far'); }
+  m = /\b(?:last|previous)\s+year\b/i.test(t) ? [null, local().y - 1] : /\b(?:in|during|throughout|for|of)\s+((?:19|20)\d{2})\b(?!\s*(?:hrs|hours|h)\b)/i.exec(t);
+  if (m) {
+    const y = +m[1], start = toUtc(y, 0, 1, 0, 0, zone), end = toUtc(y + 1, 0, 1, 0, 0, zone);
+    return { kind: 'span', start, end, label: `${y} (${fmtUtc(start)} to ${fmtUtc(end)})`, ...note(start) };
+  }
+  // Anything left that points at a time is not quietly read as "now".
+  m = VAGUE.exec(t);
+  if (m) return { kind: 'unclear', why: `"${m[0]}" is not a date this record can be read at` };
+  if (years.length && /(?:^|[^\d.,:/-])\d{1,2}(?:[^\d:%]|$)/.test(t.replace(/\b(?:19|20)\d{2}\b/g, ' '))) return { kind: 'unclear', why: `a date with the year ${years[0]} is written in a form that cannot be read` };
+  if (clockIn(t)) return { kind: 'unclear', why: 'a clock time is given without a date' };
   return { kind: 'now', start: now, end: now, label: `now (${fmtUtc(now)})`, zone: 'UTC', assumed_utc: false };
 }
+
+const NOW_WORDS = /\b(now|current(ly)?|present|latest|live|this moment|the moment)\b/i;
+// A time given in its own field. Text that is not a time is never quietly read as "now".
+export function readParam(value, { now = new Date() } = {}) {
+  const v = String(value ?? '').trim();
+  if (/^\d{10}$/.test(v) || /^\d{13}$/.test(v)) { const at = new Date(Number(v) * (v.length === 10 ? 1000 : 1)); return { kind: 'instant', start: at, end: at, label: fmtUtc(at), zone: 'UTC', assumed_utc: false }; }
+  const w = readWhen(v, { now });
+  if (v && w.kind === 'now' && !NOW_WORDS.test(v)) return { kind: 'unclear', why: `"${v.slice(0, 40)}" is not a time that can be read` };
+  return w;
+}
+// A field filled with a stand-in ("N/A", "none") is a field left empty.
+const BLANK = /^(n\/?a|none|null|undefined|nil|unspecified|not (specified|given|stated|applicable|provided)|unknown|-+|\?+|any|all|everywhere|\.+)$/i;
+const clean = (v) => { const x = String(v ?? '').trim(); return BLANK.test(x) ? '' : x; };
 
 // ---------- reading the record
 const ms = (v) => (v ? Date.parse(v) : null);
@@ -265,6 +351,9 @@ const rank = (e) => Math.max(RANK[e.impact] ?? 0, RANK[e.status_impact] ?? 0, (e
 
 // A read of a provider's page a few minutes before the time asked still speaks for that time.
 const READ_SLACK_MS = 10 * 60000;
+// A stated time this close to the present is a question about now.
+const NEAR_MS = 30 * 60000;
+const MAX_PROVIDERS = 6;
 const DAY_MS = 86400000;
 
 // An incident as it stood at the cut-off: posts made later are dropped, and an end reached later is not yet known.
@@ -339,7 +428,7 @@ const CAUSE = 'A provider incident at the same time is not, by itself, evidence 
 
 function askOf(q) {
   const question = String(q.question || q.query || q.prompt || q.q || '').slice(0, 2000);
-  return { question, provider: q.provider || q.vendor || q.service || '', region: q.region || q.location || '', at: q.at || q.time || q.when || q.date || '', asOf: q.as_of || q.asof || q.cutoff || '' };
+  return { question, provider: clean(q.provider || q.vendor || q.service), region: clean(q.region || q.location), at: clean(q.at || q.time || q.when || q.date), asOf: clean(q.as_of || q.asof || q.cutoff), since: clean(q.since), component: clean(q.component || q.product) };
 }
 
 // One provider, one time: what its own record shows.
@@ -458,8 +547,8 @@ export async function recordAt(q, { now = new Date(), live = liveOpen } = {}) {
   const place = findPlace(ask.question, ask.region);
   let ids = findProviders(ask.question, ask.provider);
   if (!ids.length && place && place.implies) ids = [place.implies];
-  const when = ask.at ? readWhen(ask.at, { now }) : readWhen(ask.question, { now });
-  const cutWhen = ask.asOf ? readWhen(ask.asOf, { now }) : null;
+  const when = ask.at ? readParam(ask.at, { now }) : readWhen(ask.question, { now });
+  const cutWhen = ask.asOf ? readParam(ask.asOf, { now }) : null;
   const shell = { question: ask.question || null, time: when.kind === 'unclear' ? null : { from: when.start.toISOString(), to: when.end.toISOString(), read_as: when.label, zone: when.zone }, region: place ? place.label : null, as_of: null };
   if (!ids.length) {
     return { ...shell, status: 'provider_not_named', incident_reported: null, outage_marked: null, is_up: null, incidents: [], incident_count: 0, held: heldNames(), answer: `No provider held in this record is named in the question. Held: ${heldNames().join(', ')}. No status is guessed.` };
@@ -468,14 +557,18 @@ export async function recordAt(q, { now = new Date(), live = liveOpen } = {}) {
     const why = when.kind === 'unclear' ? when.why : cutWhen.why;
     return { ...shell, status: 'time_not_clear', incident_reported: null, outage_marked: null, is_up: null, incidents: [], incident_count: 0, answer: `The time cannot be read safely: ${why}. Give it as YYYY-MM-DD HH:MM with a time zone. No status is guessed.` };
   }
-  const cut = cutWhen ? +cutWhen.end : null;
+  // A cut-off that is now is not a replay, and a cut-off still to come hides nothing that is held.
+  const cutIsNow = Boolean(cutWhen) && +cutWhen.start - NEAR_MS <= +now && +now <= +cutWhen.end + NEAR_MS;
+  const cutAhead = Boolean(cutWhen) && +cutWhen.start - NEAR_MS > +now;
+  const cut = cutWhen && !cutIsNow && !cutAhead ? +cutWhen.end : null;
   // a cut-off with no other time asks about the cut-off moment itself
-  const at = cutWhen && !ask.at && when.kind === 'now' ? { ...cutWhen, start: cutWhen.end, end: cutWhen.end, kind: 'instant', label: fmtUtc(cutWhen.end) } : when;
+  const at = cutWhen && !cutIsNow && !ask.at && when.kind === 'now' ? { ...cutWhen, start: cutWhen.end, end: cutWhen.end, kind: 'instant', label: fmtUtc(cutWhen.end) } : when;
   if (cut != null && +at.start > cut) {
     return { ...shell, as_of: new Date(cut).toISOString(), status: 'time_after_cut_off', incident_reported: null, outage_marked: null, is_up: null, incidents: [], incident_count: 0, answer: `The time asked (${at.label}) is after the cut-off (${fmtUtc(new Date(cut))}), so nothing about it was published yet. No status is guessed.` };
   }
   const parts = [];
-  for (const id of ids.slice(0, 4)) {
+  const skipped = ids.slice(MAX_PROVIDERS).map((id) => (info(id) || {}).name || id);
+  for (const id of ids.slice(0, MAX_PROVIDERS)) {
     const { v, rec } = recordFor(id);
     if (!v || !rec) { parts.push({ provider: v ? v.name : id, provider_id: id, status: 'provider_not_held', incident_reported: null, outage_marked: null, incidents: [], incident_count: 0, answer: `No record is held for ${v ? v.name : id}. No status is guessed.` }); continue; }
     const liveNow = at.kind === 'now' && cut == null ? await live(v) : null;
@@ -488,6 +581,8 @@ export async function recordAt(q, { now = new Date(), live = liveOpen } = {}) {
     parts.push(oneRecordAt({ v, rec, when: asked, cut, place, live: liveNow }));
   }
   // the answer leads with a provider that had an incident, then one whose state is not known, then the rest
+  const order = (p) => (p.incident_reported === true ? 0 : p.incident_reported == null ? 1 : 2);
+  parts.sort((a, b) => order(a) - order(b));
   const first = parts.find((p) => p.status === 'incident_published') || parts.find((p) => p.incident_reported === true) || parts.find((p) => p.incident_reported == null) || parts[0];
   const any = parts.some((p) => p.incident_reported === true);
   const unknown = parts.every((p) => p.incident_reported == null);
@@ -512,6 +607,8 @@ export async function recordAt(q, { now = new Date(), live = liveOpen } = {}) {
   if (out.outage_marked === true) out.is_up = false;
   if (at.assumed_utc && at.kind !== 'now') out.answer += ' No time zone was given, so the time was read as UTC.';
   else if (at.zone && at.zone !== 'UTC' && at.kind !== 'now') out.answer += ` The time was given in ${at.zone}.`;
+  if (at.assumed_year) out.answer += ` No year was given, so the most recent such date (${at.assumed_year}) was used.`;
+  if (skipped.length) { out.not_answered = skipped; out.answer += ` Not answered here: ${skipped.join(', ')}. Ask about ${skipped.length === 1 ? 'it' : 'them'} in a separate question.`; }
   return out;
 }
 
@@ -574,7 +671,8 @@ function oneHistory({ v, rec, place, cut, since, service, now }) {
   if (cut != null && recFrom != null && cut < recFrom) {
     return { ...base, status: 'outside_record', sample: { n: 0 }, answer: `Not known: the ${name} record held starts ${fmtUtc(new Date(recFrom))}, after the cut-off (${fmtUtc(new Date(cut))}).` };
   }
-  const svcRe = service ? new RegExp(esc(String(service).slice(0, 60)), 'i') : null;
+  // the product is matched as a whole word or phrase: "Actions" does not match "Transactions"
+  const svcRe = service ? new RegExp(`(?<![A-Za-z0-9])${esc(String(service).slice(0, 60))}(?![A-Za-z0-9])`, 'i') : null;
   const inRegion = [], everywhere = [], globals = [];
   let openAtEnd = 0, unstated = 0, noWindow = 0, leftOut = 0, noLength = 0, unlisted = 0;
   for (const raw of rec.incidents) {
@@ -640,6 +738,26 @@ function oneHistory({ v, rec, place, cut, since, service, now }) {
   };
 }
 
+// A product of the provider written right after the provider's name ("GitHub Actions", "Twilio SMS"), spelled as the
+// provider's own page spells it. An ordinary word elsewhere in the question is never taken for a product.
+function componentIn(text, v, rec) {
+  const t = String(text || '');
+  const re = (NAMES.find(([id]) => id === v.vendor) || [])[1];
+  if (!re || !t) return '';
+  const names = new Set();
+  for (const e of rec.incidents) for (const x of e.services || []) { names.add(x); names.add(x.split(/,| - | \(/)[0].trim()); }
+  const whole = (str, n) => str.startsWith(n) && !/[A-Za-z0-9]/.test(str[n.length] || '');
+  let best = '';
+  for (const m of t.matchAll(new RegExp(re.source, 'gi'))) {
+    const from = t.slice(m.index), after = from.slice(m[0].length), gap = /^\s+/.exec(after);
+    for (const n of names) {
+      if (n.length < 3 || n.length <= best.length || ANY_PLACE.test(n)) continue;
+      if ((gap && whole(after.slice(gap[0].length), n)) || (n.length > m[0].length && whole(from, n))) best = n;
+    }
+  }
+  return best;
+}
+
 // Miner answer: lengths of a provider's past incidents.
 export function outageHistory(q, { now = new Date() } = {}) {
   const ask = askOf(q);
@@ -648,18 +766,20 @@ export function outageHistory(q, { now = new Date() } = {}) {
   if (!ids.length && place && place.implies) ids = [place.implies];
   const shell = { question: ask.question || null, region: place ? place.label : null, as_of: null };
   if (!ids.length) return { ...shell, status: 'provider_not_named', sample: { n: 0 }, held: heldNames(), answer: `No provider held in this record is named in the question. Held: ${heldNames().join(', ')}. No figure is guessed.` };
-  const cutWhen = ask.asOf ? readWhen(ask.asOf, { now }) : null;
-  const sinceWhen = q.since ? readWhen(String(q.since), { now }) : null;
+  const cutWhen = ask.asOf ? readParam(ask.asOf, { now }) : null;
+  const sinceWhen = ask.since ? readParam(ask.since, { now }) : null;
   if ((cutWhen && cutWhen.kind === 'unclear') || (sinceWhen && sinceWhen.kind === 'unclear')) {
     return { ...shell, status: 'time_not_clear', sample: { n: 0 }, answer: `The date cannot be read safely: ${(cutWhen && cutWhen.why) || sinceWhen.why}. Give it as YYYY-MM-DD. No figure is guessed.` };
   }
-  const cut = cutWhen ? +cutWhen.end : null;
+  // a cut-off at or after now hides nothing that is held, so it is not a replay
+  const cut = cutWhen && +cutWhen.end < +now - NEAR_MS ? +cutWhen.end : null;
   const since = sinceWhen && sinceWhen.kind !== 'now' ? +sinceWhen.start : null;
   const parts = [];
-  for (const id of ids.slice(0, 4)) {
+  const skipped = ids.slice(MAX_PROVIDERS).map((id) => (info(id) || {}).name || id);
+  for (const id of ids.slice(0, MAX_PROVIDERS)) {
     const { v, rec } = recordFor(id);
     if (!v || !rec) { parts.push({ provider: v ? v.name : id, provider_id: id, status: 'provider_not_held', sample: { n: 0 }, answer: `No record is held for ${v ? v.name : id}. No figure is guessed.` }); continue; }
-    parts.push(oneHistory({ v, rec, place, cut, since, service: q.component || q.product || '', now }));
+    parts.push(oneHistory({ v, rec, place, cut, since, service: ask.component || componentIn(ask.question, v, rec), now }));
   }
   const first = parts.find((p) => p.status === 'history') || parts[0];
   return {
@@ -670,7 +790,8 @@ export function outageHistory(q, { now = new Date() } = {}) {
     ...(first.marked_as_outage ? { marked_as_outage: first.marked_as_outage } : {}),
     ...(first.wider_scope ? { wider_scope: first.wider_scope } : {}),
     counts: first.counts, recent: first.recent, record: first.record,
-    answer: parts.map((p) => p.answer).join(' '),
+    answer: `${parts.map((p) => p.answer).join(' ')}${skipped.length ? ` Not answered here: ${skipped.join(', ')}. Ask about ${skipped.length === 1 ? 'it' : 'them'} in a separate question.` : ''}`,
+    ...(skipped.length ? { not_answered: skipped } : {}),
     caveat: 'Past incident lengths describe what happened before; they do not say how long a new incident will last.',
     ...(parts.length > 1 ? { providers: parts.map((p) => ({ provider: p.provider, status: p.status, sample: p.sample, window: p.window })) } : {}),
   };
@@ -698,6 +819,7 @@ function addressesIn(text) {
   const found = [];
   let rest = String(text || '').replace(URL_RE, (m) => { found.push(m); return ' '; });
   rest = rest.replace(HOST_RE, (m, host, tld) => { if (NOT_A_TLD.has(tld.toLowerCase())) return m; found.push(m); return ' '; });
+  rest = rest.replace(/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?(?![\d.])/g, (m) => { found.push(m); return ' '; });
   return { found, rest };
 }
 
@@ -706,23 +828,26 @@ function addressesIn(text) {
 // the record. Everything else that carries an address is probed, exactly as the uptime and API health routes do.
 export function wantsProbe(q, kind, { now = new Date() } = {}) {
   const text = String(q.question || q.query || q.prompt || q.q || '');
-  const given = String(q.url || q.endpoint || q.target || q.host || '').trim();
+  const given = clean(q.url || q.endpoint || q.target || q.host);
   const { found, rest } = addressesIn(text);
   if (!given && !found.length) return false;
-  const named = findProviders(rest, q.provider || q.vendor).length > 0;
+  const named = findProviders(rest, clean(q.provider || q.vendor)).length > 0;
   const hostNamed = findProviders([given, ...found].join(' ')).length > 0;
   // no held provider is named or addressed: the record could not answer, so the address is checked
   if (!named && !hostNamed) return true;
-  // "now", today, or a clock time within half an hour of now is a question about now
+  // "now", today, or a clock time within half an hour of now is a question about now; a longer stretch that ends
+  // now ("the last 7 days") is a question about the past
   const isPast = (value, fallback) => {
-    const w = readWhen(value ? String(value) : fallback, { now });
-    if (w.kind === 'unclear') return Boolean(value);
-    return w.kind !== 'now' && !(+w.start - 30 * 60000 <= +now && +now <= +w.end + 30 * 60000);
+    let w = value ? readParam(value, { now }) : readWhen(fallback, { now });
+    // a field that is not a time leaves the question's own words to say when
+    if (w.kind === 'unclear' && value) w = readWhen(fallback, { now });
+    if (w.kind === 'unclear' || w.kind === 'now') return false;
+    return !(+w.start - NEAR_MS <= +now && +now <= +w.end + NEAR_MS) || +now - +w.start > 36 * 3600000;
   };
-  const cutOff = q.as_of || q.asof || q.cutoff;
+  const cutOff = clean(q.as_of || q.asof || q.cutoff);
   if (cutOff && isPast(cutOff, '')) return false;
-  if (kind === 'history') return !(HISTORY_WORDS.test(rest) || q.since);
-  const past = isPast(q.at || q.time || q.when || q.date, rest);
+  if (kind === 'history') return !(HISTORY_WORDS.test(rest) || clean(q.since));
+  const past = isPast(clean(q.at || q.time || q.when || q.date), rest);
   if (past) return false;
   return !(named && RECORD_WORDS.test(rest));
 }
