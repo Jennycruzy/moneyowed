@@ -46,17 +46,21 @@ Yotpo is used in steps 2 and 3 because its status record is held. Nothing here s
 | Field | Source | Carries a value? |
 |---|---|---|
 | `suppliers`, `customers` | Australian federal contract notices ([AusTender](https://api.tenders.gov.au), CC BY 3.0 AU), December 2025 onwards | yes: AUD, with the notice number |
-| `company_links` | [links/companies.json](../links/companies.json): 50 links for Woolworths, Bunnings, NAB and shops that use Yotpo, each a published sentence with its page and date | only where the source states one |
+| `company_links` | [links/companies.json](../links/companies.json): 111 links for Woolworths, Coles, Bunnings, Kmart, Officeworks, NAB, Commonwealth Bank, and the retailers hit through Yotpo and Bazaarvoice, each a published sentence with its page and date | only where the source states one |
 | `disclosed` | AWS customer stories tagged Australia, Australia Post's integration partners, and [Port of Melbourne users](../links/port-of-melbourne.json) | no |
 
 **Inputs:** `question`, or `organisation` with optional `direction` (`suppliers` or `customers`), `since`, `until` and `limit`. A contract notice number (`po_number=CN4292429`) is checked against the register, with the supplier and amount if given.
 
 **Where a supplier has stated the effect of an incident at its customer**, `impact` repeats it as the supplier's own statement. The miner adds no estimate.
 
+**A question can name two companies.** "Was Kmart affected by the Yotpo breach?" gives their link first. If no link is held, the answer says so, and that this does not prove there is none.
+
+**Breach lists.** A retailer is listed under Yotpo or Bazaarvoice only when it told customers itself or a news outlet reports that it did. Names that rest on social media posts or a security firm's report are left out. A company that says it had stopped using the provider is marked `stopped`.
+
 **Check the company links yourself:**
 
 ```bash
-node scripts/links-check.js            # re-reads every page behind the 50 links
+node scripts/links-check.js            # re-reads every page behind the 111 links
 node scripts/links-check.js Bunnings   # one company
 ```
 
@@ -65,7 +69,7 @@ It fails if a quote is no longer on its page. A page that refuses the request is
 **To add a company link,** add a row to `links/companies.json` (buyer, supplier, what is supplied, date or `null`, publisher, page, exact quote) and run the checker. No code change is needed.
 
 **Limits**
-- Company links are what was found published, not a full supplier list. Some are several years old, and an ended deal may not have been announced. Every date is shown.
+- Company links are what was found published, not a full supplier list. Some are several years old, and an ended deal may not have been announced. Deals known to have ended are left out (Coles and Palantir). Every date is shown.
 - The federal register covers Australian Government agencies and their suppliers only.
 - A link shows two organisations are connected. It does not show that an incident at one harmed the other.
 

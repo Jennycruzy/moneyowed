@@ -63,7 +63,7 @@ export function companyLinks(co, asked, { direction = 'both', since = null, unti
   // a link with no date on its page cannot be placed in a window, so a dated question leaves it out
   const rows = (mine, other) => co.links.filter((l) => l[mine] === name && ((!since && !until) || (l.published && inWindow(l, since, until))))
     .sort((a, b) => String(b.published || '').localeCompare(String(a.published || '')))
-    .map((l) => ({ counterpart: l[other], what: l.what, published: l.published, stated_value: l.stated_value || null, impact: l.impact ? { event: l.impact.event, stated: l.impact.text } : null, quote: l.quote, publisher: l.publisher, source_url: l.source_url }));
+    .map((l) => ({ counterpart: l[other], what: l.what, stopped: l.stopped || undefined, published: l.published, stated_value: l.stated_value || null, impact: l.impact ? { event: l.impact.event, stated: l.impact.text } : null, quote: l.quote, publisher: l.publisher, source_url: l.source_url }));
   const suppliers = direction === 'customers' ? [] : rows('buyer', 'supplier');
   const customers = direction === 'suppliers' ? [] : rows('supplier', 'buyer');
   return suppliers.length || customers.length ? { name, suppliers, customers, note: co.note, read_at: co.retrieved_at } : null;
@@ -72,20 +72,29 @@ export function companyLinks(co, asked, { direction = 'both', since = null, unti
 // an order, invoice or approval is left to the order check.
 export function companyNamed(co, question) {
   const t = String(question || '');
-  if (!co || !/\b(?:suppl(?:y|ies|ier|iers)|vendors?|providers?|partners?|depend\w*|rel(?:y|ies|iant)|expos\w+|affected|disrupted|hit\s+by|knock-on|downstream|upstream)\b/i.test(t)) return null;
+  if (!co || !/\b(?:suppl(?:y|ies|ier|iers)|vendors?|providers?|partners?|depend\w*|rel(?:y|ies|iant)|expos\w+|affected|disrupted|hit\s+by|caught\s+up|breach\w*|hack\w*|cyber\s*attack\w*|knock-on|downstream|upstream)\b/i.test(t)) return null;
   if (/\b(?:invoices?|purchase\s+orders?|orders?\s+(?:number|no|#)|PO|approv\w+|budget|receipts?|goods\s+received|payments?|pay)\b/i.test(t)) return null;
   const n = ` ${norm(t.replace(/['’]s?\b/g, ' '))} `;
-  const hit = [...co.byName].filter(([, ns]) => [...ns].some((x) => n.includes(` ${x} `))).map(([k]) => k);
-  return hit.length === 1 ? hit[0] : null;
+  // a one-word name such as Bonds or Toll counts only when it is written as a name
+  const capital = new Set((t.match(/\b[A-Za-z0-9][\w.+-]*/g) || []).filter((w) => /[A-Z]/.test(w)).map((w) => norm(w.replace(/['’]s?$/, ''))));
+  const hit = [...co.byName].filter(([, ns]) => [...ns].some((x) => n.includes(` ${x} `) && (x.includes(' ') || capital.has(x)))).map(([k]) => k);
+  if (hit.length === 1) return { name: hit[0], link: null };
+  if (hit.length !== 2) return null;
+  const link = co.links.find((l) => hit.includes(l.buyer) && hit.includes(l.supplier));
+  return link ? { name: link.buyer, link } : { name: co.links.some((l) => l.buyer === hit[0]) ? hit[0] : hit[1], link: null, unlinked: hit };
 }
 function companySentences(c) {
   const one = (x) => `${x.counterpart} (${x.what}${x.stated_value ? `, ${x.stated_value}` : ''}; ${x.published ? x.published.slice(0, 4) : 'undated page'})`;
   const some = (list) => `${list.slice(0, 6).map(one).join(', ')}${list.length > 6 ? ` and ${list.length - 6} more in the list` : ''}`;
   const out = [];
+  const gone = c.customers.filter((x) => x.stopped).length;
   if (c.suppliers.length) out.push(`${c.name} is supplied by ${c.suppliers.length} named ${c.suppliers.length === 1 ? 'company' : 'companies, newest first'}: ${some(c.suppliers)}`);
-  if (c.customers.length) out.push(`${c.name} supplies ${c.customers.length} named ${c.customers.length === 1 ? 'company' : 'companies'}: ${some(c.customers)}`);
+  if (c.customers.length) out.push(`${c.name} supplies ${c.customers.length} named ${c.customers.length === 1 ? 'company' : 'companies'}${gone ? ` (${gone} of them ${gone === 1 ? 'says it has' : 'say they have'} stopped using it)` : ''}: ${some(c.customers)}`);
   const hurt = [...c.suppliers, ...c.customers].filter((x) => x.impact);
-  for (const event of new Set(hurt.map((x) => x.impact.event))) out.push(`Effects stated by the companies (${event}): ${hurt.filter((x) => x.impact.event === event).map((x) => x.impact.stated).join('; ')}`);
+  for (const event of new Set(hurt.map((x) => x.impact.event))) {
+    const said = hurt.filter((x) => x.impact.event === event).map((x) => x.impact.stated);
+    out.push(`Effects stated by the companies (${event}${said.length > 6 ? `, ${said.length} companies` : ''}): ${said.slice(0, 6).join('; ')}${said.length > 6 ? `; and ${said.length - 6} more in the list` : ''}`);
+  }
   return out;
 }
 
@@ -213,7 +222,7 @@ export function linksFor(reg, organisation, { direction = 'both', since = null, 
   for (const d of docs?.relies_on_it || []) docParts.push(`${d.source} names ${d.count} organisations (each ${d.relation}; ${d.dated}), among them ${d.list.slice(0, 5).map((x) => x.counterpart).join(', ')}`);
   const between = companyLinks(reg.documents?.companies, asked, { direction, since, until });
   const coParts = between ? companySentences(between) : [];
-  if (between) { between.supplier_count = between.suppliers.length; between.customer_count = between.customers.length; between.suppliers = between.suppliers.slice(0, Math.max(lim, 20)); between.customers = between.customers.slice(0, Math.max(lim, 20)); }
+  if (between) { between.supplier_count = between.suppliers.length; between.customer_count = between.customers.length; }
   for (const d of docs?.it_relies_on || []) docParts.push(`${d.named_as} is ${d.relation}${d.published ? ` (${d.published.slice(0, 4)})` : ` (${d.dated})`}`);
   const found = parts.length > 0 || docParts.length > 0 || coParts.length > 0;
   return {
@@ -294,7 +303,8 @@ export async function answerLinks(reg, q = {}, opts = {}) {
   const question = String(q.question || q.query || q.prompt || '').trim().slice(0, 4000);
   const po = String(q.po_number || q.notice || '').trim();
   if (noticeIn(`${po} ${question}`)) return { kind: 'notice', ...verifyNotice(reg, { po_number: po, vendor: q.vendor, amount: q.amount, question }) };
-  const organisation = String(q.organisation || q.organization || q.company || '').trim() || organisationIn(question) || (po ? '' : String(q.vendor || '').trim() || companyNamed(reg.documents?.companies, question) || '');
+  const named2 = companyNamed(reg.documents?.companies, question);
+  const organisation = String(q.organisation || q.organization || q.company || '').trim() || (named2?.link || named2?.unlinked ? named2.name : '') || organisationIn(question) || (po ? '' : String(q.vendor || '').trim() || named2?.name || '');
   // an order question that happens to name a company is an order check, not a list of links
   const named = Boolean(String(q.organisation || q.organization || q.company || '').trim());
   const order = po || (!named && (awardIn(question) || /\b(?:PO|BPO|purchase order)\b[\s#:.-]*[A-Z0-9-]*\d/i.test(question) || checkStated(question, {}, { figuresOnly: true })));
@@ -303,6 +313,12 @@ export async function answerLinks(reg, q = {}, opts = {}) {
     const until = /^\d{4}-\d{2}(-\d{2})?$/.test(q.until || '') ? (q.until.length === 7 ? `${q.until}-01` : q.until) : null;
     const direction = ['suppliers', 'customers'].includes(String(q.direction || '').toLowerCase()) ? String(q.direction).toLowerCase() : 'both';
     const l = linksFor(reg, organisation, { direction, since, until, limit: q.limit });
+    // a question that names both companies is answered with their link first
+    if (named2?.link && organisation === named2.name && l.found) {
+      const k = named2.link;
+      l.answer = `${k.buyer} is linked to ${k.supplier}: ${k.what} (${k.publisher}, ${k.published || 'undated page'}).${k.impact ? ` ${k.impact.text} (${k.impact.event}).` : ' No effect of an incident is stated in this link.'} ${l.answer}`;
+    }
+    if (named2?.unlinked && organisation === named2.name) l.answer = `No published link between ${named2.unlinked.join(' and ')} is held, which does not prove there is none. ${l.answer}`;
     const top = l.suppliers?.top?.[0] || l.customers?.top?.[0] || null;
     return { kind: 'links', po_number: null, verified: null, status: l.found ? 'supplier_links' : 'no_links_on_record', amount: top ? top.total_aud : null, vendor: top ? top.counterpart : null, currency: 'AUD', ...l };
   }

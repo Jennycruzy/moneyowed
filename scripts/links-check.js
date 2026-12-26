@@ -27,7 +27,7 @@ const pages = new Map(await Promise.all([...new Set(mine.map((l) => l.source_url
 const count = { confirmed: 0, missing: 0, unread: 0 };
 for (const l of mine) {
   const page = pages.get(l.source_url);
-  const gone = page instanceof Error ? [] : [l.quote, l.value_quote, l.impact?.quote].filter((q) => q && !page.includes(plain(q)));
+  const gone = page instanceof Error ? [] : [l.quote, l.named_as, l.value_quote, l.impact?.quote].filter((q) => q && !page.includes(plain(q)));
   const state = page instanceof Error ? 'unread' : gone.length ? 'missing' : 'confirmed';
   count[state] += 1;
   if (state !== 'confirmed') console.log(`${state}: ${l.supplier} -> ${l.buyer}  ${l.source_url}  ${page instanceof Error ? page.message : gone.join(' | ')}`);

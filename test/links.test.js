@@ -143,7 +143,7 @@ test('published lists add named links without values, in both directions', async
   assert.equal(port.disclosed.relies_on_it[0].list[0].page, 16);
   const dp = linksFor(withDocs, 'DP World Melbourne');
   assert.match(dp.answer, /DP World Melbourne Ltd is a tenant, licensee or user at the Port of Melbourne \(as at 2024-08-31\)/);
-  assert.equal(linksFor(withDocs, 'Coles').found, false);
+  assert.equal(linksFor(withDocs, 'Aldi').found, false);
   assert.equal(linksFor(reg, 'AWS Sydney').found, false);
   fs.rmSync(dir, { recursive: true });
 });
@@ -208,4 +208,32 @@ test('a dependency question in other words finds the company, and an order quest
     assert.deepEqual([a.kind, a.company_links?.name], ['links', name], question);
   }
   for (const question of ['Has the invoice from supplier Microsoft been approved?', 'Is purchase order PO-7781 to vendor Linfox approved?', 'Can we pay the supplier Workday?']) assert.equal((await answerLinks(held, { question })).kind, 'notice', question);
+});
+
+test('a question naming both companies gets their link first, and a long list is summed up', async () => {
+  const { loadDocuments, companyNamed } = await import('../src/links.js');
+  const held = { ...reg, documents: loadDocuments(new URL('../links', import.meta.url).pathname) };
+  const co = held.documents.companies;
+  const k = await answerLinks(held, { question: 'Was Kmart affected by the Yotpo breach?' });
+  assert.equal(k.company_links.name, 'Kmart');
+  assert.match(k.answer, /^Kmart is linked to Yotpo: .*\(ABC News, 2026-12-19\)\. Kmart said customer names, email addresses/);
+  const o = await answerLinks(held, { question: 'Did the Bazaarvoice hack hit Officeworks as a supplier breach?' });
+  assert.match(o.answer, /^Officeworks is linked to Bazaarvoice/);
+  // two companies with no link between them are not joined
+  const none = await answerLinks(held, { question: 'Was Officeworks affected by the Yotpo breach?' });
+  assert.match(none.answer, /^No published link between (?:Officeworks and Yotpo|Yotpo and Officeworks) is held, which does not prove there is none\./);
+  assert.equal(none.company_links.name, 'Officeworks');
+  // a common word is not a company unless written as a name
+  assert.equal(companyNamed(co, 'Which suppliers issue government bonds?'), null);
+  const y = await answerLinks(held, { question: 'Which companies were affected by the Yotpo breach?' });
+  const all = co.links.filter((l) => l.supplier === 'Yotpo');
+  assert.equal(y.company_links.customers.length, all.length);
+  assert.match(y.answer, new RegExp(`Yotpo data breach, December 2026, ${all.filter((l) => l.impact).length} companies\\)`));
+  assert.ok(y.answer.length < 2500);
+  // a company that stopped using a provider is not shown as a current user
+  assert.match(y.company_links.customers.find((x) => x.counterpart === 'Muscle Nation').what, /stopped using Yotpo/);
+  assert.match(y.answer, /4 of them say they have stopped using it/);
+  // an ended deal is left out
+  assert.ok(!co.links.some((l) => l.supplier === 'Palantir'));
+  for (const n of ['Coles', 'Kmart', 'Officeworks', 'CommBank']) assert.ok(linksFor(held, n).company_links.supplier_count >= 4, n);
 });

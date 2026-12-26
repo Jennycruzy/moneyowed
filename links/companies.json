@@ -61,6 +61,55 @@
   ],
   "Cobram Estate Olives": [
    "cobram estate"
+  ],
+  "Coles Group": [
+   "coles",
+   "coles supermarkets",
+   "coles australia",
+   "coles supermarkets australia"
+  ],
+  "Kmart": [
+   "kmart australia",
+   "kmart group",
+   "kmart nz"
+  ],
+  "Officeworks": [
+   "officeworks ltd",
+   "officeworks australia"
+  ],
+  "Commonwealth Bank of Australia": [
+   "commonwealth bank",
+   "commbank",
+   "cba"
+  ],
+  "Amazon Web Services": [
+   "aws",
+   "amazon",
+   "aws australia"
+  ],
+  "KMD Brands": [
+   "kathmandu",
+   "rip curl",
+   "oboz"
+  ],
+  "IKEA Australia": [
+   "ikea"
+  ],
+  "Accenture": [
+   "accenture australia"
+  ],
+  "Geek+": [
+   "geek plus",
+   "geekplus"
+  ],
+  "Pegasystems": [
+   "pega"
+  ],
+  "Archies Footwear": [
+   "archies"
+  ],
+  "Strandbags": [
+   "strand"
   ]
  },
  "links": [
@@ -484,15 +533,6 @@
    "quote": "Naked Harvest drives revenue growth with Yotpo: more loyal customers, higher AOV & conversions"
   },
   {
-   "buyer": "LSKD",
-   "supplier": "Yotpo",
-   "what": "reviews, loyalty or SMS",
-   "published": null,
-   "publisher": "Yotpo",
-   "source_url": "https://www.yotpo.com/case-studies/novel-powers-lskds-omnichannel-loyalty/",
-   "quote": "Partnering with Novel, LSKD launched wallet passes to integrate Yotpo Loyalty into the in-store experience."
-  },
-  {
    "buyer": "SuperFeast",
    "supplier": "Yotpo",
    "what": "reviews, loyalty or SMS",
@@ -500,15 +540,6 @@
    "publisher": "Yotpo",
    "source_url": "https://www.yotpo.com/case-studies/superfeast-case-study/",
    "quote": "They launched a Yotpo loyalty program that makes points easy to earn & redeem at checkout."
-  },
-  {
-   "buyer": "David Jones",
-   "supplier": "Yotpo",
-   "what": "reviews, loyalty or SMS",
-   "published": null,
-   "publisher": "Yotpo",
-   "source_url": "https://www.yotpo.com/case-studies/david-jones-case-study/",
-   "quote": "David Jones collected more reviews in six weeks with Yotpo than they did in 12 months with their previous provider."
   },
   {
    "buyer": "DB Cosmetics",
@@ -545,6 +576,757 @@
    "publisher": "Yotpo",
    "source_url": "https://www.yotpo.com/case-studies/boardriders-group-case-study/",
    "quote": "Boardriders implemented Yotpo Loyalty and Reviews to support its multi-brand loyalty strategy and unify customer data across the portfolio."
+  },
+  {
+   "buyer": "Coles Group",
+   "supplier": "Witron",
+   "what": "automated distribution centres",
+   "published": "2026-11-27",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/coles-group-details-its-supply-chain-digital-twin-630650",
+   "quote": "integrating it with the Witron technology that powers its automated distribution centres"
+  },
+  {
+   "buyer": "Coles Group",
+   "supplier": "Accenture",
+   "what": "Coles Capability Centre: technology and skills",
+   "published": "2026-08-25",
+   "publisher": "Coles Group Limited, ASX filing",
+   "source_url": "https://announcements.asx.com.au/asxpdf/20260825/pdf/0735cc17cb83rn.pdf",
+   "quote": "we entered into an expanded strategic partnership with Accenture to establish the Coles Capability Centre"
+  },
+  {
+   "buyer": "Coles Group",
+   "supplier": "Uber Eats",
+   "what": "same-day delivery",
+   "published": "2026-08-25",
+   "publisher": "Coles Group Limited, ASX filing",
+   "source_url": "https://announcements.asx.com.au/asxpdf/20260825/pdf/0735cc17cb83rn.pdf",
+   "quote": "our expanded partnership with Uber Eats"
+  },
+  {
+   "buyer": "Coles Group",
+   "supplier": "Ever.Ag",
+   "what": "fresh meat supply planning",
+   "published": "2026-06-25",
+   "publisher": "Ever.Ag, via AAP",
+   "source_url": "https://www.aap.com.au/aapreleases/cision20260624ae91597/",
+   "quote": "to introduce advanced data science and optimization modeling into Coles' highly complex fresh meat supply chain"
+  },
+  {
+   "buyer": "Coles Group",
+   "supplier": "OpenAI",
+   "what": "ChatGPT Enterprise for corporate staff",
+   "published": "2025-10-30",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/coles-offers-chatgpt-enterprise-to-corporate-staff-621416",
+   "quote": "The retailer said the deal was struck as part of a “collaboration” with OpenAI."
+  },
+  {
+   "buyer": "Coles Group",
+   "supplier": "Linfox",
+   "what": "freight to stores, and distribution centres in Victoria",
+   "published": "2024-07-10",
+   "publisher": "Linfox",
+   "source_url": "https://www.linfox.com/coles-and-linfox-growing-our-partnership-for-more-than-60-years/",
+   "quote": "awarded the management of Coles’ secondary transport services out of four distribution centres (DCs) in Victoria and two in Queensland"
+  },
+  {
+   "buyer": "Coles Group",
+   "supplier": "SAP",
+   "what": "finance and procurement systems",
+   "published": "2019-12-16",
+   "publisher": "Computerworld",
+   "source_url": "https://www.computerworld.com/article/1661828/coles-completes-migration-to-sap-s-4hana-in-azure.html",
+   "quote": "it has migrated its core finance system to SAP S/4HANA"
+  },
+  {
+   "buyer": "Coles Group",
+   "supplier": "Microsoft",
+   "what": "Azure cloud hosting its finance system",
+   "published": "2019-12-16",
+   "publisher": "Computerworld",
+   "source_url": "https://www.computerworld.com/article/1661828/coles-completes-migration-to-sap-s-4hana-in-azure.html",
+   "quote": "We have leveraged our strategic partnership with Microsoft to implement SAP S/4HANA in the Azure cloud."
+  },
+  {
+   "buyer": "Coles Group",
+   "supplier": "Ocado",
+   "what": "online shopping site and robotic fulfilment centres in Sydney and Melbourne",
+   "published": "2019-03-26",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/coles-taps-ocado-for-online-grocery-shopping-overhaul-522943",
+   "quote": "the underpinning technology would come from British online supermarket Ocado through an exclusive deal"
+  },
+  {
+   "buyer": "Kmart",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-19",
+   "publisher": "ABC News",
+   "source_url": "https://www.abc.net.au/news/2026-12-19/kmart-yotpo-data-breach/107519640",
+   "quote": "confirming their data had been accessed following a cybersecurity breach at Yotpo",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Kmart said customer names, email addresses, order numbers and products purchased were accessed",
+    "quote": "accessed information including names, email addresses, order numbers and products purchased"
+   }
+  },
+  {
+   "buyer": "Kmart",
+   "supplier": "Tealium",
+   "what": "customer consent platform",
+   "published": "2022-05-16",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/kmart-australia-stands-up-consent-as-a-service-platform-579908",
+   "quote": "The retailer worked with Deloitte Digital and Tealium on the \"Konsent@Kmart\" centralised consent management solution"
+  },
+  {
+   "buyer": "Kmart",
+   "supplier": "Snowflake",
+   "what": "data platform",
+   "published": "2021-08-04",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/kmart-australia-changes-the-make-up-of-its-data-platform-567933",
+   "quote": "partnered with Snowflake to build a modern cloud data platform"
+  },
+  {
+   "buyer": "Kmart",
+   "supplier": "Microsoft",
+   "what": "Power BI reporting",
+   "published": "2021-08-04",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/kmart-australia-changes-the-make-up-of-its-data-platform-567933",
+   "quote": "replaced them with a combination of Snowflake and Microsoft Power BI"
+  },
+  {
+   "buyer": "Kmart",
+   "supplier": "MetraLabs",
+   "what": "stock-tracking robots in stores",
+   "published": "2021-04-20",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/kmart-australia-and-nz-will-put-a-robot-called-tory-into-every-store-563580",
+   "quote": "The TORY robot, made by MetraLabs, will roam stores"
+  },
+  {
+   "buyer": "Kmart",
+   "supplier": "Cohesio Group",
+   "what": "voice picking in distribution centres",
+   "published": "2020-07-14",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/kmart-australia-deploys-large-scale-android-voice-solution-for-fulfilment-550425",
+   "quote": "it has struck a deal with Melbourne’s Cohesio Group"
+  },
+  {
+   "buyer": "Officeworks",
+   "supplier": "Bazaarvoice",
+   "what": "product reviews",
+   "published": "2026-12-19",
+   "publisher": "ABC News",
+   "source_url": "https://www.abc.net.au/news/2026-12-19/kmart-yotpo-data-breach/107519640",
+   "quote": "Officeworks announced it had suffered its own breach, this time via third-party platform Bazaarvoice.",
+   "impact": {
+    "event": "Bazaarvoice data breach, reported December 2026",
+    "text": "Officeworks said customer email addresses, order IDs and nicknames were accessed",
+    "quote": "Officeworks said customer email addresses, order IDs and \"customer-nominated nicknames\" had been accessed via the Bazaarvoice breach"
+   }
+  },
+  {
+   "buyer": "Officeworks",
+   "supplier": "Salesforce",
+   "what": "sales and customer service systems",
+   "published": "2026-03-02",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/officeworks-builds-on-its-salesforce-core-623904",
+   "quote": "Officeworks is in the process of evolving its 12-year-old Salesforce implementation"
+  },
+  {
+   "buyer": "Officeworks",
+   "supplier": "Infios",
+   "what": "warehouse management system in Perth",
+   "published": "2023-10-25",
+   "publisher": "Infios",
+   "source_url": "https://www.infios.com/en/knowledge-center/blog/the-best-for-the-west",
+   "quote": "Officeworks is using Infios’s renowned Warehouse Management System (WMS)"
+  },
+  {
+   "buyer": "Officeworks",
+   "supplier": "Geek+",
+   "what": "90 warehouse robots in Perth",
+   "published": null,
+   "publisher": "Geek+",
+   "source_url": "https://www.geekplus.com/case-studies/officeworks",
+   "quote": "equipped with 90 Geek+ autonomous solar-powered Geek+ mobile robots"
+  },
+  {
+   "buyer": "Commonwealth Bank of Australia",
+   "supplier": "ServiceNow",
+   "what": "supplier risk management and procurement",
+   "published": "2026-08-18",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/cba-upgrades-its-third-party-risk-management-628165",
+   "quote": "The bank is using ServiceNow’s third-party risk management (TPRM) module"
+  },
+  {
+   "buyer": "Commonwealth Bank of Australia",
+   "supplier": "SAP",
+   "what": "core banking platform, 16 million active customer accounts",
+   "published": "2026-03-19",
+   "publisher": "Commonwealth Bank",
+   "source_url": "https://www.commbank.com.au/articles/newsroom/2026/03/commonwealth-bank-core-banking-cloud-migration-case-study.html",
+   "quote": "CBA’s SAP core banking platform, which manages 40 per cent of payments across the economy, and underpins 16 million active customer accounts"
+  },
+  {
+   "buyer": "Commonwealth Bank of Australia",
+   "supplier": "SAP Fioneer",
+   "what": "move of its core banking platform to the cloud",
+   "published": "2026-03-19",
+   "publisher": "Commonwealth Bank",
+   "source_url": "https://www.commbank.com.au/articles/newsroom/2026/03/commonwealth-bank-core-banking-cloud-migration-case-study.html",
+   "quote": "was delivered in close collaboration with [partners] SAP, SAP Fioneer, Accenture, Amazon Web Services and Red Hat"
+  },
+  {
+   "buyer": "Commonwealth Bank of Australia",
+   "supplier": "Accenture",
+   "what": "move of its core banking platform to the cloud",
+   "published": "2026-03-19",
+   "publisher": "Commonwealth Bank",
+   "source_url": "https://www.commbank.com.au/articles/newsroom/2026/03/commonwealth-bank-core-banking-cloud-migration-case-study.html",
+   "quote": "was delivered in close collaboration with [partners] SAP, SAP Fioneer, Accenture, Amazon Web Services and Red Hat"
+  },
+  {
+   "buyer": "Commonwealth Bank of Australia",
+   "supplier": "Red Hat",
+   "what": "move of its core banking platform to the cloud",
+   "published": "2026-03-19",
+   "publisher": "Commonwealth Bank",
+   "source_url": "https://www.commbank.com.au/articles/newsroom/2026/03/commonwealth-bank-core-banking-cloud-migration-case-study.html",
+   "quote": "was delivered in close collaboration with [partners] SAP, SAP Fioneer, Accenture, Amazon Web Services and Red Hat"
+  },
+  {
+   "buyer": "Commonwealth Bank of Australia",
+   "supplier": "Microsoft",
+   "what": "AI work with its engineers",
+   "published": "2026-05-11",
+   "publisher": "Commonwealth Bank",
+   "source_url": "https://www.commbank.com.au/articles/newsroom/2026/05/san-francisco-tech-hub.html",
+   "quote": "CommBank is working closely with OpenAI, AWS, Anthropic and Microsoft"
+  },
+  {
+   "buyer": "Commonwealth Bank of Australia",
+   "supplier": "OpenAI",
+   "what": "ChatGPT Enterprise and AI services",
+   "published": "2025-08-13",
+   "publisher": "Commonwealth Bank",
+   "source_url": "https://www.commbank.com.au/articles/newsroom/2025/08/tech-ai-partnership.html",
+   "quote": "CommBank today announced a multi-year partnership with OpenAI"
+  },
+  {
+   "buyer": "Commonwealth Bank of Australia",
+   "supplier": "HCLTech",
+   "what": "move of its data platform to AWS",
+   "published": "2025-06-04",
+   "publisher": "Commonwealth Bank",
+   "source_url": "https://www.commbank.com.au/articles/newsroom/2025/06/cba-ai-migration-cloud.html",
+   "quote": "was delivered at an accelerated pace working with HCLTech"
+  },
+  {
+   "buyer": "Commonwealth Bank of Australia",
+   "supplier": "Anthropic",
+   "what": "AI models",
+   "published": "2025-03-14",
+   "publisher": "Commonwealth Bank",
+   "source_url": "https://www.commbank.com.au/articles/newsroom/2025/03/anthropic.html",
+   "quote": "today announced an expanded strategic partnership and investment in artificial intelligence (AI) safety and research company, Anthropic"
+  },
+  {
+   "buyer": "Commonwealth Bank of Australia",
+   "supplier": "Amazon Web Services",
+   "what": "preferred cloud provider, five years from February 2025",
+   "published": "2025-02-04",
+   "publisher": "Commonwealth Bank",
+   "source_url": "https://www.commbank.com.au/articles/newsroom/2025/02/amazon-web-services-collaboration.html",
+   "quote": "CommBank has entered a five-year strategic collaboration with Amazon Web Services (AWS) to continue as the bank’s preferred cloud provider."
+  },
+  {
+   "buyer": "Commonwealth Bank of Australia",
+   "supplier": "H2O.ai",
+   "what": "machine learning platform; the bank took a minority stake",
+   "published": "2021-11-08",
+   "publisher": "Commonwealth Bank",
+   "source_url": "https://www.commbank.com.au/articles/newsroom/2021/11/CBA-partners-AI-leader.html",
+   "quote": "it has formed an exclusive partnership and taken a minority stake in H2O.ai"
+  },
+  {
+   "buyer": "Commonwealth Bank of Australia",
+   "supplier": "Pegasystems",
+   "what": "customer messaging engine",
+   "published": "2018-06-15",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/cba-system-suggests-20m-customer-conversations-a-day-493688",
+   "quote": "which is built on a Pegasystems stack"
+  },
+  {
+   "buyer": "IKEA Australia",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Ikea: Revealed they were affected on December 21.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "IKEA Australia said on 21 December it was affected",
+    "quote": "Ikea: Revealed they were affected on December 21."
+   }
+  },
+  {
+   "buyer": "Fantastic Furniture",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Fantastic Furniture: Names, emails, order details and products purchased were exposed, the company emailed customers on December 22.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Fantastic Furniture told customers names, emails and order details were exposed",
+    "quote": "Fantastic Furniture: Names, emails, order details and products purchased were exposed, the company emailed customers on December 22."
+   }
+  },
+  {
+   "buyer": "David Jones",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "David Jones: Names, emails, addresses, phone numbers, dates of birth and historical purchase details.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "David Jones customers' names, contact details, dates of birth and purchases were exposed",
+    "quote": "David Jones: Names, emails, addresses, phone numbers, dates of birth and historical purchase details."
+   }
+  },
+  {
+   "buyer": "Bonds",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Bonds: Names, emails and phone numbers. The company says it has switched off product reviews for now.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Bonds has switched off product reviews for now",
+    "quote": "Bonds: Names, emails and phone numbers. The company says it has switched off product reviews for now."
+   }
+  },
+  {
+   "buyer": "KMD Brands",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Rip Curl, Kathmandu, Oboz: KMD Brands notified customers saying names, phone numbers, emails, addresses and order details were potentially exposed.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "KMD Brands told Rip Curl, Kathmandu and Oboz customers their contact and order details were potentially exposed",
+    "quote": "Rip Curl, Kathmandu, Oboz: KMD Brands notified customers saying names, phone numbers, emails, addresses and order details were potentially exposed."
+   }
+  },
+  {
+   "buyer": "LSKD",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "LSKD: LSKD loyalty members’ names, emails and phone numbers.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "LSKD loyalty members' names, emails and phone numbers were exposed",
+    "quote": "LSKD: LSKD loyalty members’ names, emails and phone numbers."
+   }
+  },
+  {
+   "buyer": "Quad Lock",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Quad Lock: Names, emails, phone numbers and order details.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Quad Lock customers' contact and order details were exposed",
+    "quote": "Quad Lock: Names, emails, phone numbers and order details."
+   }
+  },
+  {
+   "buyer": "Showpo",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Showpo: Names, emails, phone numbers, order numbers, dates and products purchased.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Showpo customers' contact and order details were exposed",
+    "quote": "Showpo: Names, emails, phone numbers, order numbers, dates and products purchased."
+   }
+  },
+  {
+   "buyer": "Princess Polly",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Princess Polly: Names, emails, phone numbers and products ordered.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Princess Polly customers' contact and order details were exposed",
+    "quote": "Princess Polly: Names, emails, phone numbers and products ordered."
+   }
+  },
+  {
+   "buyer": "Decjuba",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Decjuba: Names, emails and phone numbers.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Decjuba customers' names, emails and phone numbers were exposed",
+    "quote": "Decjuba: Names, emails and phone numbers."
+   }
+  },
+  {
+   "buyer": "Mocka",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Mocka: Notified customers but specific details not provided.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Mocka notified its customers",
+    "quote": "Mocka: Notified customers but specific details not provided."
+   }
+  },
+  {
+   "buyer": "Bras N Things",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Bras n things: Notified customers but specific details not provided.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Bras N Things notified its customers",
+    "quote": "Bras n things: Notified customers but specific details not provided."
+   }
+  },
+  {
+   "buyer": "Early Settler",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Early Settler: Notified customers but specific details not provided.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Early Settler notified its customers",
+    "quote": "Early Settler: Notified customers but specific details not provided."
+   }
+  },
+  {
+   "buyer": "kikki.K",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "kikki.K: Notified customers but specific details not provided.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "kikki.K notified its customers",
+    "quote": "kikki.K: Notified customers but specific details not provided."
+   }
+  },
+  {
+   "buyer": "Strandbags",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty (connection suspended)",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Strand said they had “suspended” their connection with Yotpo.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Strandbags said it has suspended its connection with Yotpo",
+    "quote": "Strand said they had “suspended” their connection with Yotpo."
+   }
+  },
+  {
+   "buyer": "Archies Footwear",
+   "supplier": "Yotpo",
+   "what": "customer data still held from past use; the company says it has stopped using Yotpo",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Archies Footwear: Emailed customers that “former” provider Yotpo said exposed records may include names, emails, phone numbers, order dates and products purchased.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Archies Footwear told customers its former provider's records may include their details",
+    "quote": "Archies Footwear: Emailed customers that “former” provider Yotpo said exposed records may include names, emails, phone numbers, order dates and products purchased."
+   },
+   "stopped": true
+  },
+  {
+   "buyer": "Sportscraft",
+   "supplier": "Yotpo",
+   "what": "customer data still held from past use; the company says it has stopped using Yotpo",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Sportscraft notified customers but did not provide specific details, saying it had stopped using Yotpo.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Sportscraft notified its customers",
+    "quote": "Sportscraft notified customers but did not provide specific details, saying it had stopped using Yotpo."
+   },
+   "stopped": true
+  },
+  {
+   "buyer": "Muscle Nation",
+   "supplier": "Yotpo",
+   "what": "customer data still held from past use; the company says it has stopped using Yotpo",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Muscle Nation said it stopped using Yotpo in July.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Muscle Nation customers' names, emails and phone numbers were exposed",
+    "quote": "Muscle Nation said it stopped using Yotpo in July."
+   },
+   "stopped": true
+  },
+  {
+   "buyer": "Go-To Skincare",
+   "supplier": "Yotpo",
+   "what": "customer data still held from past use; the company says it has stopped using Yotpo",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Go-To Skincare: Names, emails and phone numbers. It no longer uses the platform.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Go-To Skincare customers' names, emails and phone numbers were exposed",
+    "quote": "Go-To Skincare: Names, emails and phone numbers. It no longer uses the platform."
+   },
+   "stopped": true
+  },
+  {
+   "buyer": "JB Hi-Fi",
+   "supplier": "Bazaarvoice",
+   "what": "product reviews",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "JB Hi-Fi: The electronics giant sent an email to customers on December 22 that the Bazaarvoice hack may have exposed their names, emails, review nicknames, order IDs, order totals",
+   "impact": {
+    "event": "Bazaarvoice data breach, reported December 2026",
+    "text": "JB Hi-Fi told customers their contact and order details may have been exposed",
+    "quote": "JB Hi-Fi: The electronics giant sent an email to customers on December 22 that the Bazaarvoice hack may have exposed their names, emails, review nicknames, order IDs, order totals"
+   }
+  },
+  {
+   "buyer": "Miele Australia",
+   "supplier": "Bazaarvoice",
+   "what": "product reviews",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Miele Australia: The appliance-maker reported that customer emails, order amounts and state were exposed.",
+   "impact": {
+    "event": "Bazaarvoice data breach, reported December 2026",
+    "text": "Miele Australia said customer emails, order amounts and state were exposed",
+    "quote": "Miele Australia: The appliance-maker reported that customer emails, order amounts and state were exposed."
+   }
+  },
+  {
+   "buyer": "Bondi Sands",
+   "supplier": "Bazaarvoice",
+   "what": "product reviews",
+   "published": "2026-12-23",
+   "publisher": "The Nightly",
+   "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+   "quote": "Bondi Sands: Names, emails, order numbers and order values were reported as exposed on December 15.",
+   "impact": {
+    "event": "Bazaarvoice data breach, reported December 2026",
+    "text": "Bondi Sands said names, emails and order details were exposed",
+    "quote": "Bondi Sands: Names, emails, order numbers and order values were reported as exposed on December 15."
+   }
+  },
+  {
+   "buyer": "Alpha-H",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-17",
+   "publisher": "SmartCompany",
+   "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+   "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+   "named_as": "Alpha-H;",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Alpha-H told customers their data was exposed",
+    "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes"
+   }
+  },
+  {
+   "buyer": "Antler",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-17",
+   "publisher": "SmartCompany",
+   "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+   "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+   "named_as": "Antler;",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Antler told customers their data was exposed",
+    "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes"
+   }
+  },
+  {
+   "buyer": "Bed Threads",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-17",
+   "publisher": "SmartCompany",
+   "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+   "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+   "named_as": "Bed Threads;",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Bed Threads told customers their data was exposed",
+    "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes"
+   }
+  },
+  {
+   "buyer": "Billini",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-17",
+   "publisher": "SmartCompany",
+   "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+   "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+   "named_as": "Billini;",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Billini told customers their data was exposed",
+    "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes"
+   }
+  },
+  {
+   "buyer": "Huxbaby",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-17",
+   "publisher": "SmartCompany",
+   "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+   "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+   "named_as": "Huxbaby;",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Huxbaby told customers their data was exposed",
+    "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes"
+   }
+  },
+  {
+   "buyer": "Kidstuff",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-17",
+   "publisher": "SmartCompany",
+   "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+   "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+   "named_as": "Kidstuff;",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Kidstuff told customers their data was exposed",
+    "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes"
+   }
+  },
+  {
+   "buyer": "P.E. Nation",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-17",
+   "publisher": "SmartCompany",
+   "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+   "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+   "named_as": "P.E. Nation;",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "P.E. Nation told customers their data was exposed",
+    "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes"
+   }
+  },
+  {
+   "buyer": "Purebaby",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-17",
+   "publisher": "SmartCompany",
+   "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+   "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+   "named_as": "Purebaby;",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Purebaby told customers their data was exposed",
+    "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes"
+   }
+  },
+  {
+   "buyer": "Simone Perele",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-17",
+   "publisher": "SmartCompany",
+   "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+   "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+   "named_as": "Simone Perele;",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Simone Perele told customers their data was exposed",
+    "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes"
+   }
+  },
+  {
+   "buyer": "Volcom",
+   "supplier": "Yotpo",
+   "what": "product reviews or loyalty",
+   "published": "2026-12-17",
+   "publisher": "SmartCompany",
+   "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+   "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+   "named_as": "Volcom.",
+   "impact": {
+    "event": "Yotpo data breach, December 2026",
+    "text": "Volcom told customers their data was exposed",
+    "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes"
+   }
   }
  ]
 }
