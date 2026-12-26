@@ -38,11 +38,55 @@ export function loadDocuments(dirs) {
     for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.json')).sort()) {
       try {
         const j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
-        if (j.organisation && Array.isArray(j.links) && j.source_url) lists.push({ ...j, norms: HUB_NAMES[norm(j.organisation)] || [norm(j.organisation)] });
+        if (j.kind === 'company_links' && Array.isArray(j.links)) lists.companies = companyNames(j);
+        else if (j.organisation && Array.isArray(j.links) && j.source_url) lists.push({ ...j, norms: HUB_NAMES[norm(j.organisation)] || [norm(j.organisation)] });
       } catch { /* an unreadable list is left out */ }
     }
   }
   return lists;
+}
+
+// Links between companies, each a sentence one side, its owner or a news outlet published (links/companies.json).
+function companyNames(j) {
+  const names = new Map();
+  for (const l of j.links) for (const n of [l.buyer, l.supplier]) if (!names.has(n)) names.set(n, new Set([norm(n), ...(j.names?.[n] || []).map(norm)]));
+  return { ...j, byName: names };
+}
+export function companyLinks(co, asked, { direction = 'both', since = null, until = null } = {}) {
+  const q = norm(asked);
+  if (!q || !co) return null;
+  const words = q.split(' ');
+  let hit = [...co.byName].filter(([, ns]) => ns.has(q)).map(([n]) => n);
+  if (!hit.length && words.length > 1) hit = [...co.byName].filter(([, ns]) => [...ns].some((n) => { const w = n.split(' '); return w.length > 1 && (words.every((k) => w.includes(k)) || w.every((k) => words.includes(k))); })).map(([n]) => n);
+  if (hit.length !== 1) return null;
+  const name = hit[0];
+  // a link with no date on its page cannot be placed in a window, so a dated question leaves it out
+  const rows = (mine, other) => co.links.filter((l) => l[mine] === name && ((!since && !until) || (l.published && inWindow(l, since, until))))
+    .sort((a, b) => String(b.published || '').localeCompare(String(a.published || '')))
+    .map((l) => ({ counterpart: l[other], what: l.what, published: l.published, stated_value: l.stated_value || null, impact: l.impact ? { event: l.impact.event, stated: l.impact.text } : null, quote: l.quote, publisher: l.publisher, source_url: l.source_url }));
+  const suppliers = direction === 'customers' ? [] : rows('buyer', 'supplier');
+  const customers = direction === 'suppliers' ? [] : rows('supplier', 'buyer');
+  return suppliers.length || customers.length ? { name, suppliers, customers, note: co.note, read_at: co.retrieved_at } : null;
+}
+// The one company held here that a dependency question names, when its wording fits no pattern above. A question about
+// an order, invoice or approval is left to the order check.
+export function companyNamed(co, question) {
+  const t = String(question || '');
+  if (!co || !/\b(?:suppl(?:y|ies|ier|iers)|vendors?|providers?|partners?|depend\w*|rel(?:y|ies|iant)|expos\w+|affected|disrupted|hit\s+by|knock-on|downstream|upstream)\b/i.test(t)) return null;
+  if (/\b(?:invoices?|purchase\s+orders?|orders?\s+(?:number|no|#)|PO|approv\w+|budget|receipts?|goods\s+received|payments?|pay)\b/i.test(t)) return null;
+  const n = ` ${norm(t.replace(/['’]s?\b/g, ' '))} `;
+  const hit = [...co.byName].filter(([, ns]) => [...ns].some((x) => n.includes(` ${x} `))).map(([k]) => k);
+  return hit.length === 1 ? hit[0] : null;
+}
+function companySentences(c) {
+  const one = (x) => `${x.counterpart} (${x.what}${x.stated_value ? `, ${x.stated_value}` : ''}; ${x.published ? x.published.slice(0, 4) : 'undated page'})`;
+  const some = (list) => `${list.slice(0, 6).map(one).join(', ')}${list.length > 6 ? ` and ${list.length - 6} more in the list` : ''}`;
+  const out = [];
+  if (c.suppliers.length) out.push(`${c.name} is supplied by ${c.suppliers.length} named ${c.suppliers.length === 1 ? 'company' : 'companies, newest first'}: ${some(c.suppliers)}`);
+  if (c.customers.length) out.push(`${c.name} supplies ${c.customers.length} named ${c.customers.length === 1 ? 'company' : 'companies'}: ${some(c.customers)}`);
+  const hurt = [...c.suppliers, ...c.customers].filter((x) => x.impact);
+  for (const event of new Set(hurt.map((x) => x.impact.event))) out.push(`Effects stated by the companies (${event}): ${hurt.filter((x) => x.impact.event === event).map((x) => x.impact.stated).join('; ')}`);
+  return out;
 }
 
 function disclosed(lists, asked, lim) {
@@ -167,14 +211,17 @@ export function linksFor(reg, organisation, { direction = 'both', since = null, 
   const docs = direction === 'both' || direction === 'customers' || direction === 'suppliers' ? disclosed(reg.documents, asked, lim) : null;
   const docParts = [];
   for (const d of docs?.relies_on_it || []) docParts.push(`${d.source} names ${d.count} organisations (each ${d.relation}; ${d.dated}), among them ${d.list.slice(0, 5).map((x) => x.counterpart).join(', ')}`);
+  const between = companyLinks(reg.documents?.companies, asked, { direction, since, until });
+  const coParts = between ? companySentences(between) : [];
+  if (between) { between.supplier_count = between.suppliers.length; between.customer_count = between.customers.length; between.suppliers = between.suppliers.slice(0, Math.max(lim, 20)); between.customers = between.customers.slice(0, Math.max(lim, 20)); }
   for (const d of docs?.it_relies_on || []) docParts.push(`${d.named_as} is ${d.relation}${d.published ? ` (${d.published.slice(0, 4)})` : ` (${d.dated})`}`);
-  const found = parts.length > 0 || docParts.length > 0;
+  const found = parts.length > 0 || docParts.length > 0 || coParts.length > 0;
   return {
     organisation: asked, found,
-    answer: found ? [parts.length ? `Federal contract notices published ${span}: ${parts.join('. ')}.` : null, docParts.length ? `Published lists (no contract values are published in them): ${docParts.join('. ')}.` : null].filter(Boolean).join(' ')
+    answer: found ? [parts.length ? `Federal contract notices published ${span}: ${parts.join('. ')}.` : null, docParts.length ? `Published lists (no contract values are published in them): ${docParts.join('. ')}.` : null, coParts.length ? `Published statements, each quoted with its page: ${coParts.join('. ')}.` : null].filter(Boolean).join(' ')
       : `No federal contract notice published ${span} names "${asked}" as buyer or supplier, and none of the published lists held names it. The register covers Australian Government agencies and their suppliers only; a company with no federal contract in the period is absent, which says nothing about its other suppliers or customers.`,
-    suppliers, customers, disclosed: docs, coverage: { ...cover, window: span },
-    limits: ['Contract values come from the federal register only; the published lists name organisations without values.', 'Being named as a customer, partner or tenant shows a link exists. It does not show that an incident at one side caused or will cause harm to the other.', 'A notice is published within 42 days of the contract starting, so the newest contracts may be missing.', 'Totals are contract values as published, including GST, over the whole contract term, not money paid in the window.'],
+    suppliers, customers, disclosed: docs, company_links: between, coverage: { ...cover, window: span },
+    limits: ['Contract values come from the federal register; the published lists carry none, and a value in a company statement is that company\'s own figure.', 'Company links are the ones found published so far, not a full supplier list, and each was true on its date; it may have changed since.', 'Being named as a customer, partner or tenant shows a link exists. It does not show that an incident at one side caused or will cause harm to the other.', 'A notice is published within 42 days of the contract starting, so the newest contracts may be missing.', 'Totals are contract values as published, including GST, over the whole contract term, not money paid in the window.'],
     source: SOURCE,
   };
 }
@@ -247,7 +294,7 @@ export async function answerLinks(reg, q = {}, opts = {}) {
   const question = String(q.question || q.query || q.prompt || '').trim().slice(0, 4000);
   const po = String(q.po_number || q.notice || '').trim();
   if (noticeIn(`${po} ${question}`)) return { kind: 'notice', ...verifyNotice(reg, { po_number: po, vendor: q.vendor, amount: q.amount, question }) };
-  const organisation = String(q.organisation || q.organization || q.company || '').trim() || organisationIn(question) || (po ? '' : String(q.vendor || '').trim());
+  const organisation = String(q.organisation || q.organization || q.company || '').trim() || organisationIn(question) || (po ? '' : String(q.vendor || '').trim() || companyNamed(reg.documents?.companies, question) || '');
   // an order question that happens to name a company is an order check, not a list of links
   const named = Boolean(String(q.organisation || q.organization || q.company || '').trim());
   const order = po || (!named && (awardIn(question) || /\b(?:PO|BPO|purchase order)\b[\s#:.-]*[A-Z0-9-]*\d/i.test(question) || checkStated(question, {}, { figuresOnly: true })));
@@ -263,5 +310,5 @@ export async function answerLinks(reg, q = {}, opts = {}) {
 }
 
 export const linksView = (a) => (a.kind === 'links'
-  ? { po_number: null, verified: null, status: a.status, amount: a.amount, vendor: a.vendor, answer: a.answer, organisation: a.organisation, suppliers: a.suppliers, customers: a.customers, disclosed: a.disclosed, coverage: a.coverage, limits: a.limits, source: a.source }
+  ? { po_number: null, verified: null, status: a.status, amount: a.amount, vendor: a.vendor, answer: a.answer, organisation: a.organisation, suppliers: a.suppliers, customers: a.customers, disclosed: a.disclosed, company_links: a.company_links, coverage: a.coverage, limits: a.limits, source: a.source }
   : noticeView(a));

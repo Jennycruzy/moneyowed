@@ -143,7 +143,7 @@ test('published lists add named links without values, in both directions', async
   assert.equal(port.disclosed.relies_on_it[0].list[0].page, 16);
   const dp = linksFor(withDocs, 'DP World Melbourne');
   assert.match(dp.answer, /DP World Melbourne Ltd is a tenant, licensee or user at the Port of Melbourne \(as at 2024-08-31\)/);
-  assert.equal(linksFor(withDocs, 'Woolworths').found, false);
+  assert.equal(linksFor(withDocs, 'Coles').found, false);
   assert.equal(linksFor(reg, 'AWS Sydney').found, false);
   fs.rmSync(dir, { recursive: true });
 });
@@ -168,4 +168,44 @@ test('months missing from the register are named, and plain wording finds the or
   assert.equal(organisationIn('Who uses the Port of Melbourne?'), 'Port of Melbourne');
   assert.equal(organisationIn("Who are Australia Post's eCommerce partners?"), 'Australia Post');
   assert.equal(organisationIn('Which companies rely on Telstra?'), 'Telstra');
+});
+
+test('links between companies answer from either side, each with its quote, page and date', async () => {
+  const { loadDocuments } = await import('../src/links.js');
+  const held = { ...reg, documents: loadDocuments(new URL('../links', import.meta.url).pathname) };
+  const co = held.documents.companies;
+  for (const l of co.links) {
+    assert.ok(l.buyer && l.supplier && l.what && l.publisher && l.quote.length > 20, `${l.supplier} -> ${l.buyer}`);
+    assert.match(l.source_url, /^https:\/\//);
+    assert.ok(l.published === null || /^20\d\d-\d\d-\d\d$/.test(l.published));
+    if (l.stated_value) assert.ok(l.value_quote);
+    if (l.impact) assert.ok(l.impact.event && l.impact.text && l.impact.quote);
+  }
+  assert.equal(new Set(co.links.map((l) => `${l.buyer}|${l.supplier}`)).size, co.links.length);
+  const w = linksFor(held, 'Woolworths');
+  assert.equal(w.found, true);
+  assert.equal(w.suppliers, null);
+  assert.equal(w.company_links.supplier_count, co.links.filter((l) => l.buyer === 'Woolworths Group').length);
+  assert.deepEqual(w.company_links.customers.map((x) => x.counterpart), ['Endeavour Group']);
+  assert.match(w.answer, /Inghams put the impact on itself at between AUD 10 million and AUD 20 million/);
+  assert.match(w.answer, /Lindsay Australia \(transport [^)]*AUD 30 to 36 million a year expected; 2026\)/);
+  assert.equal(linksFor(held, 'Woolworths', { direction: 'suppliers' }).company_links.customers.length, 0);
+  // a link whose page has no date is left out of a dated question
+  assert.ok(linksFor(held, 'Bunnings', { since: '2026-01-01' }).company_links.suppliers.every((x) => x.published >= '2026-01-01'));
+  assert.deepEqual(linksFor(held, 'TCS').company_links.customers.map((x) => x.counterpart).sort(), ['Bunnings', 'Woolworths Group']);
+  assert.ok(linksFor(held, 'NAB').company_links.suppliers.some((x) => x.counterpart === 'Databricks'));
+  assert.ok(linksFor(held, 'Yotpo').company_links.customers.some((x) => x.counterpart === 'David Jones'));
+  // a word shared by several names is not a match
+  assert.equal(linksFor(held, 'Australia').company_links, null);
+  assert.equal(linksView(await answerLinks(held, { question: 'Who supplies Bunnings?' })).company_links.name, 'Bunnings');
+});
+
+test('a dependency question in other words finds the company, and an order question does not', async () => {
+  const { loadDocuments } = await import('../src/links.js');
+  const held = { ...reg, documents: loadDocuments(new URL('../links', import.meta.url).pathname) };
+  for (const [question, name] of [['Who is exposed to the Woolworths cyber attack?', 'Woolworths Group'], ['Which companies are affected by the Woolworths outage?', 'Woolworths Group'], ['Which companies supply Woolworths?', 'Woolworths Group'], ['Map the dependencies of National Australia Bank', 'National Australia Bank'], ['Which third-party providers does Bunnings use?', 'Bunnings']]) {
+    const a = await answerLinks(held, { question });
+    assert.deepEqual([a.kind, a.company_links?.name], ['links', name], question);
+  }
+  for (const question of ['Has the invoice from supplier Microsoft been approved?', 'Is purchase order PO-7781 to vendor Linfox approved?', 'Can we pay the supplier Workday?']) assert.equal((await answerLinks(held, { question })).kind, 'notice', question);
 });

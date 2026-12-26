@@ -1,0 +1,550 @@
+{
+ "kind": "company_links",
+ "title": "What companies and the press have published about who supplies whom",
+ "retrieved_at": "2026-12-26",
+ "note": "Each link is a sentence published by one side, its owner or a news outlet, quoted with its page and date. A link shows what was true when published; it may have changed since. The list is not complete.",
+ "names": {
+  "Woolworths Group": [
+   "woolworths",
+   "woolworths supermarkets",
+   "woolworths australia",
+   "woolworths group australia",
+   "woolies",
+   "primary connect"
+  ],
+  "Bunnings": [
+   "bunnings warehouse",
+   "bunnings group",
+   "bunnings australia"
+  ],
+  "National Australia Bank": [
+   "nab",
+   "national australia bank nab",
+   "nab australia"
+  ],
+  "Tata Consultancy Services": [
+   "tcs",
+   "tata consultancy services tcs"
+  ],
+  "Inghams Group": [
+   "inghams",
+   "ingham s",
+   "ingham s group"
+  ],
+  "Endeavour Group": [
+   "endeavour",
+   "dan murphy s",
+   "bws"
+  ],
+  "Toll Group": [
+   "toll",
+   "toll global logistics"
+  ],
+  "Lindsay Australia": [
+   "lindsay transport"
+  ],
+  "Microsoft": [
+   "microsoft azure",
+   "azure",
+   "microsoft australia"
+  ],
+  "Google Cloud": [
+   "google",
+   "google cloud platform",
+   "gcp"
+  ],
+  "Linfox": [
+   "linfox australia"
+  ],
+  "Uber Eats": [
+   "uber"
+  ],
+  "Cobram Estate Olives": [
+   "cobram estate"
+  ]
+ },
+ "links": [
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Inghams Group",
+   "what": "chicken and turkey",
+   "published": "2026-12-15",
+   "publisher": "ABC News",
+   "source_url": "https://www.abc.net.au/news/2026-12-15/woolworths-warns-of-difficult-few-days-ahead/107500080",
+   "quote": "Inghams is a major supplier of chicken and turkey to Woolworths.",
+   "impact": {
+    "event": "Woolworths cyber incidents, December 2026",
+    "text": "Inghams put the impact on itself at between AUD 10 million and AUD 20 million",
+    "quote": "said the impact of the supply chain disruptions on it could be between $10 million and $20 million"
+   }
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Tilba Dairy",
+   "what": "milk",
+   "published": "2026-12-15",
+   "publisher": "ABC News",
+   "source_url": "https://www.abc.net.au/news/2026-12-15/woolworths-warns-of-difficult-few-days-ahead/107500080",
+   "quote": "said the cyber incidents at Woolworths had affected its business \"quite dramatically\"",
+   "impact": {
+    "event": "Woolworths cyber incidents, December 2026",
+    "text": "Tilba Dairy said it had to dispose of some product",
+    "quote": "Tilba Dairy had been forced to dispose of some product"
+   }
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Nippy's",
+   "what": "beverages",
+   "published": "2026-12-15",
+   "publisher": "ABC News",
+   "source_url": "https://www.abc.net.au/news/2026-12-15/woolworths-warns-of-difficult-few-days-ahead/107500080",
+   "quote": "South Australian beverage company Nippy's said yesterday it could lose up to $50,000 a week if Woolworths was unable to collect its stock.",
+   "impact": {
+    "event": "Woolworths cyber incidents, December 2026",
+    "text": "Nippy's said it could lose up to AUD 50,000 a week if its stock was not collected",
+    "quote": "it could lose up to $50,000 a week if Woolworths was unable to collect its stock"
+   }
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Cobram Estate Olives",
+   "what": "olive oil",
+   "published": "2026-12-15",
+   "publisher": "StockWireX, reporting the company's ASX update",
+   "source_url": "https://stockwirex.com/asx-stock-news/consumer-staples/cbo-cobram-estate-olives-california-harvest-december-2026/",
+   "quote": "A cyber incident at Woolworths has hurt its ordering over the last 10 days.",
+   "impact": {
+    "event": "Woolworths cyber incidents, December 2026",
+    "text": "Cobram Estate Olives said Woolworths ordering was hurt for 10 days",
+    "quote": "A cyber incident at Woolworths has hurt its ordering over the last 10 days."
+   }
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Elixinol Wellness",
+   "what": "bulk hemp seed and protein for the Macro range, to April 2028",
+   "published": "2026-12-07",
+   "publisher": "StockWireX, reporting the company's ASX update",
+   "source_url": "https://stockwirex.com/asx-stock-news/consumer-staples/exl-elixinol-wellness-woolworths-hemp-deal-december-2026/",
+   "quote": "has signed a one-year extension with its long-standing supply partner to provide bulk hemp seed and protein for Woolworths' Macro range through April 2028"
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Lindsay Australia",
+   "what": "transport to about 40 stores from Mackay to Cairns, five years from October 2026",
+   "published": "2026-08-24",
+   "publisher": "Lindsay Australia Limited, ASX filing",
+   "source_url": "https://announcements.asx.com.au/asxpdf/20260824/pdf/07333ysnc0cxxt.pdf",
+   "quote": "Lindsay has secured a contract to supply transport services to approximately 40 Woolworths stores from Mackay to Cairns in North Queensland",
+   "stated_value": "AUD 30 to 36 million a year expected",
+   "value_quote": "expected to generate annual revenue $30–$36 million a year"
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Sonder",
+   "what": "staff safety and wellbeing support",
+   "published": "2026-06-11",
+   "publisher": "Sonder",
+   "source_url": "https://sonder.io/resources/case-studies/woolworths-group/",
+   "quote": "Since launching Sonder to over 220,000 team members and their families in November 2020, Woolworths Group has seen a drastic change in three key areas"
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "MongoDB",
+   "what": "database behind loyalty, fulfilment, supply chain and digital payments",
+   "published": "2025-10-24",
+   "publisher": "MongoDB",
+   "source_url": "https://www.mongodb.com/solutions/customer-case-studies/woolworths",
+   "quote": "MongoDB Atlas now powers many critical e-commerce services across Woolworths’s business, including loyalty, fulfillment, supply chain, and digital payments"
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Microsoft",
+   "what": "Azure cloud hosting its SAP systems",
+   "published": "2022-04-27",
+   "publisher": "Microsoft Australia",
+   "source_url": "https://news.microsoft.com/en-au/features/woolworths-completes-large-scale-sap-cloud-transformation-improving-efficiency-flexibility-and-speed-to-market/",
+   "quote": "it took Woolworths Group just 8 months to successfully transform its mission-critical SAP platform onto Azure"
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "SAP",
+   "what": "business systems for ordering, inventory and finance",
+   "published": "2022-04-27",
+   "publisher": "Microsoft Australia",
+   "source_url": "https://news.microsoft.com/en-au/features/woolworths-completes-large-scale-sap-cloud-transformation-improving-efficiency-flexibility-and-speed-to-market/",
+   "quote": "These applications support Woolworths Group in a range of tasks, from the ordering of goods and management of inventory, to getting groceries into the hands of its customers."
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Tata Consultancy Services",
+   "what": "IT services; worked on the SAP move to Azure",
+   "published": "2022-04-27",
+   "publisher": "Microsoft Australia",
+   "source_url": "https://news.microsoft.com/en-au/features/woolworths-completes-large-scale-sap-cloud-transformation-improving-efficiency-flexibility-and-speed-to-market/",
+   "quote": "using industry best practices among Woolworths Group, Microsoft, SAP, and Tata Consultancy Services (TCS)"
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Vanderlande",
+   "what": "automated case picking for a Sydney distribution centre",
+   "published": "2021-06-22",
+   "publisher": "Automation.com",
+   "source_url": "https://www.automation.com/en-us/articles/june-2021/woolworths-vanderlande-storepick-solution-sydney",
+   "quote": "Vanderlande has signed a new contract with Australia’s largest food and grocery retailer, Woolworths, to deliver STOREPICK"
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Toll Group",
+   "what": "deliveries to more than 380 New South Wales supermarkets, five years from May 2021",
+   "published": "2021-05-05",
+   "publisher": "Toll Group",
+   "source_url": "https://www.tollgroup.com/about/news-and-media/media-releases/toll-strengthens-grocery-capability-new-five-year-woolworths",
+   "quote": "over the next five years to deliver goods to more than 380 supermarkets across New South Wales"
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "WorkJam",
+   "what": "staff communication app",
+   "published": "2021-03-10",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/woolworths-names-its-most-prized-technology-platforms-561883",
+   "quote": "Workjam is a digital communication app that Woolworths deployed at the start of last year"
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Cisco",
+   "what": "store network (SD-WAN) and secure access",
+   "published": "2020-06-25",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/woolworths-brings-cisco-into-large-scale-network-transformation-549678",
+   "quote": "Cisco's SD-WAN and Secure Access is powering our next big step"
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Dematic",
+   "what": "automated fulfilment at the Moorebank national distribution centre",
+   "published": null,
+   "publisher": "Food Processing",
+   "source_url": "https://www.foodprocessing.com.au/content/materials-handling-storage-and-supply-chain/case-study/dematic-automates-woolworths-new-distribution-centre-550045173",
+   "quote": "it has been selected by Primary Connect — the supply chain arm of Woolworths Group — to supply an automated fulfilment system"
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Genesys",
+   "what": "contact centre: voice, email, chat and SMS",
+   "published": null,
+   "publisher": "Genesys",
+   "source_url": "https://www.genesys.com/en-sg/customer-stories/woolworths",
+   "quote": "Woolworths had been using Genesys for many years to successfully manage its voice, email, chat and SMS communications."
+  },
+  {
+   "buyer": "Woolworths Group",
+   "supplier": "Google Cloud",
+   "what": "Dialogflow, behind the Olive voicebot",
+   "published": null,
+   "publisher": "Genesys",
+   "source_url": "https://www.genesys.com/en-sg/customer-stories/woolworths",
+   "quote": "with Google Cloud Dialogflow to create Olive"
+  },
+  {
+   "buyer": "Endeavour Group",
+   "supplier": "Woolworths Group",
+   "what": "named as its third party service provider; some Endeavour systems depend on it",
+   "published": "2026-12-10",
+   "publisher": "Endeavour Group Limited, ASX filing",
+   "source_url": "https://announcements.asx.com.au/asxpdf/20261210/pdf/077phyf9nbjsc8.pdf",
+   "quote": "some of its systems are impacted",
+   "impact": {
+    "event": "Woolworths cyber incidents, December 2026",
+    "text": "Endeavour Group said some of its systems were affected, with no material financial impact as at 10 December",
+    "quote": "there has been no material financial impact on the business"
+   }
+  },
+  {
+   "buyer": "Bunnings",
+   "supplier": "Tata Consultancy Services",
+   "what": "technology services, announced November 2026",
+   "published": "2026-11-19",
+   "publisher": "HRD Australia",
+   "source_url": "https://www.hcamag.com/au/specialisation/change-management/bunnings-to-make-around-230-tech-roles-redundant/597999",
+   "quote": "Bunnings entered a new technology services partnership with TCS"
+  },
+  {
+   "buyer": "Bunnings",
+   "supplier": "Linfox",
+   "what": "freight from the Dandenong distribution centre to Melbourne stores; partners since 2008",
+   "published": "2026-08-06",
+   "publisher": "TransportTalk",
+   "source_url": "https://transporttalk.co.nz/news/linfox-bunnings-add-electric-volvo-prime-movers-to-fleet",
+   "quote": "builds on a logistics partnership that began in 2008"
+  },
+  {
+   "buyer": "Bunnings",
+   "supplier": "Uber Eats",
+   "what": "on-demand delivery",
+   "published": "2026-02-26",
+   "publisher": "The Daily Perspective",
+   "source_url": "https://thedailyperspective.org/article/2026-02-26-bunnings-joins-uber-eats-for-on-demand-hardware-delivery-bb19ead7",
+   "quote": "Bunnings has formalised a partnership with Uber Eats to offer on-demand delivery of hardware, garden, and household products"
+  },
+  {
+   "buyer": "Bunnings",
+   "supplier": "Workday",
+   "what": "HR and payroll",
+   "published": "2025-07-29",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/bunnings-pilots-ai-for-its-55000-strong-workforce-618825",
+   "quote": "investment in Workday, which has doubled the number of software tools that Bunnings can access"
+  },
+  {
+   "buyer": "Bunnings",
+   "supplier": "Google Cloud",
+   "what": "Gemini, behind the Buddy shopping assistant",
+   "published": null,
+   "publisher": "Google Cloud",
+   "source_url": "https://cloud.google.com/customers/bunnings",
+   "quote": "Bunnings turned to Google Cloud to launch “Buddy,” an agentic shopping assistant."
+  },
+  {
+   "buyer": "Bunnings",
+   "supplier": "ZEN Energy",
+   "what": "renewable electricity for large South Australian sites, from 2022",
+   "published": null,
+   "publisher": "Wesfarmers (owner of Bunnings)",
+   "source_url": "https://www.wesfarmers.com.au/sustainability/fy2024/our-stories/bunnings-progresses-towards-sourcing-100-per-cent-renewable-electricity",
+   "quote": "Bunnings entered into a renewable electricity agreement with ZEN Energy in 2022"
+  },
+  {
+   "buyer": "Bunnings",
+   "supplier": "Red Energy",
+   "what": "renewable electricity for large NSW and ACT sites, from 2022",
+   "published": null,
+   "publisher": "Wesfarmers (owner of Bunnings)",
+   "source_url": "https://www.wesfarmers.com.au/sustainability/fy2024/our-stories/bunnings-progresses-towards-sourcing-100-per-cent-renewable-electricity",
+   "quote": "Bunnings entered into a similar renewable energy agreement with Red Energy in 2022"
+  },
+  {
+   "buyer": "Bunnings",
+   "supplier": "Microsoft",
+   "what": "cloud systems",
+   "published": "2022-08-15",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/bunnings-assembles-a-tech-team-of-700-in-four-years-583922",
+   "quote": "Bunnings is increasingly adopting a range of cloud-based systems from the likes of Google, Microsoft, Workday, Salesforce and SAP."
+  },
+  {
+   "buyer": "Bunnings",
+   "supplier": "Salesforce",
+   "what": "cloud systems",
+   "published": "2022-08-15",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/bunnings-assembles-a-tech-team-of-700-in-four-years-583922",
+   "quote": "Bunnings is increasingly adopting a range of cloud-based systems from the likes of Google, Microsoft, Workday, Salesforce and SAP."
+  },
+  {
+   "buyer": "Bunnings",
+   "supplier": "SAP",
+   "what": "cloud systems",
+   "published": "2022-08-15",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/bunnings-assembles-a-tech-team-of-700-in-four-years-583922",
+   "quote": "Bunnings is increasingly adopting a range of cloud-based systems from the likes of Google, Microsoft, Workday, Salesforce and SAP."
+  },
+  {
+   "buyer": "Bunnings",
+   "supplier": "FlexBooker",
+   "what": "booking for Drive & Collect",
+   "published": "2022-01-13",
+   "publisher": "Australian Cyber Security Magazine",
+   "source_url": "https://australiancybersecuritymagazine.com.au/bunnings-customer-data-compromised/",
+   "quote": "our third-party booking provider, FlexBooker",
+   "impact": {
+    "event": "FlexBooker breach, December 2021",
+    "text": "Bunnings told Drive & Collect customers their names and email addresses may have been taken",
+    "quote": "The names and email addresses of thousands of Bunnings Drive and Collect customers may have been compromised"
+   }
+  },
+  {
+   "buyer": "Bunnings",
+   "supplier": "Sensor Dynamics",
+   "what": "ticketless parking at 11 sites",
+   "published": "2021-08-17",
+   "publisher": "Sensor Dynamics",
+   "source_url": "https://sensordynamics.com.au/case-studies/bunnings-case-study/",
+   "quote": "Bunnings engaged with Sensor Dynamics to install the multiScan ticketless parking solution"
+  },
+  {
+   "buyer": "Bunnings",
+   "supplier": "Moncrieff",
+   "what": "replacement of point of sale systems in 215 stores",
+   "published": "2020-06-12",
+   "publisher": "Moncrieff",
+   "source_url": "https://www.moncrieff.com.au/case-studies/bunnings/",
+   "quote": "Moncrieff recently assisted Bunnings with the replacement of Point of Sales (POS) and back office systems in 215 of its stores"
+  },
+  {
+   "buyer": "National Australia Bank",
+   "supplier": "Anthropic",
+   "what": "AI platform behind Ruby, its staff assistant",
+   "published": "2026-11-06",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/nab-deploys-ai-for-staff-called-ruby-that-is-built-on-anthropic-630151",
+   "quote": "NAB has deployed an AI tool called Ruby, built on an Anthropic platform, to more than 40,000 staff"
+  },
+  {
+   "buyer": "National Australia Bank",
+   "supplier": "Cursor",
+   "what": "coding tool for 6,000 developers",
+   "published": "2026-04-23",
+   "publisher": "Cursor",
+   "source_url": "https://cursor.com/blog/nab",
+   "quote": "standardized 6,000 developers on Cursor after evaluating Amazon Q and GitHub Copilot"
+  },
+  {
+   "buyer": "National Australia Bank",
+   "supplier": "Databricks",
+   "what": "data platform (Ada), run on AWS",
+   "published": "2026-03-30",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/nab-is-co-designing-a-siem-with-databricks-624651",
+   "quote": "NAB already uses Databricks on AWS as a foundational piece of its enterprise data platform, Ada."
+  },
+  {
+   "buyer": "National Australia Bank",
+   "supplier": "Banked",
+   "what": "account-to-account payments",
+   "published": "2024-05-15",
+   "publisher": "IT Brief Australia",
+   "source_url": "https://itbrief.com.au/story/nab-banked-to-launch-pay-by-bank-for-australian-shoppers",
+   "quote": "National Australia Bank (NAB)'s partnership with global fintech company Banked"
+  },
+  {
+   "buyer": "National Australia Bank",
+   "supplier": "Microsoft",
+   "what": "Azure as primary cloud, five years from July 2020",
+   "published": "2020-07-14",
+   "publisher": "Microsoft Australia",
+   "source_url": "https://news.microsoft.com/en-au/features/nab-and-microsoft-sign-five-year-multi-cloud-partnership-to-boost-resilience-speed-and-innovation/",
+   "quote": "will host 1,000 of the banks’ applications to Microsoft Azure as the primary cloud"
+  },
+  {
+   "buyer": "National Australia Bank",
+   "supplier": "Fivetran",
+   "what": "data ingestion",
+   "published": null,
+   "publisher": "Fivetran",
+   "source_url": "https://www.fivetran.com/case-studies/national-australia-bank-enhances-customer-experiences-and-powers-genai",
+   "quote": "NAB introduced Fivetran to ingest over 200 siloed data sources to a Databricks lakehouse"
+  },
+  {
+   "buyer": "National Australia Bank",
+   "supplier": "Collibra",
+   "what": "data governance",
+   "published": null,
+   "publisher": "Collibra",
+   "source_url": "https://www.collibra.com/customer-stories/nab",
+   "quote": "NAB is using Collibra and Databricks to modernize its data architecture"
+  },
+  {
+   "buyer": "Bangn Body",
+   "supplier": "Yotpo",
+   "what": "reviews, loyalty or SMS",
+   "published": null,
+   "publisher": "Yotpo",
+   "source_url": "https://www.yotpo.com/case-studies/bangn-body/",
+   "quote": "Hooking up their Yotpo-powered rewards program with Yotpo SMS allowed Bangn Body to tailor communications based on customers’ loyalty status."
+  },
+  {
+   "buyer": "Crop Shop Boutique",
+   "supplier": "Yotpo",
+   "what": "reviews, loyalty or SMS",
+   "published": null,
+   "publisher": "Yotpo",
+   "source_url": "https://www.yotpo.com/case-studies/crop-shop-boutique-2/",
+   "quote": "However, connecting Yotpo Loyalty with Reviews has helped the much loved Aussie brand get closer to meeting its goal of building a highly engaged community of loyal shoppers."
+  },
+  {
+   "buyer": "Muscle Republic",
+   "supplier": "Yotpo",
+   "what": "reviews, loyalty or SMS",
+   "published": null,
+   "publisher": "Yotpo",
+   "source_url": "https://www.yotpo.com/case-studies/muscle-republic-case-study/",
+   "quote": "With Yotpo, Muscle Republic has been able to design a loyalty program with their must-have functionalities, that integrates with their tech stack like Shopify, and most importantly, reflects one of its most important core brand values: ‘Community First’."
+  },
+  {
+   "buyer": "Naked Harvest",
+   "supplier": "Yotpo",
+   "what": "reviews, loyalty or SMS",
+   "published": null,
+   "publisher": "Yotpo",
+   "source_url": "https://www.yotpo.com/case-studies/naked-harvest/",
+   "quote": "Naked Harvest drives revenue growth with Yotpo: more loyal customers, higher AOV & conversions"
+  },
+  {
+   "buyer": "LSKD",
+   "supplier": "Yotpo",
+   "what": "reviews, loyalty or SMS",
+   "published": null,
+   "publisher": "Yotpo",
+   "source_url": "https://www.yotpo.com/case-studies/novel-powers-lskds-omnichannel-loyalty/",
+   "quote": "Partnering with Novel, LSKD launched wallet passes to integrate Yotpo Loyalty into the in-store experience."
+  },
+  {
+   "buyer": "SuperFeast",
+   "supplier": "Yotpo",
+   "what": "reviews, loyalty or SMS",
+   "published": null,
+   "publisher": "Yotpo",
+   "source_url": "https://www.yotpo.com/case-studies/superfeast-case-study/",
+   "quote": "They launched a Yotpo loyalty program that makes points easy to earn & redeem at checkout."
+  },
+  {
+   "buyer": "David Jones",
+   "supplier": "Yotpo",
+   "what": "reviews, loyalty or SMS",
+   "published": null,
+   "publisher": "Yotpo",
+   "source_url": "https://www.yotpo.com/case-studies/david-jones-case-study/",
+   "quote": "David Jones collected more reviews in six weeks with Yotpo than they did in 12 months with their previous provider."
+  },
+  {
+   "buyer": "DB Cosmetics",
+   "supplier": "Yotpo",
+   "what": "reviews, loyalty or SMS",
+   "published": null,
+   "publisher": "Yotpo",
+   "source_url": "https://www.yotpo.com/case-studies/db-cosmetics/",
+   "quote": "DB chose Yotpo for a single connected loyalty and reviews platform, seamless Shopify and Klaviyo integrations and a local team."
+  },
+  {
+   "buyer": "Pace Athletic",
+   "supplier": "Yotpo",
+   "what": "reviews, loyalty or SMS",
+   "published": null,
+   "publisher": "Yotpo",
+   "source_url": "https://www.yotpo.com/case-studies/pace-athletic-case-study/",
+   "quote": "Pace found a single platform in Yotpo that combined loyalty and reviews."
+  },
+  {
+   "buyer": "PSA Skincare",
+   "supplier": "Yotpo",
+   "what": "reviews, loyalty or SMS",
+   "published": null,
+   "publisher": "Yotpo",
+   "source_url": "https://www.yotpo.com/case-studies/psa-skincare-case-study/",
+   "quote": "Yotpo gave PSA the data connectivity for deep customer understanding and a seamless ecosystem."
+  },
+  {
+   "buyer": "Boardriders",
+   "supplier": "Yotpo",
+   "what": "reviews, loyalty or SMS",
+   "published": null,
+   "publisher": "Yotpo",
+   "source_url": "https://www.yotpo.com/case-studies/boardriders-group-case-study/",
+   "quote": "Boardriders implemented Yotpo Loyalty and Reviews to support its multi-brand loyalty strategy and unify customer data across the portfolio."
+  }
+ ]
+}
