@@ -10,8 +10,11 @@ How to run MONEY OWED, see that it is healthy, and fix the usual problems.
 | Telegram bot | `npm run bot` | always on, if `TELEGRAM_BOT_TOKEN` is set |
 | New incidents and the year view | `npm run refresh` | every hour |
 | SLA text check | `node scripts/sla-sync.js --check` | once a day |
+| Provider status records (miners 7141, 7142) | `node scripts/status-build.js --collect --recent` | every hour |
+| Supplier links (miner 7116) | `node scripts/links-austender.js; node scripts/links-documents.js` | once a day |
+| Company link quotes (miner 7116) | `node scripts/links-check.js` | by hand, after editing `links/companies.json` |
 
-On our server these run as systemd services (web, bot) and timers (refresh hourly, SLA check daily). Plain cron works too.
+On our server these run as systemd services (web, bot) and timers (refresh and status records hourly, SLA check and supplier links daily). Plain cron works too.
 
 ## Is it healthy?
 

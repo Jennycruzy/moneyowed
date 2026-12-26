@@ -5,6 +5,7 @@
 - App: **https://moneyowed.vercel.app**
 - Telegram: **[@moneyowed_claims_bot](https://t.me/moneyowed_claims_bot)**
 - Telegraph miner: **6198** (`moneyowed-sla`; its YAML id 2611217 was the number Telegraph used until 3 Dec 2026): registration, accuracy evidence and evaluation material in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**
+- **Part 2 miners:** **7116** supplier links, **7141** provider record, **7142** outage history, **7115** SLA terms: [what they answer](#part-2-four-miners-for-incident-questions), [full guide](docs/part-2-miners.md)
 - **Mainnet, real USDC:** checks sold over x402 on **Solana mainnet and Base mainnet**, a bill paid in USDC read from **Base mainnet**, and every proof file stamped on **Solana mainnet**: [the run, with every transaction](#on-mainnet-with-real-usdc)
 - Telegraph: answers are bought on Telegraph's testnet (test USDC on Solana devnet, the payment Telegraph's node offers today, with Telegraph escrow on Ethereum Sepolia as the fallback); the miner is registered on Ethereum Sepolia
 
@@ -89,6 +90,33 @@ You should see `VERIFIED` and `STAMPED: this exact proof file was written to Sol
 - Read every Telegraph purchase the app has made: [/purchases.json](https://moneyowed.vercel.app/purchases.json).
 
 ---
+
+## Part 2: four miners for incident questions
+
+New in Part 2 (from 17 Dec 2026). When a company is hit by an outage or a cyber incident, these answer who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, and whether an SLA was missed. Each is registered on its own and uses plain code over public records or the figures in the question, with no language model. When the record cannot answer, it says so.
+
+**Try one (30 s, no wallet):** [Who is exposed to the Woolworths cyber attack?](https://moneyowed.vercel.app/miner/links?question=Who%20is%20exposed%20to%20the%20Woolworths%20cyber%20attack%3F) You should see its named suppliers, each with a quote and page, and Inghams' own figure for its loss: AUD 10 million to AUD 20 million.
+
+**[Full guide](docs/part-2-miners.md)**: one incident through all four miners, inputs, sources, limits and how to run them.
+
+| Miner | What it answers | Try it |
+|---|---|---|
+| 7116 `moneyowed-supplier-links` (passed its entry test 5 of 5, live) | Who an Australian organisation buys from and sells to, from the public federal contract register (AusTender), each link with its notice number, value and source; a contract notice number is checked against the record. For private companies (Woolworths, Bunnings, NAB, Yotpo shops), links the companies, their suppliers or the press have published, each with its quote, page and date | [Who does the Department of Home Affairs buy from?](https://moneyowed.vercel.app/miner/links?question=Who%20does%20the%20Department%20of%20Home%20Affairs%20buy%20from%3F) · [Who is exposed to the Woolworths cyber attack?](https://moneyowed.vercel.app/miner/links?question=Who%20is%20exposed%20to%20the%20Woolworths%20cyber%20attack%3F) |
+| 7141 `moneyowed-provider-record` (passed its entry test 5 of 5, live) | Was a provider itself reporting an incident at a stated time, in a stated region: AWS, Google Cloud and Azure by region, and 25 status pages (GitHub, Atlassian, Twilio, Xero, Yotpo, Akamai, Snowflake, MongoDB and others). Times are read in the zone given ("9am Sydney time"). With `as_of` it replays only what the provider had written by that moment | [Azure, Australia East, 31 Aug 2023, 9am Sydney time](https://moneyowed.vercel.app/miner/provider?question=Was%20Azure%20reporting%20an%20incident%20in%20Australia%20East%20on%2031%20August%202023%20at%209am%20Sydney%20time%3F) · [Yotpo, replayed 25 minutes before it posted](https://moneyowed.vercel.app/miner/provider?question=Was%20Yotpo%20reporting%20an%20incident%3F&as_of=2026-12-20%2001%3A30%20UTC) |
+| 7142 `moneyowed-outage-history` (passed its entry test 4 of 4, live) | How long a provider's past incidents lasted: how many, the median, the 90th percentile (only with 10 or more), the longest with its link, and how many ran past 1 hour, 4 hours, 24 hours, 7 days and 30 days. A region's figures use only incidents that name that region | [Azure, Australia East](https://moneyowed.vercel.app/miner/outages?question=How%20long%20did%20past%20Azure%20incidents%20in%20Australia%20East%20last%3F) · [Xero](https://moneyowed.vercel.app/miner/outages?question=How%20long%20do%20Xero%20incidents%20usually%20last%3F) |
+| 7115 `moneyowed-sla-terms` (live) | Whether a service met its SLA from the terms and figures stated in the question, for any service: uptime targets, downtime, excluded maintenance, response and resolution limits, each figure worked out with exact calendar lengths | [99.9% with 50 minutes down in a 30-day month](https://moneyowed.vercel.app/miner/sla-terms?question=SLA%3A%2099.9%25%20uptime%20over%20a%2030-day%20month.%20It%20was%20down%2050%20minutes.%20Met%3F) |
+
+When a question brings its own readings (probe counts per region, a captured reply with its limits, downtime against a commitment, an order export with its lines), they are judged by arithmetic in code and the answer says so: nothing is probed or looked up in their place ([src/statedcheck.js](src/statedcheck.js), [src/ordersheet.js](src/ordersheet.js), tests in [test/statedcheck.test.js](test/statedcheck.test.js)). A live check never stands in for an earlier time; the answer says when it was made.
+
+**Links between private companies** are in [links/companies.json](links/companies.json): 50 links, each a sentence someone published, with the page and its date (or marked undated). Where a supplier stated what an incident at its customer cost it, the answer repeats that figure as the supplier's own. The list is not complete and says so. `node scripts/links-check.js` re-reads every page and fails if a quote is no longer on it; a page that refuses the request is counted as unread, never as confirmed.
+
+What the provider record will not do, by design ([src/provider.js](src/provider.js), [src/statusstore.js](src/statusstore.js), tests in [test/provider.test.js](test/provider.test.js)):
+- **It reports the provider's own claim, never "verified up".** No published incident is never turned into "the service was up"; `is_up` is false only where the provider itself marked an outage.
+- **A replay uses only what was written by the cut-off.** Providers back-date posts, so the record keeps both the time a post states and the time it was really written. An incident resolved later still shows as open; a report filed afterwards under an earlier date is not shown before it existed.
+- **A region is never borrowed.** An incident that names no region, or a global one, is reported apart and never counted as an incident in the region asked. A region with no incident on record gets no figure from other regions.
+- **No end time is made up.** An event the provider has not closed stays open (two AWS regions have been open since March 2026 and are shown that way). An incident the provider's page stopped listing without an end is marked from the first read that no longer lists it.
+- **The record's start date is proven.** It is the oldest month for which every incident on the provider's history page is held in the archive; a question before it is answered "not known".
+- **Same time is not cause.** Every answer says a provider incident at the same time is not, by itself, evidence that it caused another organisation's incident.
 
 ## Where it plugs in
 
@@ -435,26 +463,7 @@ Spending is capped per user and per day. A fresh answer to the same question is 
 - **Minimum-quantity duties** ("at least 1,000 units a quarter"): each period against the minimum, the shortfall, and whether a carry-forward clause changes it.
 - **Questions with no contract text**: the answer says no clause was given and names what decides the duty, deadline, exception and breach outcome for that topic. It never invents a clause.
 
-**Four more miners, each registered on its own.** They answer the questions an incident analyst asks first: who depends on whom, what a provider itself had published at the time, and how long its incidents usually run. Each answers from archived public records with plain code, no language model, and says "not known" when the record cannot answer.
-
-| Miner | What it answers | Try it |
-|---|---|---|
-| 7116 `moneyowed-supplier-links` (passed its entry test 5 of 5, live) | Who an Australian organisation buys from and sells to, from the public federal contract register (AusTender), each link with its notice number, value and source; a contract notice number is checked against the record. For private companies (Woolworths, Bunnings, NAB, Yotpo shops), links the companies, their suppliers or the press have published, each with its quote, page and date | [Who does the Department of Home Affairs buy from?](https://moneyowed.vercel.app/miner/links?question=Who%20does%20the%20Department%20of%20Home%20Affairs%20buy%20from%3F) · [Who is exposed to the Woolworths cyber attack?](https://moneyowed.vercel.app/miner/links?question=Who%20is%20exposed%20to%20the%20Woolworths%20cyber%20attack%3F) |
-| 7141 `moneyowed-provider-record` (passed its entry test 5 of 5, live) | Was a provider itself reporting an incident at a stated time, in a stated region: AWS, Google Cloud and Azure by region, and 25 status pages (GitHub, Atlassian, Twilio, Xero, Yotpo, Akamai, Snowflake, MongoDB and others). Times are read in the zone given ("9am Sydney time"). With `as_of` it replays only what the provider had written by that moment | [Azure, Australia East, 31 Aug 2023, 9am Sydney time](https://moneyowed.vercel.app/miner/provider?question=Was%20Azure%20reporting%20an%20incident%20in%20Australia%20East%20on%2031%20August%202023%20at%209am%20Sydney%20time%3F) · [Yotpo, replayed 25 minutes before it posted](https://moneyowed.vercel.app/miner/provider?question=Was%20Yotpo%20reporting%20an%20incident%3F&as_of=2026-12-20%2001%3A30%20UTC) |
-| 7142 `moneyowed-outage-history` (passed its entry test 4 of 4, live) | How long a provider's past incidents lasted: how many, the median, the 90th percentile (only with 10 or more), the longest with its link, and how many ran past 1 hour, 4 hours, 24 hours, 7 days and 30 days. A region's figures use only incidents that name that region | [Azure, Australia East](https://moneyowed.vercel.app/miner/outages?question=How%20long%20did%20past%20Azure%20incidents%20in%20Australia%20East%20last%3F) · [Xero](https://moneyowed.vercel.app/miner/outages?question=How%20long%20do%20Xero%20incidents%20usually%20last%3F) |
-| 7115 `moneyowed-sla-terms` (live) | Whether a service met its SLA from the terms and figures stated in the question, for any service: uptime targets, downtime, excluded maintenance, response and resolution limits, each figure worked out with exact calendar lengths | [99.9% with 50 minutes down in a 30-day month](https://moneyowed.vercel.app/miner/sla-terms?question=SLA%3A%2099.9%25%20uptime%20over%20a%2030-day%20month.%20It%20was%20down%2050%20minutes.%20Met%3F) |
-
-When a question brings its own readings (probe counts per region, a captured reply with its limits, downtime against a commitment, an order export with its lines), they are judged by arithmetic in code and the answer says so: nothing is probed or looked up in their place ([src/statedcheck.js](src/statedcheck.js), [src/ordersheet.js](src/ordersheet.js), tests in [test/statedcheck.test.js](test/statedcheck.test.js)). A live check never stands in for an earlier time; the answer says when it was made.
-
-**Links between private companies** are in [links/companies.json](links/companies.json): 50 links, each a sentence someone published, with the page and its date (or marked undated). Where a supplier stated what an incident at its customer cost it, the answer repeats that figure as the supplier's own. The list is not complete and says so. `node scripts/links-check.js` re-reads every page and fails if a quote is no longer on it; a page that refuses the request is counted as unread, never as confirmed.
-
-What the provider record will not do, by design ([src/provider.js](src/provider.js), [src/statusstore.js](src/statusstore.js), tests in [test/provider.test.js](test/provider.test.js)):
-- **It reports the provider's own claim, never "verified up".** No published incident is never turned into "the service was up"; `is_up` is false only where the provider itself marked an outage.
-- **A replay uses only what was written by the cut-off.** Providers back-date posts, so the record keeps both the time a post states and the time it was really written. An incident resolved later still shows as open; a report filed afterwards under an earlier date is not shown before it existed.
-- **A region is never borrowed.** An incident that names no region, or a global one, is reported apart and never counted as an incident in the region asked. A region with no incident on record gets no figure from other regions.
-- **No end time is made up.** An event the provider has not closed stays open (two AWS regions have been open since March 2026 and are shown that way). An incident the provider's page stopped listing without an end is marked from the first read that no longer lists it.
-- **The record's start date is proven.** It is the oldest month for which every incident on the provider's history page is held in the archive; a question before it is answered "not known".
-- **Same time is not cause.** Every answer says a provider incident at the same time is not, by itself, evidence that it caused another organisation's incident.
+**Four more miners (Part 2)** answer who depends on whom, what a provider had published, how long its incidents run and whether an SLA was met: see [Part 2](#part-2-four-miners-for-incident-questions).
 
 **Services with no published history (Strike Finance's API).** Strike publishes no SLA and no incident history, so the miner measures it itself. Once a minute our server requests `https://api.strikefinance.org/v2/l3/snapshot?symbol=BTC-USD` and keeps the result. A minute counts as down when there is no answer within 8 s, a status other than HTTP 200, or a body that is not valid JSON. Minutes we did not probe are left out, never counted as up. The verdict is against a 99.9% reference target, and the answer says it is a reference, not a contract. While the probe history is shorter than the period asked about, the answer gives the number of probes and the time it is measured from. Every probe is public: [/miner/probes/strike](https://moneyowed.vercel.app/miner/probes/strike) (`?hours=1` to `720`). Code: [src/venues.js](src/venues.js).
 
@@ -515,6 +524,15 @@ npm run collect                    # 13 months of vendor history into data/, arc
 npm run record                     # the year view on the home page, from that history
 node scripts/sla-sync.js --check   # re-read the SLA pages the cards quote and check every quote
 npm start                          # http://127.0.0.1:8787
+```
+
+The Part 2 miners read three more sets of public records ([guide](docs/part-2-miners.md#run-them-yourself)):
+
+```bash
+node scripts/links-austender.js 2025-12 2026-12   # Australian federal contract notices
+node scripts/links-documents.js                   # AWS and Australia Post lists
+node scripts/status-build.js --collect            # provider status records
+node scripts/links-check.js                       # re-read the page behind every company link
 ```
 
 The repo ships the SLA texts (`data/sla`) and the test fixtures, not the incident history, so run `npm run collect` once before `npm start`: it reads the vendors' public status histories into `data/`. The full run fetches every incident of all 17 vendors over 13 months, one by one, so the first run is long (7 of the 17 vendors took 30 minutes on a small server). To try it in a minute, collect a few vendors by id: `node scripts/collect.js jira sanity` (about 30 s per vendor), then `npm start` and check Jira 2026-06 on http://127.0.0.1:8787/check. Settings (all optional, in `.env` or the environment):

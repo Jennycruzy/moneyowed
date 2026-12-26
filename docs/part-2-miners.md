@@ -1,0 +1,120 @@
+# The four Part 2 miners
+
+When a company is hit by an outage or a cyber incident, an analyst needs four facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, and whether a service promise was missed. Each miner answers one of them.
+
+All four are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+
+| Miner | Answers | Telegraph intent | Endpoint | Registration |
+|---|---|---|---|---|
+| 7116 `moneyowed-supplier-links` | who depends on whom | `PURCHASE_ORDER_VERIFY_GENERAL` | `/miner/links` | [yaml](../miner/moneyowed-supplier-links.yaml), [record](../miner/registration-links.json) |
+| 7141 `moneyowed-provider-record` | what a provider had published at a given time | `SERVER_UPTIME_MONITOR_GENERAL` | `/miner/provider` | [yaml](../miner/moneyowed-provider-record.yaml), [record](../miner/registration-provider-record.json) |
+| 7142 `moneyowed-outage-history` | how long its past incidents lasted | `API_HEALTH_CHECK_GENERAL` | `/miner/outages` | [yaml](../miner/moneyowed-outage-history.yaml), [record](../miner/registration-outage-history.json) |
+| 7115 `moneyowed-sla-terms` | whether an SLA was met, from the figures in the question | `SLA_COMPLIANCE_GENERAL` | `/miner/sla-terms` | [yaml](../miner/moneyowed-sla-terms.yaml), [record](../miner/registration-terms.json) |
+
+Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141 and 7142 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
+
+Every endpoint takes a plain-English `question`, by GET or POST, and needs no key or wallet when called directly.
+
+## One incident, all four miners
+
+Take the Woolworths cyber incidents of December 2026.
+
+```bash
+B=https://moneyowed.vercel.app/miner
+# 1. Who is tied to Woolworths, and what have they said it cost them?
+curl -sG $B/links --data-urlencode "question=Who is exposed to the Woolworths cyber attack?"
+# 2. What had a provider published by a given moment, using nothing written later?
+curl -sG $B/provider --data-urlencode "question=Was Yotpo reporting an incident?" --data-urlencode "as_of=2026-12-20 01:30 UTC"
+# 3. How long do that provider's incidents last?
+curl -sG $B/outages --data-urlencode "provider=Yotpo"
+# 4. Was a promise missed?
+curl -sG $B/sla-terms --data-urlencode "question=SLA: 99.9% uptime over a 30-day month. It was down 50 minutes. Met?"
+```
+
+What to look for:
+1. The named suppliers, with the figure Inghams gave for its own loss: AUD 10 million to AUD 20 million.
+2. `no_incident_published`, with the dates the record covers. It never says the service was up.
+3. The number of closed incidents, the median and the longest.
+4. `SLA NOT MET`: 99.8843% against 99.9%.
+
+Yotpo is used in steps 2 and 3 because its status record is held. Nothing here says it is connected to the Woolworths incidents.
+
+## 7116: supplier links
+
+**Three kinds of record, kept apart in the answer:**
+
+| Field | Source | Carries a value? |
+|---|---|---|
+| `suppliers`, `customers` | Australian federal contract notices ([AusTender](https://api.tenders.gov.au), CC BY 3.0 AU), December 2025 onwards | yes: AUD, with the notice number |
+| `company_links` | [links/companies.json](../links/companies.json): 50 links for Woolworths, Bunnings, NAB and shops that use Yotpo, each a published sentence with its page and date | only where the source states one |
+| `disclosed` | AWS customer stories tagged Australia, Australia Post's integration partners, and [Port of Melbourne users](../links/port-of-melbourne.json) | no |
+
+**Inputs:** `question`, or `organisation` with optional `direction` (`suppliers` or `customers`), `since`, `until` and `limit`. A contract notice number (`po_number=CN4292429`) is checked against the register, with the supplier and amount if given.
+
+**Where a supplier has stated the effect of an incident at its customer**, `impact` repeats it as the supplier's own statement. The miner adds no estimate.
+
+**Check the company links yourself:**
+
+```bash
+node scripts/links-check.js            # re-reads every page behind the 50 links
+node scripts/links-check.js Bunnings   # one company
+```
+
+It fails if a quote is no longer on its page. A page that refuses the request is counted as unread, never as confirmed. PDF sources need `pdftotext`.
+
+**To add a company link,** add a row to `links/companies.json` (buyer, supplier, what is supplied, date or `null`, publisher, page, exact quote) and run the checker. No code change is needed.
+
+**Limits**
+- Company links are what was found published, not a full supplier list. Some are several years old, and an ended deal may not have been announced. Every date is shown.
+- The federal register covers Australian Government agencies and their suppliers only.
+- A link shows two organisations are connected. It does not show that an incident at one harmed the other.
+
+## 7141: provider record
+
+**Held:** AWS, Google Cloud and Azure by region, and 25 status pages, read again every hour. Each raw page is archived with its sha256.
+
+**Inputs:** `question`, or `provider` with optional `region`, `at` and `as_of`. Times are read in the zone given ("9am Sydney time") and shown in UTC.
+
+- **`as_of` replays a moment.** Only what the provider had written by then is used, so an incident resolved later still shows as open.
+- **It reports the provider's claim.** "No incident published" is never turned into "the service was up".
+- **A region is never borrowed.** An incident that names no region is reported apart.
+- **Outside the record's dates** the answer is "not known".
+- **A question with only a web address** gets a live check of that address, with the time it was made.
+
+## 7142: outage history
+
+**Inputs:** `question`, or `provider` with optional `region`, `component`, `since` and `as_of`.
+
+**Returns** the number of closed incidents, the median, the 90th percentile (only with 10 or more), the longest with its link, and how many ran past 1 hour, 4 hours, 24 hours, 7 days and 30 days.
+
+Open incidents, scheduled maintenance and notices posted later with no length are left out and counted. These are lengths of past incidents, not a forecast.
+
+## 7115: SLA terms
+
+**Input:** the complete `question`, with its figures. `detail=full` adds the working, the assumptions and the missing facts.
+
+It handles uptime targets, one or several outages, excluded maintenance, response and resolution limits, and shares such as "182 of 200 tickets in time". If a needed figure is missing, `compliant` is `null` and the answer names the figure.
+
+## When a question brings its own readings
+
+Many questions already contain the evidence: probe counts by region, a captured reply, downtime against a commitment, an order export. Those are judged by arithmetic on what was given. A live check is never used in place of an earlier reading.
+
+## Run them yourself
+
+```bash
+npm install
+npm start                                            # company links and SLA terms answer straight away
+node scripts/links-austender.js 2025-12 2026-12      # federal contract notices, month by month
+node scripts/links-documents.js                      # AWS and Australia Post lists
+node scripts/status-build.js --collect               # provider status records
+```
+
+The pulled records go into `data/`, which is not in the repo. AWS, Google Cloud, Azure and the other SLA vendors also need `npm run collect` first.
+
+## Code and tests
+
+| Miner | Code | Tests |
+|---|---|---|
+| 7116 | [src/links.js](../src/links.js), [src/pocheck.js](../src/pocheck.js), [src/ordersheet.js](../src/ordersheet.js) | [links](../test/links.test.js), [pocheck](../test/pocheck.test.js) |
+| 7141, 7142 | [src/provider.js](../src/provider.js), [src/statusstore.js](../src/statusstore.js), [src/statedcheck.js](../src/statedcheck.js) | [provider](../test/provider.test.js), [routes](../test/provider-routes.test.js), [status build](../test/status-build.test.js), [stated readings](../test/statedcheck.test.js) |
+| 7115 | [src/slaterms.js](../src/slaterms.js), [src/slacases.js](../src/slacases.js) | [terms](../test/slaterms.test.js), [cases](../test/slacases.test.js) |
