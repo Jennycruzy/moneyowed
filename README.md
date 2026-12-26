@@ -108,6 +108,8 @@ New in Part 2 (from 17 Dec 2026). When a company is hit by an outage or a cyber 
 
 When a question brings its own readings (probe counts per region, a captured reply with its limits, downtime against a commitment, an order export with its lines), they are judged by arithmetic in code and the answer says so: nothing is probed or looked up in their place ([src/statedcheck.js](src/statedcheck.js), [src/ordersheet.js](src/ordersheet.js), tests in [test/statedcheck.test.js](test/statedcheck.test.js)). A live check never stands in for an earlier time; the answer says when it was made.
 
+**Used through the Telegraph MCP.** Claude Code asked who is exposed to the December 2026 Yotpo incident, what Yotpo had published and how long its incidents last. 7116, 7141 and 7142 answered, each paid with a receipt: [every request and answer](evidence/telegraph/mcp-yotpo-incident.json), [how to repeat it](docs/part-2-miners.md#through-the-telegraph-mcp).
+
 **Links between private companies** are in [links/companies.json](links/companies.json): 111 links, each a sentence someone published, with the page and its date (or marked undated). Where a supplier stated what an incident at its customer cost it, the answer repeats that figure as the supplier's own. A company that says it has stopped using a provider is marked, and a deal known to have ended is left out. The list is not complete and says so. `node scripts/links-check.js` re-reads every page and fails if a quote is no longer on it; a page that refuses the request is counted as unread, never as confirmed.
 
 What the provider record will not do, by design ([src/provider.js](src/provider.js), [src/statusstore.js](src/statusstore.js), tests in [test/provider.test.js](test/provider.test.js)):

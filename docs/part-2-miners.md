@@ -39,6 +39,40 @@ What to look for:
 
 Yotpo is used in steps 2 and 3 because its status record is held. Nothing here says it is connected to the Woolworths incidents.
 
+## Through the Telegraph MCP
+
+The same questions, asked and paid for from an AI agent. On 26 December 2026 Claude Code, connected to [Telegraph's MCP server](https://github.com/telegraphprotocol/telegraph-mcp), worked through one job: who is exposed to the December 2026 Yotpo incident, what had Yotpo published, and how long do its incidents last?
+
+| Asked | Answered by | Result | Cost |
+|---|---|---|---|
+| Was Kmart Australia affected, and what did it tell customers? | Telegraph's own routing, five paid searches | Yes; names, emails, order numbers and products purchased, from press reports | $0.05 |
+| Was Kmart affected by the Yotpo breach? | 7116 | Yes, with the ABC News quote, page and date | $0.01 |
+| Which companies are exposed to the Yotpo breach? | 7116 | 39 named companies, 30 with a published breach statement | $0.01 |
+| Was Yotpo reporting an incident on 15 December 2026? | 7141 | None published for that day, with the dates the record covers | $0.01 |
+| How long do Yotpo incidents usually last? | 7142 | 27 closed incidents, median 1 h 3 min, longest 1 d 7 h | $0.01 |
+
+Total $0.09 in testnet USDC, under a limit of $1 a day. **[Every request, answer and receipt](../evidence/telegraph/mcp-yotpo-incident.json)**.
+
+**Repeat it.** Connect the MCP with your own Anjoman key:
+
+```bash
+claude mcp add telegraph -e TELEGRAPH_API_KEY=$TELEGRAPH_API_KEY -e TELEGRAPH_DAILY_LIMIT_USD=1 -- npx -y @telegraphprotocol/telegraph-protocol-mcp@latest
+```
+
+Then ask your agent to call `telegraph_ask_miner`. 7141 and 7142 take a plain question:
+
+```json
+{"miner": "moneyowed-provider-record", "question": "Was Yotpo reporting an incident on 15 December 2026?"}
+```
+
+For company questions to 7116, name its endpoint:
+
+```json
+{"miner": "moneyowed-supplier-links", "endpoint": "/supplier-links", "method": "GET", "payload": {"question": "Was Kmart affected by the Yotpo breach?"}}
+```
+
+Without the endpoint, Telegraph treats the question as a purchase-order check and refuses it for lacking a `po_number` and `vendor`. That refusal is in the record too, and cost nothing.
+
 ## 7116: supplier links
 
 **Three kinds of record, kept apart in the answer:**

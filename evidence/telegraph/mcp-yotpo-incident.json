@@ -1,0 +1,939 @@
+{
+ "objective": "A retailer's risk team works out who is exposed to the December 2026 Yotpo incident, what the provider had published, and how long its incidents last.",
+ "date": "2026-12-26",
+ "client": "Claude Code 2.1.358",
+ "server": "@telegraphprotocol/telegraph-protocol-mcp 2.4.4 (stdio, Anjoman API key)",
+ "network": "Telegraph testnet (Sepolia)",
+ "payment": "escrow",
+ "spending_limit_usd_per_day": 1,
+ "total_cost_usd": 0.09,
+ "note": "Requests in the order made, with the answers returned. Left out: the API key, and each payment's raw_result (the provider's unedited reply).",
+ "requests": [
+  {
+   "tool": "telegraph_ask",
+   "request": {
+    "question": "Was Kmart Australia affected by the December 2026 Yotpo breach, and what did it tell customers? Name the source.",
+    "max_budget_usd": 0.1
+   },
+   "result": {
+    "answer": {
+     "answer": "**Yes. Kmart Australia was affected by the Yotpo breach, and it told customers about it in mid-December 2026.** Yotpo is the third-party product-review and e-commerce marketing provider Kmart used. Kmart's notice was reported on 18–19 December 2026. This answer rests on news coverage and search-result excerpts, because I could not retrieve Kmart's own notice.\n\n**Source:** Reuters, \"Australian retailer Kmart apologises after customers hit in cyberattack\" (SYDNEY, Dec 19, 2026, carried on MSN). The excerpt says Kmart Australia apologised on Saturday after attackers accessed customer information, \"including names and emails\", held by its e-commerce provider.\n\n**What Kmart told customers**\n- **Notice and apology:** Kmart emailed customers a notice confirming their data had been accessed in a cybersecurity breach at Yotpo (MSN Australia, 18 Dec 2026, \"Retail giant Kmart caught up in Yotpo customer data breach\"). Kmart also apologised (Reuters).\n- **Where the breach happened:** In a statement, Kmart said Yotpo had advised that \"an unauthorised third party\" accessed Kmart customer information \"including names, email...\". The excerpt is cut off there (9News Sydney, quoting Kmart).\n- **Data exposed:** Names, email addresses, order numbers and products purchased. Several outlets repeat this: 1News NZ quoting the retailer, an Instagram post, Techbooky (19 Dec) and Webtech360 (18 Dec).\n- **Data not affected:** A customer's Facebook post quotes the notice as saying \"Importantly, Yotpo confirmed that no Kmart customer phone numbers,...\". The rest of the sentence is cut off, so I can't say what else it ruled out. One search summary says passwords and payment details were not compromised, and a 7NEWS-related excerpt begins \"Kmart says passwords and...\" before cutting off. I could not confirm that wording in Kmart's own words, and another search found no source establishing it. Treat the no-passwords/no-payment point as probable but unconfirmed.\n- **Other coverage:** 7NEWS (\"Yotpo hack: Kmart latest Australian retailer exposed in global cyberattack\") and Webtech360 ran customer-protection advice. Other brands, such as Patagonia, were caught in the same Yotpo breach.\n\n**Limits:** I did not find the full verbatim text of Kmart's email. I tried several search routes and none returned it."
+    },
+    "intent": "WEB_SEARCH_GENERAL",
+    "miner": "Telegraph Verity Intelligence (id 6320)",
+    "cost_usd": 0.05,
+    "payments": [
+     {
+      "miner": "telegraph-verity-intelligence",
+      "intent": "WEB_SEARCH_GENERAL",
+      "amount_uusdc": 10000,
+      "receipt_hash": "0x4a8e1ff1859783a6c32f55bb601d39c56e6efb6f1a0ea256736686a371dd2146",
+      "signal_hash": "0xdd768442b2f889941d03f65e06e85c87974bf7eed31fafc50714bf9e408e3ef3"
+     },
+     {
+      "miner": "telegraph-verity-intelligence",
+      "intent": "WEB_SEARCH_GENERAL",
+      "amount_uusdc": 10000,
+      "receipt_hash": "0xf88a42c3dfcf6c0b77485422dd99dc78e13d15f159f61f08f1259f201aae6263",
+      "signal_hash": "0xbef2f22185011a33b5dcedf156152d0caefe5c9b8ebe75afd1f061ace9d7da99"
+     },
+     {
+      "miner": "sentinel-risk-oracle",
+      "intent": "WEB_SEARCH_GENERAL",
+      "amount_uusdc": 10000,
+      "receipt_hash": "0xad76ae9b4e915ee2fefe4f433f25f44a718e346db41305bd35d25be709a98ecb",
+      "signal_hash": "0x8efb344e4524173b0afa39a03c071794d28ecf540d55ef974701c7fa9d2820c1"
+     },
+     {
+      "miner": "txlens",
+      "intent": "WEB_SEARCH_GENERAL",
+      "amount_uusdc": 10000,
+      "receipt_hash": "0xf020f623e8029aec6e4e3da5489b2dc229a089a24e6dd2bd790d86138ad7c124",
+      "signal_hash": "0x85068e737b35559856a36b8382baed42e6887973b0252b818d349924186fb511"
+     },
+     {
+      "miner": "chainsight-search-node",
+      "intent": "WEB_SEARCH_GENERAL",
+      "amount_uusdc": 10000,
+      "receipt_hash": "0xfabdec74537feb1d8b41df1ddb0d3731fcb23047af0ca623430babc179ce474d",
+      "signal_hash": "0x51ebd56443bbc312238fda5adc27d13b6219d7bec9e52e7a51624dc5bb99cb3f"
+     }
+    ],
+    "signal_hash": "0x23fb18cb8850be2c8203f70fbe891db4ecfb43170f8a9924d1f210a4b2ca6c99",
+    "receipt": {
+     "receipt_hash": "0x4a8e1ff1859783a6c32f55bb601d39c56e6efb6f1a0ea256736686a371dd2146",
+     "rail": "escrow",
+     "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+     "miner": "6320",
+     "intent": "WEB_SEARCH_GENERAL",
+     "amount_uusdc": "10000",
+     "epoch_id": 280,
+     "settlement": "epoch",
+     "chain": "telegraph",
+     "timestamp": 1798283283
+    }
+   }
+  },
+  {
+   "tool": "telegraph_ask_miner",
+   "request": {
+    "miner": "moneyowed-supplier-links",
+    "question": "Was Kmart affected by the Yotpo breach?"
+   },
+   "refused": "400 from /engine/ask/moneyowed-supplier-links: Some inputs were not accepted. po_number: po_number is required (string); vendor: vendor is required (string)"
+  },
+  {
+   "tool": "telegraph_ask_miner",
+   "request": {
+    "miner": "moneyowed-provider-record",
+    "question": "Was Yotpo reporting an incident on 15 December 2026?"
+   },
+   "result": {
+    "answer": {
+     "answer": "Yotpo published no incident covering 15 Dec 2026 (UTC day). The record held runs from 1 Nov 2025 00:00 UTC to 26 Dec 2026 10:37 UTC. No published incident is not proof the service worked for every customer. No time zone was given, so the time was read as UTC.",
+     "as_of": null,
+     "error": null,
+     "incident_count": 0,
+     "incident_reported": false,
+     "is_up": null,
+     "latency_ms": null,
+     "outage_marked": null,
+     "provider": "Yotpo",
+     "record": {
+      "basis": "the provider's own published record",
+      "checked_at": "2026-12-26T10:37:11.812Z",
+      "from": "2025-11-01T00:00:00.000Z"
+     },
+     "region": null,
+     "status": "no_incident_published",
+     "status_code": null,
+     "time": "15 Dec 2026 (UTC day)",
+     "url": "https://status.yotpo.com"
+    },
+    "intent": "SERVER_UPTIME_MONITOR_GENERAL",
+    "miner": "MONEY OWED Provider Incident Record (what a provider itself published, at a point in time) (id 7141)",
+    "result_shape": "raw",
+    "cost_usd": 0.01,
+    "payments": [
+     {
+      "miner": "moneyowed-provider-record",
+      "intent": "SERVER_UPTIME_MONITOR_GENERAL",
+      "amount_uusdc": 10000,
+      "receipt_hash": "0xb0cc3f5a613e57683d72ebd123d095c93b4079de5d7ce93ebc5d98c3d8c4879d",
+      "signal_hash": "0x5a9f07c385c4997095b7ac6e068cfb0deefb1d3a8a441506622f658311e8c547"
+     }
+    ],
+    "signal_hash": "0x5a9f07c385c4997095b7ac6e068cfb0deefb1d3a8a441506622f658311e8c547",
+    "receipt": {
+     "receipt_hash": "0xb0cc3f5a613e57683d72ebd123d095c93b4079de5d7ce93ebc5d98c3d8c4879d",
+     "rail": "escrow",
+     "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+     "miner": "7141",
+     "intent": "SERVER_UPTIME_MONITOR_GENERAL",
+     "amount_uusdc": "10000",
+     "epoch_id": 280,
+     "settlement": "epoch",
+     "chain": "telegraph",
+     "timestamp": 1798283298
+    }
+   }
+  },
+  {
+   "tool": "telegraph_ask_miner",
+   "request": {
+    "miner": "moneyowed-outage-history",
+    "question": "How long do Yotpo incidents usually last?"
+   },
+   "result": {
+    "answer": {
+     "answer": "Yotpo published 27 closed incidents between 1 Nov 2025 and 26 Dec 2026. Half ended within 1 h 3 min, 9 in 10 ended within 4 h 44 min; the shortest ran 4 min and the longest 1 d 7 h (\"Degradation in points and redemption reminder alerts\", from 29 Jun 2026 09:34 UTC). Of the 27, 1 ran past 24 hours, none past 7 days, none past 30 days. Of these, 14 were marked by Yotpo as an outage: median 42 min, longest 4 h 44 min. These are lengths of past published incidents, a historical frequency, not a forecast. Length is measured from the start time the provider states to the time it marked the incident resolved. Also: 2 incidents were posted after the fact with no length and are left out.",
+     "as_of": null,
+     "content_type": null,
+     "healthy": null,
+     "incidents_counted": 27,
+     "latency_ms": null,
+     "longest": {
+      "ended": "2026-06-30T16:26:25.162Z",
+      "started": "2026-06-29T09:34:48.406Z",
+      "title": "Degradation in points and redemption reminder alerts",
+      "url": "https://stspg.io/mzxd5q1j6s9y"
+     },
+     "longest_minutes": 1852,
+     "median_minutes": 63,
+     "p90_minutes": 284,
+     "provider": "Yotpo",
+     "ran_past": {
+      "over_1_hour": {
+       "count": 15,
+       "share_pct": 55.6
+      },
+      "over_24_hours": {
+       "count": 1,
+       "share_pct": 3.7
+      },
+      "over_30_days": {
+       "count": 0,
+       "share_pct": 0
+      },
+      "over_4_hours": {
+       "count": 4,
+       "share_pct": 14.8
+      },
+      "over_7_days": {
+       "count": 0,
+       "share_pct": 0
+      }
+     },
+     "record": {
+      "basis": "from the start time the provider states to the time it marked the incident resolved",
+      "checked_at": "2026-12-26T10:37:11.812Z",
+      "from": "2025-11-01T00:00:00.000Z"
+     },
+     "region": null,
+     "status": "history",
+     "status_code": null,
+     "url": "https://status.yotpo.com",
+     "window": {
+      "from": "2025-11-01T00:00:00.000Z",
+      "to": "2026-12-26T10:37:11.812Z"
+     }
+    },
+    "intent": "API_HEALTH_CHECK_GENERAL",
+    "miner": "MONEY OWED Outage History (how long a provider's past incidents lasted) (id 7142)",
+    "result_shape": "raw",
+    "cost_usd": 0.01,
+    "payments": [
+     {
+      "miner": "moneyowed-outage-history",
+      "intent": "API_HEALTH_CHECK_GENERAL",
+      "amount_uusdc": 10000,
+      "receipt_hash": "0x7ddb9186b0a1787ce853a128f534bb7df413b3cf14c8c3a97059ffce4961daa6",
+      "signal_hash": "0x2af1487667a0e99526edaaeb0bd192bafa75175a5a64cbabc570ebd374c97172"
+     }
+    ],
+    "signal_hash": "0x2af1487667a0e99526edaaeb0bd192bafa75175a5a64cbabc570ebd374c97172",
+    "receipt": {
+     "receipt_hash": "0x7ddb9186b0a1787ce853a128f534bb7df413b3cf14c8c3a97059ffce4961daa6",
+     "rail": "escrow",
+     "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+     "miner": "7142",
+     "intent": "API_HEALTH_CHECK_GENERAL",
+     "amount_uusdc": "10000",
+     "epoch_id": 280,
+     "settlement": "epoch",
+     "chain": "telegraph",
+     "timestamp": 1798283303
+    }
+   }
+  },
+  {
+   "tool": "telegraph_ask_miner",
+   "request": {
+    "miner": "moneyowed-supplier-links",
+    "endpoint": "/supplier-links",
+    "method": "GET",
+    "payload": {
+     "question": "Was Kmart affected by the Yotpo breach?"
+    }
+   },
+   "result": {
+    "answer": {
+     "amount": null,
+     "answer": "Kmart is linked to Yotpo: product reviews or loyalty (ABC News, 2026-12-19). Kmart said customer names, email addresses, order numbers and products purchased were accessed (Yotpo data breach, December 2026). Published statements, each quoted with its page: Kmart is supplied by 6 named companies, newest first: Yotpo (product reviews or loyalty; 2026), Tealium (customer consent platform; 2022), Snowflake (data platform; 2021), Microsoft (Power BI reporting; 2021), MetraLabs (stock-tracking robots in stores; 2021), Cohesio Group (voice picking in distribution centres; 2020). Effects stated by the companies (Yotpo data breach, December 2026): Kmart said customer names, email addresses, order numbers and products purchased were accessed.",
+     "company_links": {
+      "customer_count": 0,
+      "customers": [],
+      "name": "Kmart",
+      "note": "Each link is a sentence published by one side, its owner or a news outlet, quoted with its page and date. A link shows what was true when published; it may have changed since. The list is not complete.",
+      "read_at": "2026-12-26",
+      "supplier_count": 6,
+      "suppliers": [
+       {
+        "counterpart": "Yotpo",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Kmart said customer names, email addresses, order numbers and products purchased were accessed"
+        },
+        "published": "2026-12-19",
+        "publisher": "ABC News",
+        "quote": "confirming their data had been accessed following a cybersecurity breach at Yotpo",
+        "source_url": "https://www.abc.net.au/news/2026-12-19/kmart-yotpo-data-breach/107519640",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Tealium",
+        "impact": null,
+        "published": "2022-05-16",
+        "publisher": "iTnews",
+        "quote": "The retailer worked with Deloitte Digital and Tealium on the \"Konsent@Kmart\" centralised consent management solution",
+        "source_url": "https://www.itnews.com.au/news/kmart-australia-stands-up-consent-as-a-service-platform-579908",
+        "stated_value": null,
+        "what": "customer consent platform"
+       },
+       {
+        "counterpart": "Snowflake",
+        "impact": null,
+        "published": "2021-08-04",
+        "publisher": "iTnews",
+        "quote": "partnered with Snowflake to build a modern cloud data platform",
+        "source_url": "https://www.itnews.com.au/news/kmart-australia-changes-the-make-up-of-its-data-platform-567933",
+        "stated_value": null,
+        "what": "data platform"
+       },
+       {
+        "counterpart": "Microsoft",
+        "impact": null,
+        "published": "2021-08-04",
+        "publisher": "iTnews",
+        "quote": "replaced them with a combination of Snowflake and Microsoft Power BI",
+        "source_url": "https://www.itnews.com.au/news/kmart-australia-changes-the-make-up-of-its-data-platform-567933",
+        "stated_value": null,
+        "what": "Power BI reporting"
+       },
+       {
+        "counterpart": "MetraLabs",
+        "impact": null,
+        "published": "2021-04-20",
+        "publisher": "iTnews",
+        "quote": "The TORY robot, made by MetraLabs, will roam stores",
+        "source_url": "https://www.itnews.com.au/news/kmart-australia-and-nz-will-put-a-robot-called-tory-into-every-store-563580",
+        "stated_value": null,
+        "what": "stock-tracking robots in stores"
+       },
+       {
+        "counterpart": "Cohesio Group",
+        "impact": null,
+        "published": "2020-07-14",
+        "publisher": "iTnews",
+        "quote": "it has struck a deal with Melbourne’s Cohesio Group",
+        "source_url": "https://www.itnews.com.au/news/kmart-australia-deploys-large-scale-android-voice-solution-for-fulfilment-550425",
+        "stated_value": null,
+        "what": "voice picking in distribution centres"
+       }
+      ]
+     },
+     "coverage": {
+      "contracts_in_register": 58915,
+      "from": "2025-12",
+      "months_held": 13,
+      "months_missing": [],
+      "pulled_at": "2026-12-26T03:12:30.189Z",
+      "to": "2026-12",
+      "window": "2025-12 to 2026-12"
+     },
+     "customers": null,
+     "disclosed": null,
+     "limits": [
+      "Contract values come from the federal register; the published lists carry none, and a value in a company statement is that company's own figure.",
+      "Company links are the ones found published so far, not a full supplier list, and each was true on its date; it may have changed since.",
+      "Being named as a customer, partner or tenant shows a link exists. It does not show that an incident at one side caused or will cause harm to the other.",
+      "A notice is published within 42 days of the contract starting, so the newest contracts may be missing.",
+      "Totals are contract values as published, including GST, over the whole contract term, not money paid in the window."
+     ],
+     "organisation": "Kmart",
+     "po_number": null,
+     "source": {
+      "licence": "CC BY 3.0 AU",
+      "name": "AusTender contract notices (OCDS API), Department of Finance",
+      "url": "https://api.tenders.gov.au"
+     },
+     "status": "supplier_links",
+     "suppliers": null,
+     "vendor": null,
+     "verified": null
+    },
+    "miner": "MONEY OWED Supplier Links (Australian federal contract register) (id 7116)",
+    "result_shape": "raw",
+    "cost_usd": 0.01,
+    "payments": [
+     {
+      "miner": "moneyowed-supplier-links",
+      "intent": "PURCHASE_ORDER_VERIFY_GENERAL",
+      "amount_uusdc": 10000,
+      "receipt_hash": "0xe4c3e173ebe6f176ed2fa14e3b241a86da2beab88ab77218343507dd4d850eaa",
+      "signal_hash": "0x360c25ac48548f85aefd3200d3694f879b9ef9db12e4f97dc42d2f0bd737d0fc"
+     }
+    ],
+    "signal_hash": "0x360c25ac48548f85aefd3200d3694f879b9ef9db12e4f97dc42d2f0bd737d0fc",
+    "receipt": {
+     "receipt_hash": "0xe4c3e173ebe6f176ed2fa14e3b241a86da2beab88ab77218343507dd4d850eaa",
+     "rail": "escrow",
+     "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+     "miner": "7116",
+     "intent": "PURCHASE_ORDER_VERIFY_GENERAL",
+     "amount_uusdc": "10000",
+     "epoch_id": 280,
+     "settlement": "epoch",
+     "chain": "telegraph",
+     "timestamp": 1798283351
+    }
+   }
+  },
+  {
+   "tool": "telegraph_ask_miner",
+   "request": {
+    "miner": "moneyowed-supplier-links",
+    "endpoint": "/supplier-links",
+    "method": "GET",
+    "payload": {
+     "question": "Which companies are exposed to the Yotpo breach?"
+    }
+   },
+   "result": {
+    "answer": {
+     "amount": null,
+     "answer": "Published statements, each quoted with its page: Yotpo supplies 39 named companies (4 of them say they have stopped using it): IKEA Australia (product reviews or loyalty; 2026), Fantastic Furniture (product reviews or loyalty; 2026), David Jones (product reviews or loyalty; 2026), Bonds (product reviews or loyalty; 2026), KMD Brands (product reviews or loyalty; 2026), LSKD (product reviews or loyalty; 2026) and 33 more in the list. Effects stated by the companies (Yotpo data breach, December 2026, 30 companies): IKEA Australia said on 21 December it was affected; Fantastic Furniture told customers names, emails and order details were exposed; David Jones customers' names, contact details, dates of birth and purchases were exposed; Bonds has switched off product reviews for now; KMD Brands told Rip Curl, Kathmandu and Oboz customers their contact and order details were potentially exposed; LSKD loyalty members' names, emails and phone numbers were exposed; and 24 more in the list.",
+     "company_links": {
+      "customer_count": 39,
+      "customers": [
+       {
+        "counterpart": "IKEA Australia",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "IKEA Australia said on 21 December it was affected"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Ikea: Revealed they were affected on December 21.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Fantastic Furniture",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Fantastic Furniture told customers names, emails and order details were exposed"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Fantastic Furniture: Names, emails, order details and products purchased were exposed, the company emailed customers on December 22.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "David Jones",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "David Jones customers' names, contact details, dates of birth and purchases were exposed"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "David Jones: Names, emails, addresses, phone numbers, dates of birth and historical purchase details.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Bonds",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Bonds has switched off product reviews for now"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Bonds: Names, emails and phone numbers. The company says it has switched off product reviews for now.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "KMD Brands",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "KMD Brands told Rip Curl, Kathmandu and Oboz customers their contact and order details were potentially exposed"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Rip Curl, Kathmandu, Oboz: KMD Brands notified customers saying names, phone numbers, emails, addresses and order details were potentially exposed.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "LSKD",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "LSKD loyalty members' names, emails and phone numbers were exposed"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "LSKD: LSKD loyalty members’ names, emails and phone numbers.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Quad Lock",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Quad Lock customers' contact and order details were exposed"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Quad Lock: Names, emails, phone numbers and order details.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Showpo",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Showpo customers' contact and order details were exposed"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Showpo: Names, emails, phone numbers, order numbers, dates and products purchased.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Princess Polly",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Princess Polly customers' contact and order details were exposed"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Princess Polly: Names, emails, phone numbers and products ordered.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Decjuba",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Decjuba customers' names, emails and phone numbers were exposed"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Decjuba: Names, emails and phone numbers.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Mocka",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Mocka notified its customers"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Mocka: Notified customers but specific details not provided.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Bras N Things",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Bras N Things notified its customers"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Bras n things: Notified customers but specific details not provided.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Early Settler",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Early Settler notified its customers"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Early Settler: Notified customers but specific details not provided.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "kikki.K",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "kikki.K notified its customers"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "kikki.K: Notified customers but specific details not provided.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Strandbags",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Strandbags said it has suspended its connection with Yotpo"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Strand said they had “suspended” their connection with Yotpo.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "what": "product reviews or loyalty (connection suspended)"
+       },
+       {
+        "counterpart": "Archies Footwear",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Archies Footwear told customers its former provider's records may include their details"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Archies Footwear: Emailed customers that “former” provider Yotpo said exposed records may include names, emails, phone numbers, order dates and products purchased.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "stopped": true,
+        "what": "customer data still held from past use; the company says it has stopped using Yotpo"
+       },
+       {
+        "counterpart": "Sportscraft",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Sportscraft notified its customers"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Sportscraft notified customers but did not provide specific details, saying it had stopped using Yotpo.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "stopped": true,
+        "what": "customer data still held from past use; the company says it has stopped using Yotpo"
+       },
+       {
+        "counterpart": "Muscle Nation",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Muscle Nation customers' names, emails and phone numbers were exposed"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Muscle Nation said it stopped using Yotpo in July.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "stopped": true,
+        "what": "customer data still held from past use; the company says it has stopped using Yotpo"
+       },
+       {
+        "counterpart": "Go-To Skincare",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Go-To Skincare customers' names, emails and phone numbers were exposed"
+        },
+        "published": "2026-12-23",
+        "publisher": "The Nightly",
+        "quote": "Go-To Skincare: Names, emails and phone numbers. It no longer uses the platform.",
+        "source_url": "https://thenightly.com.au/australia/listed-every-aussie-company-targeted-by-hacks-c-23282109",
+        "stated_value": null,
+        "stopped": true,
+        "what": "customer data still held from past use; the company says it has stopped using Yotpo"
+       },
+       {
+        "counterpart": "Kmart",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Kmart said customer names, email addresses, order numbers and products purchased were accessed"
+        },
+        "published": "2026-12-19",
+        "publisher": "ABC News",
+        "quote": "confirming their data had been accessed following a cybersecurity breach at Yotpo",
+        "source_url": "https://www.abc.net.au/news/2026-12-19/kmart-yotpo-data-breach/107519640",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Alpha-H",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Alpha-H told customers their data was exposed"
+        },
+        "published": "2026-12-17",
+        "publisher": "SmartCompany",
+        "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+        "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Antler",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Antler told customers their data was exposed"
+        },
+        "published": "2026-12-17",
+        "publisher": "SmartCompany",
+        "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+        "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Bed Threads",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Bed Threads told customers their data was exposed"
+        },
+        "published": "2026-12-17",
+        "publisher": "SmartCompany",
+        "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+        "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Billini",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Billini told customers their data was exposed"
+        },
+        "published": "2026-12-17",
+        "publisher": "SmartCompany",
+        "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+        "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Huxbaby",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Huxbaby told customers their data was exposed"
+        },
+        "published": "2026-12-17",
+        "publisher": "SmartCompany",
+        "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+        "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Kidstuff",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Kidstuff told customers their data was exposed"
+        },
+        "published": "2026-12-17",
+        "publisher": "SmartCompany",
+        "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+        "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "P.E. Nation",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "P.E. Nation told customers their data was exposed"
+        },
+        "published": "2026-12-17",
+        "publisher": "SmartCompany",
+        "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+        "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Purebaby",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Purebaby told customers their data was exposed"
+        },
+        "published": "2026-12-17",
+        "publisher": "SmartCompany",
+        "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+        "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Simone Perele",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Simone Perele told customers their data was exposed"
+        },
+        "published": "2026-12-17",
+        "publisher": "SmartCompany",
+        "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+        "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Volcom",
+        "impact": {
+         "event": "Yotpo data breach, December 2026",
+         "stated": "Volcom told customers their data was exposed"
+        },
+        "published": "2026-12-17",
+        "publisher": "SmartCompany",
+        "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes",
+        "source_url": "https://www.smartcompany.com.au/information-technology/yotpo-breach-exposes-customer-data-for-rip-curl-purebaby-antler-and-more/",
+        "stated_value": null,
+        "what": "product reviews or loyalty"
+       },
+       {
+        "counterpart": "Bangn Body",
+        "impact": null,
+        "published": null,
+        "publisher": "Yotpo",
+        "quote": "Hooking up their Yotpo-powered rewards program with Yotpo SMS allowed Bangn Body to tailor communications based on customers’ loyalty status.",
+        "source_url": "https://www.yotpo.com/case-studies/bangn-body/",
+        "stated_value": null,
+        "what": "reviews, loyalty or SMS"
+       },
+       {
+        "counterpart": "Crop Shop Boutique",
+        "impact": null,
+        "published": null,
+        "publisher": "Yotpo",
+        "quote": "However, connecting Yotpo Loyalty with Reviews has helped the much loved Aussie brand get closer to meeting its goal of building a highly engaged community of loyal shoppers.",
+        "source_url": "https://www.yotpo.com/case-studies/crop-shop-boutique-2/",
+        "stated_value": null,
+        "what": "reviews, loyalty or SMS"
+       },
+       {
+        "counterpart": "Muscle Republic",
+        "impact": null,
+        "published": null,
+        "publisher": "Yotpo",
+        "quote": "With Yotpo, Muscle Republic has been able to design a loyalty program with their must-have functionalities, that integrates with their tech stack like Shopify, and most importantly, reflects one of its most important core brand values: ‘Community First’.",
+        "source_url": "https://www.yotpo.com/case-studies/muscle-republic-case-study/",
+        "stated_value": null,
+        "what": "reviews, loyalty or SMS"
+       },
+       {
+        "counterpart": "Naked Harvest",
+        "impact": null,
+        "published": null,
+        "publisher": "Yotpo",
+        "quote": "Naked Harvest drives revenue growth with Yotpo: more loyal customers, higher AOV & conversions",
+        "source_url": "https://www.yotpo.com/case-studies/naked-harvest/",
+        "stated_value": null,
+        "what": "reviews, loyalty or SMS"
+       },
+       {
+        "counterpart": "SuperFeast",
+        "impact": null,
+        "published": null,
+        "publisher": "Yotpo",
+        "quote": "They launched a Yotpo loyalty program that makes points easy to earn & redeem at checkout.",
+        "source_url": "https://www.yotpo.com/case-studies/superfeast-case-study/",
+        "stated_value": null,
+        "what": "reviews, loyalty or SMS"
+       },
+       {
+        "counterpart": "DB Cosmetics",
+        "impact": null,
+        "published": null,
+        "publisher": "Yotpo",
+        "quote": "DB chose Yotpo for a single connected loyalty and reviews platform, seamless Shopify and Klaviyo integrations and a local team.",
+        "source_url": "https://www.yotpo.com/case-studies/db-cosmetics/",
+        "stated_value": null,
+        "what": "reviews, loyalty or SMS"
+       },
+       {
+        "counterpart": "Pace Athletic",
+        "impact": null,
+        "published": null,
+        "publisher": "Yotpo",
+        "quote": "Pace found a single platform in Yotpo that combined loyalty and reviews.",
+        "source_url": "https://www.yotpo.com/case-studies/pace-athletic-case-study/",
+        "stated_value": null,
+        "what": "reviews, loyalty or SMS"
+       },
+       {
+        "counterpart": "PSA Skincare",
+        "impact": null,
+        "published": null,
+        "publisher": "Yotpo",
+        "quote": "Yotpo gave PSA the data connectivity for deep customer understanding and a seamless ecosystem.",
+        "source_url": "https://www.yotpo.com/case-studies/psa-skincare-case-study/",
+        "stated_value": null,
+        "what": "reviews, loyalty or SMS"
+       },
+       {
+        "counterpart": "Boardriders",
+        "impact": null,
+        "published": null,
+        "publisher": "Yotpo",
+        "quote": "Boardriders implemented Yotpo Loyalty and Reviews to support its multi-brand loyalty strategy and unify customer data across the portfolio.",
+        "source_url": "https://www.yotpo.com/case-studies/boardriders-group-case-study/",
+        "stated_value": null,
+        "what": "reviews, loyalty or SMS"
+       }
+      ],
+      "name": "Yotpo",
+      "note": "Each link is a sentence published by one side, its owner or a news outlet, quoted with its page and date. A link shows what was true when published; it may have changed since. The list is not complete.",
+      "read_at": "2026-12-26",
+      "supplier_count": 0,
+      "suppliers": []
+     },
+     "coverage": {
+      "contracts_in_register": 58915,
+      "from": "2025-12",
+      "months_held": 13,
+      "months_missing": [],
+      "pulled_at": "2026-12-26T03:12:30.189Z",
+      "to": "2026-12",
+      "window": "2025-12 to 2026-12"
+     },
+     "customers": null,
+     "disclosed": null,
+     "limits": [
+      "Contract values come from the federal register; the published lists carry none, and a value in a company statement is that company's own figure.",
+      "Company links are the ones found published so far, not a full supplier list, and each was true on its date; it may have changed since.",
+      "Being named as a customer, partner or tenant shows a link exists. It does not show that an incident at one side caused or will cause harm to the other.",
+      "A notice is published within 42 days of the contract starting, so the newest contracts may be missing.",
+      "Totals are contract values as published, including GST, over the whole contract term, not money paid in the window."
+     ],
+     "organisation": "Yotpo",
+     "po_number": null,
+     "source": {
+      "licence": "CC BY 3.0 AU",
+      "name": "AusTender contract notices (OCDS API), Department of Finance",
+      "url": "https://api.tenders.gov.au"
+     },
+     "status": "supplier_links",
+     "suppliers": null,
+     "vendor": null,
+     "verified": null
+    },
+    "miner": "MONEY OWED Supplier Links (Australian federal contract register) (id 7116)",
+    "result_shape": "raw",
+    "cost_usd": 0.01,
+    "payments": [
+     {
+      "miner": "moneyowed-supplier-links",
+      "intent": "PURCHASE_ORDER_VERIFY_GENERAL",
+      "amount_uusdc": 10000,
+      "receipt_hash": "0xe039c517c0942173cdf4436b5e4cb7e68612960a8a85216b0fafecdea1dc1bc1",
+      "signal_hash": "0x77ca470115ff7742374ce524dd5356c1076ae4a44c7c75f5b8dbd4efc40db322"
+     }
+    ],
+    "signal_hash": "0x77ca470115ff7742374ce524dd5356c1076ae4a44c7c75f5b8dbd4efc40db322",
+    "receipt": {
+     "receipt_hash": "0xe039c517c0942173cdf4436b5e4cb7e68612960a8a85216b0fafecdea1dc1bc1",
+     "rail": "escrow",
+     "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+     "miner": "7116",
+     "intent": "PURCHASE_ORDER_VERIFY_GENERAL",
+     "amount_uusdc": "10000",
+     "epoch_id": 280,
+     "settlement": "epoch",
+     "chain": "telegraph",
+     "timestamp": 1798283353
+    }
+   }
+  }
+ ]
+}
