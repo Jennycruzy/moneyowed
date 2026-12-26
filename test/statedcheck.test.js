@@ -1,0 +1,76 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { answerStated } from '../src/statedcheck.js';
+import { pastNote } from '../src/provider.js';
+import { answerTerms } from '../src/slaterms.js';
+import { checkOrder } from '../src/pocheck.js';
+const now = new Date('2026-12-26T09:00:00Z');
+const rec = (question, extra = {}) => answerStated({ question, ...extra }, 'record', { now }), api = (question, extra = {}) => answerStated({ question, ...extra }, 'history', { now });
+const sla = (question, extra = {}) => answerTerms({ question, ...extra }, { now });
+const po = (question) => checkOrder({ question }, { lookup: async () => null });
+
+test('probe counts per region are added up, not probed', () => {
+  const a = rec('Report for shop.harbour.example. Probes: Oslo 200 probes, 4 failed, latency 40 ms; Lima 50 probes, 1 failed, latency 210 ms.');
+  assert.equal(a.uptime_pct, 98); assert.equal(a.is_up, null); assert.match(a.answer, /245 of 250.*slowest latency was Lima at 210 ms/);
+  assert.equal(rec('Oslo 20 probes, 40 failed; Lima 50 probes, 1 failed.'), null);
+});
+test('a quoted reply is held against what the question requires', () => {
+  assert.equal(api('Probe of billing: HTTP 200, response time 90 ms (limit 300 ms), dependencies [db=ok, queue=ok]. Status?').healthy, true);
+  assert.match(api('Probe of billing: HTTP 200, response time 900 ms (limit 300 ms). Status?').answer, /^DEGRADED: 900 ms against a 300 ms limit/);
+  assert.match(api('Probe of billing: HTTP 200, response time 90 ms (limit 300 ms), dependencies [db=down, queue=ok]. Status?').answer, /^DEGRADED: db is down/);
+  assert.match(api('Probe of billing: HTTP 503, response time 90 ms (limit 300 ms). Status?').answer, /^UNHEALTHY: server error HTTP 503/);
+  const over = api('GET /orders must return 200 and at most 1 item. Saved reply: 200, {"items":[{"id":1},{"id":2}]}. Pass?'); assert.equal(over.healthy, false); assert.match(over.answer, /^FAIL/);
+});
+test('a definition, a bare status code, an address and a provider question are left to the other paths', () => {
+  for (const q of ['Per RFC 9110, what does a 405 mean?', 'Schema check: HTTP 200, JSON', 'What is its health status?', 'Does https://example.com return HTTP 200 in under 300 ms?']) assert.equal(api(q), null, q);
+  for (const q of ['Was AWS reporting an incident in ap-southeast-2 on 12 March 2026 at 04:00 UTC?', 'Was GitHub down for 3 hours last month?', 'Is https://example.com up?']) assert.equal(rec(q), null, q);
+});
+test('downtime against a commitment is judged on the figures even when a cloud region is named', () => {
+  const q = (m) => rec(`In the 30-day review of the Sydney build cache (ap-southeast-2), unplanned downtime reached ${m} minutes against a 99.5% uptime commitment. Did it pass?`);
+  assert.equal(q(300).compliant, false); assert.equal(q(300).uptime_pct, 99.3056); assert.equal(q(100).compliant, true); assert.equal(q(100).provider, undefined);
+  assert.equal(rec('Review of the Lyon mirror (eu-west-3) (30 days, 43200 minutes total): unplanned downtime reached 230 minutes against a 99.5% uptime commitment. Did it pass?').uptime_pct, 99.4676);
+});
+test('a live check says when the question was about an earlier time', () => {
+  assert.match(pastNote({ question: 'Was https://example.com online at 2026-11-25 17:35 UTC?' }, { now }).text, /not at the time asked/);
+  assert.equal(pastNote({ question: 'What p95 did api.example show on 2026-10-02?' }, { now }).figure, true);
+  for (const q of ['Is https://example.com up?', 'Is https://example.com up right now (2026-11-26)?', 'Teaching a class today: is https://example.com up?']) assert.equal(pastNote({ question: q }, { now }), null, q);
+});
+test('several outages in a list, and the margin when it is asked for', () => {
+  const a = sla('June 2026, Alder checkout. Target 99.5% monthly availability over 30 days. Incidents: 100 min, 80 min, 40 min; maintenance 90 min, not counted. Met, and by what margin?');
+  assert.equal(a.compliant, false); assert.equal(a.uptime_pct, 99.4907); assert.match(a.lead, /3 h 40 min of downtime against 3 h 36 min allowed: 4 min over/);
+  assert.equal(sla('Birch had 5 min unplanned downtime in a 30-day month, 1 P1 incident resolved in 3h vs 99.9% / 2h P1 resolution.').compliant, false);
+  assert.equal(sla('Did Cedar maintain 99.9% uptime during March 2026?').compliant, null);
+  assert.equal(sla('Cedar maintained 99.95% uptime in March 2026 against a 99.9% target.').compliant, true);
+});
+test('a share is counted from the listed times', () => {
+  const q = (last) => sla(`Elm Support SLA: a reply within 30 minutes for 90% of messages. Reply times in minutes: 5, 12, 30, 8, 9, 14, 22, 31, 6, ${last}. Met?`);
+  assert.equal(q(10).compliant, true); assert.equal(q(45).compliant, false); assert.match(q(45).lead, /8 of 10/);
+  const s = sla('The queue promises 99% of jobs finished within 10 seconds. Metrics show 98.4% finished within 10s.'); assert.equal(s.compliant, false); assert.equal(s.uptime_pct, null);
+});
+test('repeat breaches are counted inside the window only', () => {
+  const q = (h) => sla(`Customer may terminate if the vendor breaches the 99.9% monthly uptime SLA in any 3 months within a rolling 6-month window. History: ${h}. Triggered?`);
+  assert.match(q('Jan 99.8%, Feb 99.95%, Mar 99.7%, Apr 99.99%, May 99.92%, Jun 99.85%').lead, /^TRIGGERED: yes, 3 months/);
+  assert.match(q('Jan 99.8%, Feb 99.95%, Mar 99.7%, Apr 99.99%, May 99.92%, Jun 99.91%, Jul 99.93%, Aug 99.5%').lead, /^NOT TRIGGERED/);
+});
+test('a next-day cutoff is compared in one time zone', () => {
+  const q = (at) => sla(`Payouts must be paid by T+1 17:00 UTC for transactions captured before 22:00 UTC on day T. Batch captured at 2026-11-10 20:00 UTC was settled on 2026-11-11 ${at}. Compliant?`);
+  assert.equal(q('11:30 EST (UTC-5)').compliant, true); assert.equal(q('12:30 EST (UTC-5)').compliant, false);
+});
+test('unit prices keep their currency and quantity', async () => {
+  const a = await po('A PO authorizes 40 units at R$ 20; the invoice bills 40 units at R$ 23. Discrepancy?');
+  assert.equal(a.currency, 'BRL'); assert.equal(a.verified, false); assert.match(a.answer, /a difference of BRL 120/);
+  assert.equal((await po('A PO authorizes 40 units at € 20; the invoice bills 40 units at € 20. OK?')).verified, true);
+});
+test('an overrun allowance, a percentage fee and a unit authority are applied', async () => {
+  const over = (v) => po(`Validate PO-CX-9: PO Amount = EUR ${v}, Approved Annual Budget = EUR 100,000; Permissible Overrun = 5% max.`);
+  assert.equal((await over('104,000')).verified, true); assert.equal((await over('106,000')).verified, false);
+  const fee = (p) => po(`PO-F7. AUD 1000 plus a ${p}% handling fee. Earlier approval was for 1000. No new approval is needed only if additions are strictly under 8%. Can it be released?`);
+  assert.equal((await fee(8)).verified, false); assert.equal((await fee(8)).amount, 1080); assert.equal((await fee(7)).verified, true);
+  const unit = (p) => po(`PO-U3. The signed total is 4 cases of GBP ${p}. The budget is 900. Line authority is 200 per case inclusive. Can it be released?`);
+  assert.equal((await unit(200)).verified, true); assert.equal((await unit(210)).verified, false);
+});
+test('an order export is added up from its lines', async () => {
+  const q = (ext, sub, total) => `Validate order TS-PO-11 at $${total}. HEADER,TS-PO-11,"Pump Co",V-1,CC-1,sub=${sub},freight=20.00,total=${total} LINE_NO,SKU,DESCRIPTION,QTY,UNIT_PRICE,STATED_EXT 1,SKU-1,"Valve",3,100.00,300.00 2,SKU-2,"Hose, long",2,50.00,${ext} APPROVAL,"Approved","Director",A-1,limit=1000.00 BUDGET,CC-1,cap=900.00,prior_encumbrances=300.00`;
+  const good = await po(q('100.00', '400.00', '420.00')); assert.equal(good.verified, true); assert.match(good.answer, /stated total: USD 180/);
+  const bad = await po(q('80.00', '380.00', '400.00')); assert.equal(bad.verified, false); assert.equal(bad.status, 'arithmetic_error'); assert.match(bad.answer, /Recomputed from the lines, the total is USD 420/);
+});

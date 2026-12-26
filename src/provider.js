@@ -765,6 +765,7 @@ export function outageHistory(q, { now = new Date() } = {}) {
   let ids = findProviders(ask.question, ask.provider);
   if (!ids.length && place && place.implies) ids = [place.implies];
   const shell = { question: ask.question || null, region: place ? place.label : null, as_of: null };
+  if (!ids.length && ask.question && !HISTORY_WORDS.test(ask.question) && !RECORD_WORDS.test(ask.question)) return { ...shell, status: 'provider_not_named', sample: { n: 0 }, held: heldNames(), answer: 'NOT ASSESSED: the question gives no address to check, no provider held here and no complete set of readings to judge, so no health status is given. Send the address, or the reply (status code, time and its limit).' };
   if (!ids.length) return { ...shell, status: 'provider_not_named', sample: { n: 0 }, held: heldNames(), answer: `No provider held in this record is named in the question. Held: ${heldNames().join(', ')}. No figure is guessed.` };
   const cutWhen = ask.asOf ? readParam(ask.asOf, { now }) : null;
   const sinceWhen = ask.since ? readParam(ask.since, { now }) : null;
@@ -821,6 +822,18 @@ function addressesIn(text) {
   rest = rest.replace(HOST_RE, (m, host, tld) => { if (NOT_A_TLD.has(tld.toLowerCase())) return m; found.push(m); return ' '; });
   rest = rest.replace(/(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?(?![\d.])/g, (m) => { found.push(m); return ' '; });
   return { found, rest };
+}
+
+// A live check speaks only for now. When the question is about an earlier time, the answer says so.
+export function pastNote(q, { now = new Date() } = {}) {
+  const text = String(q.question || q.query || q.prompt || q.q || ''), given = clean(q.at || q.time || q.when || q.date);
+  if (/\b(right now|currently|at the moment|as of now)\b/i.test(text)) return null;
+  let w = given ? readParam(given, { now }) : readWhen(addressesIn(text).rest, { now });
+  if (w.kind === 'unclear' && given) w = readWhen(addressesIn(text).rest, { now });
+  if (w.kind === 'unclear' || w.kind === 'now' || +w.start > +now - NEAR_MS) return null;
+  const figure = /\b(p\d{2}|percentile|mean|average|median|how available|availability|uptime (?:percent\w*|report)|over the last)\b/i.test(text);
+  if (!figure && +w.end >= +now - NEAR_MS) return null;      // "today": the live check is inside the time asked
+  return { figure, text: `This check was made now (${fmtUtc(now)}), not at the time asked: no earlier measurement of this address is held${figure ? ', so the figure asked for cannot be given' : ''}.` };
 }
 
 // Does the request ask for a live check of an address, rather than for a provider's record?

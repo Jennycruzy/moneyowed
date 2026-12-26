@@ -77,8 +77,52 @@ export function limitsCase(t) {
   return done(checks, lines);
 }
 
+// "95% of messages within 60 minutes. Reply times in minutes: 12, 45, 58, ..." : the share is counted from the list
+export function listedTimesCase(t) {
+  const lim = new RegExp(`\\bwithin\\s+(\\d+(?:\\.\\d+)?)\\s*${UNIT}\\s+(?:for|in|on)\\s+(?:at least\\s+)?(\\d{1,3}(?:\\.\\d+)?)\\s*%`, 'i').exec(t), alt = lim ? null : new RegExp(`(\\d{1,3}(?:\\.\\d+)?)\\s*%\\s+of\\s+[^.;%]{2,50}?\\bwithin\\s+(\\d+(?:\\.\\d+)?)\\s*${UNIT}`, 'i').exec(t);
+  const list = /\btimes?\s*(?:in|\()\s*(minutes?|mins?|hours?|seconds?)\)?\s*:\s*((?:\d+(?:\.\d+)?\s*,\s*(?:and\s+)?){2,}\d+(?:\.\d+)?)/i.exec(t);
+  if (!(lim || alt) || !list) return null;
+  const limit = lim ? toMin(lim[1], lim[2]) : toMin(alt[2], alt[3]), pct = +(lim ? lim[3] : alt[1]);
+  const all = list[2].match(/\d+(?:\.\d+)?/g).map((x) => toMin(x, list[1])), late = all.filter((x) => x > limit), share = r4((all.length - late.length) / all.length * 100), met = share >= pct;
+  return done([{ check: 'share', met, share_pct: share, target_pct: pct }], [`${all.length - late.length} of ${all.length} were within ${say(limit)}, which is ${share}% against a ${pct}% target${late.length ? ` (late: ${late.slice(0, 5).map(say).join(', ')}${late.length > 5 ? ' and more' : ''})` : ''}`]);
+}
+
+// "99% of events delivered within 5 seconds" against "99.3% delivered within 5s": a share on time, not uptime
+export function shareWithinCase(t) {
+  const m = new RegExp(`(\\d{1,3}(?:\\.\\d+)?)\\s*%\\s+of\\s+((?:[a-z]+\\s+){1,4}?)within\\s+(\\d+(?:\\.\\d+)?)\\s*(${UNIT.slice(1, -1)}|s|m)\\b`, 'i').exec(t); if (!m) return null;
+  const rest = t.slice(m.index + m[0].length), hits = [...rest.matchAll(new RegExp(`(\\d{1,3}(?:\\.\\d+)?)\\s*%\\s+(?:were\\s+|was\\s+)?[a-z]*\\s*within\\s+(\\d+(?:\\.\\d+)?)\\s*(${UNIT.slice(1, -1)}|s|m)\\b`, 'gi'))].filter((x) => toMin(x[2], x[3]) === toMin(m[3], m[4]));
+  if (hits.length !== 1) return null;
+  const met = +hits[0][1] >= +m[1];
+  return done([{ check: 'share', met, share_pct: +hits[0][1], target_pct: +m[1] }], [`${+hits[0][1]}% of ${m[2].trim()} within ${m[3]} ${m[4]} against a target of ${+m[1]}%, ${met ? 'met' : 'missed'}`]);
+}
+
+// "may terminate if the 99.9% monthly SLA is breached in any 3 months within a rolling 6-month window", with the months listed
+export function repeatBreachCase(t) {
+  const NUM = '(\\d+|two|three|four|five|six)', k = new RegExp(`(\\d{2,3}(?:\\.\\d+)?)\\s*%[^.;]{0,60}?\\bin\\s+(?:any\\s+)?${NUM}\\s+(consecutive\\s+)?months?\\b(?:[^.;]{0,30}?\\b${NUM}[- ]months?\\b)?`, 'i').exec(t);
+  if (!k || !/\b(terminat\w*|exit|chronic|repeat\w*)\b/i.test(t)) return null;
+  const count = (x) => WORD[String(x).toLowerCase()] || +x, need = count(k[2]), target = +k[1];
+  const months = [...t.slice(k.index + k[0].length).matchAll(/\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?(?:\s+\d{4})?\s*[:=]?\s*(\d{2,3}(?:\.\d+)?)\s*%/gi)].map((m) => ({ name: m[1][0].toUpperCase() + m[1].slice(1).toLowerCase(), i: 'janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[1].toLowerCase()) / 3, pct: +m[2] }));
+  if (months.length < 2 || months.some((x, i) => i && x.i !== (months[i - 1].i + 1) % 12)) return null;   // a gap in the months is not read over
+  const span = k[3] ? need : k[4] ? count(k[4]) : months.length; let best = [];
+  for (let i = 0; i < months.length; i++) { const hit = months.slice(i, i + span).filter((x) => x.pct < target); if (hit.length > best.length) best = hit; }
+  const hit = best.length >= need, names = best.map((x) => `${x.name} ${x.pct}%`).join(', ');
+  return done([{ check: 'repeat breaches', met: !hit, breaches: best.length, needed: need, window_months: span, target_pct: target }], [], { period: `${months[0].name} to ${months.at(-1).name}`, sla_target_pct: target,
+    lead: `${hit ? 'TRIGGERED: yes' : 'NOT TRIGGERED: no'}, ${best.length} month${best.length === 1 ? '' : 's'} fell below ${target}%${names ? ` (${names})` : ''} ${k[3] ? 'in a row' : `within ${span} months`}, and the right needs ${need}.` });
+}
+
+// "by T+1 17:00 UTC for transactions captured before 22:00 UTC on day T", with the capture and settlement times stated
+export function cutoffCase(t) {
+  const rule = /\bT\s*\+\s*(\d)\s*(?:at\s+|by\s+)?(\d{1,2}):(\d{2})\s*(?:UTC|GMT|Z)\b/i.exec(t); if (!rule || /\b(?:business|working|banking) days?\b/i.test(t)) return null;
+  const cut = /\bcaptured before (\d{1,2}):(\d{2})\s*(?:UTC|GMT|Z)\b/i.exec(t), ZONE = { UTC: 0, GMT: 0, Z: 0, EST: -300, EDT: -240, CST: -360, CDT: -300, MST: -420, PST: -480, PDT: -420, CET: 60, CEST: 120, BST: 60, AEST: 600, AEDT: 660 };
+  const at = (words) => { const m = new RegExp(`\\b(?:${words})\\b[^.;]{0,20}?(\\d{4}-\\d{2}-\\d{2})[ T](\\d{1,2}):(\\d{2})\\s*([A-Z]{1,4})?\\s*(?:\\(?UTC\\s*([+-]\\d{1,2})(?::(\\d{2}))?\\)?)?`).exec(t); if (!m) return null; const off = m[5] ? (+m[5]) * 60 + Math.sign(+m[5]) * +(m[6] || 0) : ZONE[m[4]]; return off == null ? null : Date.parse(`${m[1]}T${m[2].padStart(2, '0')}:${m[3]}:00Z`) - off * 60000; };
+  const start = at('captured|submitted|received'), end = at('settled|paid|disbursed|completed'); if (start == null || end == null || end < start) return null;
+  const day = Date.parse(`${new Date(start).toISOString().slice(0, 10)}T00:00:00Z`), late = cut && start >= day + (+cut[1] * 60 + +cut[2]) * 60000;
+  const due = day + (+rule[1] + (late ? 1 : 0)) * 86400000 + (+rule[2] * 60 + +rule[3]) * 60000, f = (x) => `${new Date(x).toISOString().slice(0, 16).replace('T', ' ')} UTC`, met = end <= due;
+  return done([{ check: 'deadline', met, due: f(due), done: f(end) }], [`it was due by ${f(due)} and was settled at ${f(end)}, ${met ? `${say((due - end) / 60000)} early` : `${say((end - due) / 60000)} late`}`]);
+}
+
 export function slaCase(question) {
   const t = String(question || '').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim().slice(0, 6000);
-  for (const f of [clockCase, dailyCase, pausedCase, limitsCase]) { const a = f(t); if (a) return a; }
+  for (const f of [repeatBreachCase, cutoffCase, listedTimesCase, shareWithinCase, clockCase, dailyCase, pausedCase, limitsCase]) { const a = f(t); if (a) return a; }
   return null;
 }

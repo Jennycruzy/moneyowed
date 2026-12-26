@@ -1,0 +1,75 @@
+// Uptime and API health questions that bring their own readings: probe counts per region, or one captured reply.
+// Every figure is copied from the question or worked out here from figures that are. Anything else returns null,
+// so the question goes on to the live check or the provider's published record.
+import { answerTerms, termsView } from './slaterms.js';
+
+const n = (s) => Number(String(s).replace(/,/g, ''));
+const r = (x, d = 4) => Math.round(x * 10 ** d) / 10 ** d;
+const tidy = (s) => String(s || '').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim().slice(0, 6000);
+export const textOf = (q) => tidy(q.question || q.query || q.prompt || q.q);
+
+// "Lagos 120 probes, 5 failed, handshake 138 ms; Warsaw 60 probes, 5 failed, handshake 81 ms"
+export function probeTable(t) {
+  const rows = [...t.matchAll(/([A-Z][A-Za-z .()-]{1,40}?)[\s:]+(\d[\d,]*)\s+(?:probes?|checks?|samples?)\s*,\s*(\d[\d,]*)\s+(failed|failures?|errors?|succeeded|ok|passed)\b([^;.]*)/g)].map((m) => {
+    const total = n(m[2]), k = n(m[3]), failed = /^(succ|ok|pass)/i.test(m[4]) ? total - k : k;
+    const ms = /(handshake|latency|response(?: time)?|connect(?:ion)?(?: time)?)\s*(?:of|was|:|=)?\s*(\d+(?:\.\d+)?)\s*ms/i.exec(m[5]);
+    return { place: m[1].replace(/^.*[:.]\s*/, '').trim(), total, failed, measure: ms ? ms[1].toLowerCase() : null, ms: ms ? +ms[2] : null };
+  });
+  if (rows.length < 2 || rows.some((x) => !x.total || x.failed > x.total || x.failed < 0)) return null;
+  const total = rows.reduce((a, x) => a + x.total, 0), failed = rows.reduce((a, x) => a + x.failed, 0), pct = r((total - failed) / total * 100);
+  const timed = rows.every((x) => x.ms != null && x.measure === rows[0].measure) ? [...rows].sort((a, b) => b.ms - a.ms) : null;
+  const tie = timed && timed[0].ms === timed[1].ms;
+  return { uptime_pct: pct, rows, answer: `Overall uptime was ${pct}%: ${total - failed} of ${total} probes succeeded (${failed} failed) across ${rows.length} regions.${timed && !tie ? ` The slowest ${timed[0].measure} was ${timed[0].place} at ${timed[0].ms} ms.` : ''} Worked out from the probe counts in the question, not from a live check.` };
+}
+
+// One captured reply: "HTTP 200, response time 84 ms (limit 500 ms), dependencies [db=ok, redis=ok]",
+// "must return 200 and at most 3 items. Saved reply: 200, {...}"
+export function capturedReply(t) {
+  if (/https?:\/\//i.test(t) || /\bper (?:the )?(?:rfc|.{0,40}specification)|\bwhat (?:should|does|do)\b/i.test(t)) return null;
+  const reading = /\b(?:saved|captured|recorded|observed|actual)\s+(?:reply|response|answer)\s*:?\s*(?:HTTP\s*)?([1-5]\d\d)\b/i.exec(t) || /\b(?:returned|answered|replied|responded with|got)\s+(?:an?\s+)?(?:HTTP\s*)?([1-5]\d\d)\b/i.exec(t) || /\bHTTP(?:\s+status)?\s*:?\s*([1-5]\d\d)\b/i.exec(t);
+  if (!reading) return null;
+  const code = +reading[1], bad = [], good = []; let down = false, compared = 0;
+  const want = /\b(?:must|should|expected to|has to)\s+(?:return|answer|give|reply with)\s+(?:HTTP\s*)?([1-5]\d\d)\b|\bexpected\s+(?:status\s*:?\s*)?(?:HTTP\s*)?([1-5]\d\d)\b/i.exec(t);
+  if (want) { compared++; const w = +(want[1] || want[2]); if (code === w) good.push(`status ${code} as required`); else { bad.push(`status ${code} where ${w} is required`); down = true; } }
+  else if (code >= 500) { bad.push(`server error HTTP ${code}`); down = true; } else if (code >= 400) bad.push(`HTTP ${code}`); else good.push(`HTTP ${code}`);
+  const lat = /(?:response time|latency|took|in)\s*(?:of|was|:|=)?\s*(\d[\d,]*(?:\.\d+)?)\s*ms/i.exec(t), lim = /(?:limit|threshold|budget|max(?:imum)?|sla|under|within|below)\s*(?:of|is|:|=)?\s*(\d[\d,]*(?:\.\d+)?)\s*ms/i.exec(t);
+  const ms = lat ? n(lat[1]) : null;
+  if (ms != null && lim) { compared++; const l = n(lim[1]); (ms <= l ? good : bad).push(`${ms} ms against a ${l} ms limit`); }
+  const deps = /\bdependenc\w*\s*:?\s*[[({]([^\])}]+)[\])}]/i.exec(t);
+  if (deps) {
+    const parts = deps[1].split(',').map((x) => /^\s*([\w .-]+?)\s*[=:]\s*([\w-]+)\s*$/.exec(x));
+    if (parts.some((x) => !x)) return null;
+    compared++; const off = parts.filter((x) => !/^(ok|up|healthy|pass|passing|true|green)$/i.test(x[2]));
+    if (off.length) bad.push(...off.map((x) => `${x[1]} is ${x[2]}`)); else good.push(`all ${parts.length} dependencies ok`);
+  }
+  const most = /\bat most\s+(\d+)\s+(?:items?|rows?|results?|records?|entries)\b/i.exec(t);
+  if (most) {
+    const from = t.indexOf('{', reading.index), to = t.lastIndexOf('}'); let list = null;
+    try { const body = JSON.parse(t.slice(from, to + 1)); list = Array.isArray(body) ? body : Object.values(body).filter(Array.isArray); list = Array.isArray(body) ? list : list.length === 1 ? list[0] : null; } catch { list = null; }
+    if (!list) return null;
+    compared++; (list.length <= +most[1] ? good : bad).push(`${list.length} item${list.length === 1 ? '' : 's'} returned against at most ${most[1]}`);
+  }
+  if (!compared) return null;      // a status code alone, with nothing to hold it against, is not a health check
+  const word = !bad.length ? 'HEALTHY' : down ? 'UNHEALTHY' : 'DEGRADED';
+  const lead = want || most ? `${bad.length ? 'FAIL' : 'PASS'} (${word})` : word;
+  return { healthy: !bad.length, status_code: code, latency_ms: ms, answer: `${lead}: ${(bad.length ? bad : good).join('; ')}${bad.length && good.length ? ` (${good.join('; ')} passed)` : ''}. Judged on the reply quoted in the question, not on a live check.` };
+}
+
+// A downtime figure set against an uptime commitment in the same question.
+export function downtimeAgainstTarget(q, t, now) {
+  const a = answerTerms({ question: t, service: q.service, period: q.period }, { now }), up = a.checks.find((c) => c.check === 'uptime');
+  return a.compliant != null && up && up.downtime_minutes != null ? { ...termsView(a), margin: up.margin_minutes } : null;
+}
+
+// kind: 'record' (uptime answers) or 'history' (API health answers). Null when the question brings no readings.
+export function answerStated(q, kind, { now = new Date() } = {}) {
+  const t = textOf(q); if (!t) return null;
+  const basis = 'the readings in the question; arithmetic done in code';
+  const up = { is_up: null, url: null, status_code: null, latency_ms: null, error: null }, api = { healthy: null, url: null, status_code: null, latency_ms: null, content_type: null };
+  const blank = kind === 'record' ? up : api;
+  const p = probeTable(t); if (p) return { ...blank, status: 'calculated', uptime_pct: p.uptime_pct, answer: p.answer, basis };
+  const c = q.url ? null : capturedReply(t);
+  if (c) return { ...blank, ...(kind === 'record' ? { is_up: c.status_code < 500 } : { healthy: c.healthy }), status_code: c.status_code, latency_ms: c.latency_ms, status: 'calculated', answer: c.answer, basis };
+  const d = downtimeAgainstTarget(q, t, now); if (d) return { ...blank, status: 'calculated', uptime_pct: d.uptime_pct, sla_target_pct: d.sla_target_pct, compliant: d.compliant, answer: d.answer, basis };
+  return null;
+}

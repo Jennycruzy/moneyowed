@@ -22,7 +22,8 @@ import { LinkChecks, linkLabel } from './asklens.js';
 import { answerSla, abstainSla, shortView, ERROR_STATUS } from './miner.js';
 import { answerTerms, termsView } from './slaterms.js';
 import { register as linksRegister, answerLinks, linksView } from './links.js';
-import { recordAt, recordView, outageHistory, historyView, wantsProbe } from './provider.js';
+import { recordAt, recordView, outageHistory, historyView, wantsProbe, pastNote } from './provider.js';
+import { answerStated } from './statedcheck.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
 import { stamp, stampSettings } from './stamp.js';
@@ -460,12 +461,19 @@ const server = http.createServer(async (req, res) => {
       const asked = String(q.question || q.query || q.prompt || q.provider || q.url || '').slice(0, 80);
       const send = (body) => { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(body, null, 2)); };
       try {
+        const given = answerStated(q, kind);   // the question brings its own readings: they are judged, nothing is probed
+        if (given) {
+          db.minerCall({ service: `${kind}: ${asked}`, period: 'stated readings', status: 200, code: 'STATED', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+          return send(given);
+        }
         if (wantsProbe(q, kind)) {
           const a = kind === 'record' ? await answerUptime(q) : await answerApiHealth(q);
           db.minerCall({ service: `${kind}: ${a.url || asked}`, period: 'live check', status: 200, code: a.status === 'not_checked' ? 'NOT_CHECKED' : 'PROBE', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
           // every reply carries the fields the miner file maps, empty when nothing was measured
           const blank = kind === 'record' ? { is_up: null, url: a.url ?? null, status_code: null, latency_ms: null, error: null } : { healthy: null, url: a.url ?? null, status_code: null, latency_ms: null, content_type: null };
-          return send(full ? a : { ...blank, ...(kind === 'record' ? uptimeAnswer(a) : apiHealthAnswer(a)) });
+          const view = full ? { ...a } : { ...blank, ...(kind === 'record' ? uptimeAnswer(a) : apiHealthAnswer(a)) }, note = pastNote(q);
+          if (note && view.answer) view.answer = note.figure ? `${note.text} ${view.answer}` : `${view.answer} ${note.text}`;
+          return send(view);
         }
         const a = kind === 'record' ? await recordAt(q) : outageHistory(q);
         db.minerCall({ service: `${kind}: ${asked}`, period: a.as_of || null, status: 200, code: a.status, from_telegraph: fromTelegraph, ms: Date.now() - t0 });

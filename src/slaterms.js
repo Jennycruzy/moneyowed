@@ -24,7 +24,7 @@ const PCT = /(\d{1,3}(?:\.\d+)?)\s*(?:%|percent\b|per cent\b)/gi;
 const CUE = {
   target: /\b(sla|slo|target|guarante\w*|commit\w*|promis\w*|requir\w*|threshold|at least|minimum|no less than|objective|agreed|contract\w*|must|shall)\b/i,
   measured: /\b(measured|actual\w*|achiev\w*|record\w*|deliver\w*|observed|report\w*|logged|came in|was|were|hit|reached|uptime of|availability of|stood at)\b/i,
-  down: /\b(down|downtime|outages?|unavailab\w*|offline|interrupt\w*|disrupt\w*|unreachable|incident|fail\w*|lost (?:power|connection|connectivity|service)|out of service)\b/i,
+  down: /\b(down|downtime|outages?|unavailab\w*|offline|interrupt\w*|disrupt\w*|unreachable|incidents?|fail\w*|lost (?:power|connection|connectivity|service)|out of service)\b/i,
   maint: /\b(maintenance|scheduled|planned)\b/i,
   excluded: /\b(exclud\w*|exempt\w*|not count\w*|does not count|do not count|carved?[- ]out|outside the sla|allowed)\b/i,
   time: /\b(respon\w*|resol\w*|acknowledg\w*|restor\w*|repl\w*|fix\w*|first reply|turnaround)\b/i,
@@ -50,7 +50,7 @@ export function readPeriod(text, now = new Date()) {
     const minutes = (at(m[4], m[5], m[6]) - at(m[1], m[2], m[3])) / 60000 + (whole ? 1440 : 0);
     if (minutes >= 1440) return { minutes, label: `${m[1]} to ${m[4]}`, quote: m[0].trim() };
   }
-  if ((m = /(\d+)[- ]?day\s+(?:calendar\s+|billing\s+)?(month|period|window|cycle|quarter|week|span|term)/.exec(t))) return { minutes: +m[1] * 1440, label: `${m[1]}-day ${m[2]}`, quote: m[0].trim() };
+  if ((m = /(\d+)[- ]?day\s+(?:calendar\s+|billing\s+)?(month|period|window|cycle|quarter|week|span|term|review|report)/.exec(t))) return { minutes: +m[1] * 1440, label: `${m[1]}-day ${m[2]}`, quote: m[0].trim() };
   if ((m = /\b(?:last|past|previous|prior|trailing|rolling|over|across)\s+(?:the\s+|a\s+)?(?:last\s+|past\s+)?(\d+)[- ]?(day|hour|week|month)s?\b/.exec(t))) {
     const per = { day: 1440, hour: 60, week: 10080, month: 43200 }[m[2]];
     return { minutes: +m[1] * per, label: `${m[1]} ${m[2]}${+m[1] === 1 ? '' : 's'}`, ask: `last ${m[1]} ${m[2]}s`, quote: m[0].trim(), ...(m[2] === 'month' ? { assumed: 'each month taken as 30 days' } : {}) };
@@ -60,6 +60,8 @@ export function readPeriod(text, now = new Date()) {
     if (minutes >= 1440) return { minutes, label: `${num(m[1]).toLocaleString('en-US')} ${m[2]}`, quote: m[0].trim() };
   }
   if ((m = new RegExp(`\\b(${MONTHS.join('|')})\\s+(?:of\\s+)?(\\d{4})\\b`).exec(t))) { const mi = MONTHS.indexOf(m[1]), d = daysIn(+m[2], mi); return { minutes: d * 1440, label: `${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]} (${d} days)`, ask: `${m[2]}-${String(mi + 1).padStart(2, '0')}`, quote: m[0] }; }
+  if ((m = new RegExp(`\\b(${MONTHS.join('|')})\\s*\\((\\d{2}) days\\)`).exec(t))) return { minutes: +m[2] * 1440, label: `${m[1][0].toUpperCase()}${m[1].slice(1)} (${m[2]} days)`, quote: m[0] };
+  if ((m = /\((\d{1,3}) days\s*[,;)]/.exec(t)) && +m[1] >= 1) return { minutes: +m[1] * 1440, label: `${m[1]} days`, quote: `${m[1]} days` };
   if ((m = /\b(\d{4})-(\d{2})\b(?!-\d)/.exec(t)) && +m[2] >= 1 && +m[2] <= 12) { const d = daysIn(+m[1], +m[2] - 1); return { minutes: d * 1440, label: `${m[0]} (${d} days)`, ask: m[0], quote: m[0] }; }
   if ((m = /\bq([1-4])[ ,-]*(\d{4})\b/.exec(t)) || (m = /\b(\d{4})[- ]?q([1-4])\b/.exec(t))) {
     const [q, y] = m[1].length === 4 ? [+m[2], +m[1]] : [+m[1], +m[2]]; const d = [0, 1, 2].reduce((a, i) => a + daysIn(y, (q - 1) * 3 + i), 0);
@@ -77,12 +79,12 @@ export function readPeriod(text, now = new Date()) {
 function durations(sent) {
   const out = []; let m; DUR.lastIndex = 0;
   while ((m = DUR.exec(sent))) {
-    // "1 h 30 min" is one length of time; "1.2h, 2.9h" are two
+    // "1 h 30 min" is one length of time; "1.2h, 2.9h" are two; "30 days, 43200 minutes" is one length said twice
     let cur = null, last = Infinity, from = m.index;
     for (let i = 1; i < 7; i += 2) {
       if (m[i] == null || !m[i + 1]) continue;
       const unit = UNIT_MIN[unitKey(m[i + 1])], at = m[0].indexOf(m[i], from - m.index) + m.index, end = m[0].indexOf(m[i + 1], at - m.index + m[i].length) + m.index + m[i + 1].length;
-      if (cur && unit < last) { cur.minutes += num(m[i]) * unit; cur.end = end; } else { cur = { minutes: num(m[i]) * unit, at, end }; out.push(cur); }
+      if (cur && unit < last && num(m[i]) * unit < last) { cur.minutes += num(m[i]) * unit; cur.end = end; } else { cur = { minutes: num(m[i]) * unit, at, end }; out.push(cur); }
       cur.quote = sent.slice(cur.at, cur.end).trim(); last = unit; from = end;
     }
   }
@@ -125,7 +127,9 @@ export function readQuestion(question, hints = {}, now = new Date()) {
       if (metrics.quotes.some((x) => x.includes(m[0].trim()) && s.includes(x))) continue;      // a hit ratio or an error rate, not uptime
       if (/\b(?:error|failure|hit|loss|abandon\w*)\s*(?:rate|ratio)?\b[^,.;%]{0,20}$/i.test(head) && !/\b(uptime|availability)\b/i.test(head.slice(-30))) continue;
       if (/^\s*(?:service\s+)?credit|^\s*(?:of\s+(?:the\s+)?(?:monthly\s+)?fee)|^\s*discount|^\s*refund/i.test(tail)) continue;      // a credit, not an uptime figure
-      const tScore = (CUE.target.test(head) ? 2 : 0) + (/^\s*(?:uptime|availability)?\s*(?:sla|slo|target|guarantee|commitment|objective)/i.test(tail) ? 3 : 0) + (/\b(?:below|under|less than|falls? below|drops? below)\s*$/i.test(head) ? 2 : 0);
+      // "Did Alpha maintain 99.95% uptime?" asks about a level to reach; "maintained 99.95%" reports one
+      const asks = /\b(?:did|does|do|has|have|can|will)\b[^.?!]*\b(?:maintain|meet|achieve|reach|keep|hold|hit)\s+(?:its\s+|the\s+|at least\s+|an?\s+)?$/i.test(s.slice(0, m.index));
+      const tScore = (asks ? 4 : 0) + (CUE.target.test(head) ? 2 : 0) + (/^\s*(?:uptime|availability)?\s*(?:sla|slo|target|guarantee|commitment|objective)/i.test(tail) ? 3 : 0) + (/\b(?:below|under|less than|falls? below|drops? below)\s*$/i.test(head) ? 2 : 0);
       const mScore = (CUE.measured.test(head.slice(-40)) ? 2 : 0) + (/^\s*(?:uptime|availability)\s+(?:was|in|for|during|over)\b/i.test(tail) ? 1 : 0);
       (tScore > mScore ? facts.targets : facts.measured).push({ pct: v, quote: s.slice(Math.max(0, m.index - 25), end + 12).trim(), tScore, mScore, tie: tScore === mScore });
     }
@@ -145,7 +149,7 @@ export function readQuestion(question, hints = {}, now = new Date()) {
       const unplanned = /^\s*(?:of\s+)?(?:\w+\s+){0,2}(?:unplanned|unscheduled|outage|downtime)\b/i.test(after) && !/^\s*(?:of\s+)?(?:\w+\s+){0,2}(?:scheduled|planned)\b/i.test(after);
       const maint = !unplanned && (CUE.maint.test(mine) || /^\s*of (?:them|those|these|which|that)\b[^.;,]{0,25}\b(?:planned|scheduled|maintenance)\b/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:\w+\s+){0,3}(?:scheduled|planned)?\s*maintenance/i.test(after));
       if (maint) { facts.maint.push({ ...d, excluded: CUE.excluded.test(s), inside: /\b(of which|including|included|includes)\b/i.test(before) || /^\s*of (?:them|those|these|which|that|it)\b/i.test(after) }); continue; }
-      if (isTime && !d.clock && !(/\b(down|downtime|outages?|unavailab\w*|offline)\b/i.test(before.slice(-35)) || /^\s*(?:of\s+)?(?:downtime|outage)/i.test(after))) {
+      if (isTime && !d.clock && !(/\b(down|downtime|outages?|unavailab\w*|offline)\b/i.test(before.slice(-35)) || /^\s*(?:of\s+)?(?:unplanned\s+|unscheduled\s+|total\s+)?(?:downtime|outage)/i.test(after))) {
         const named = /^\s*-?\s*(?:\w+\s+){0,3}(sla|slo|target|limit|commitment|window|guarantee)\b/i.test(after);
         const own = s.slice(Math.max(0, d.at - 70, lastEnd), d.at);
         const obliged = /\b(wants?|requires?|must|shall|demands?|calls? for|promises?|guarantees?|commits?)\b/i.test(own) && !/\b(took|came|after|was|were)\b/i.test(own);
@@ -154,7 +158,9 @@ export function readQuestion(question, hints = {}, now = new Date()) {
         if (/^\s*(?:after that|later|afterwards|after (?:the|this))\b/i.test(after) && facts.timeActuals.length) { const p = facts.timeActuals.at(-1); facts.timeActuals.push({ ...d, minutes: p.minutes + d.minutes, sum: [p.minutes, d.minutes] }); continue; }
         // "promises ... 4h P1 resolution" is a limit; "resolved in 1.2h, 2.9h" are what happened
         const happened = /\b(?:resolved|restored|answered|responded|closed|fixed|acknowledged)\s+(?:in|after)\b/i.test(before);
-        if (happened && !named) { facts.timeActuals.push(d); continue; }
+        // "resolved in 3h vs 99.9% / 2h P1 resolution": what follows "vs" is the limit
+        const versus = /\b(?:vs\.?|versus|against)\b[^,;]*$/i.test(own) && /^\s*(?:p\d\s+|priority\s+\w+\s+|critical\s+)?(?:resolution|response|restoration)\b/i.test(after);
+        if (happened && !named && !versus) { facts.timeActuals.push(d); continue; }
         const lim = named || obliged || /^\s*(?:p\d\s+|priority\s+\w+\s+|critical\s+)?(?:resolution|response|restoration)\b/i.test(after) || (CUE.limit.test(before.slice(-40)) && !/\b(took|after|in|was|were|at)\s*$/i.test(before.slice(-8).replace(CUE.limit, '')));
         (lim ? facts.timeLimits : facts.timeActuals).push(d); continue;
       }
@@ -208,8 +214,8 @@ export function answerTerms(q = {}, { now = new Date() } = {}) {
   const service = String(q.service || '').trim().slice(0, 200) || nameIn(question);
   const special = slaCase(question);
   if (special) {
-    const lead = `${special.compliant ? 'SLA MET' : 'SLA NOT MET'}: ${service ? `for ${service}, ` : ''}${special.lines.join('; ')}.`;
-    return { service: service || 'the service', period: special.period || (period ? period.label : String(q.period || '').slice(0, 100)), uptime_pct: special.uptime_pct, sla_target_pct: special.sla_target_pct, compliant: special.compliant, lead, answer: lead, status: 'calculated', checks: special.checks, working: special.lines, assumptions, missing, figures_from: 'the question as asked; arithmetic done in code', has_figures: true, period_ask: period?.ask || null, computed_at: now.toISOString() };
+    const lead = special.lead ? special.lead : `${special.compliant ? 'SLA MET' : 'SLA NOT MET'}: ${service ? `for ${service}, ` : ''}${special.lines.join('; ')}.`;
+    return { service: service || 'the service', period: special.period || (/^\d{4}-\d{2}-\d{2}$|^\d{1,2} [A-Za-z]+ \d{4}$|\bweek of\b/.test(String(q.period || '').trim()) ? String(q.period).trim().slice(0, 100) : period ? period.label : String(q.period || '').slice(0, 100)), uptime_pct: special.uptime_pct, sla_target_pct: special.sla_target_pct, compliant: special.compliant, lead, answer: lead, status: 'calculated', checks: special.checks, working: special.lines, assumptions, missing, figures_from: 'the question as asked; arithmetic done in code', has_figures: true, period_ask: period?.ask || null, computed_at: now.toISOString() };
   }
 
   // ---- uptime
@@ -303,9 +309,12 @@ export function answerTerms(q = {}, { now = new Date() } = {}) {
   // one sentence: the uptime figure first when there is one, then any other check that failed
   const first = up || checks.find((c) => !c.met) || checks[0];
   const alsoFailed = checks.filter((c) => c !== first && !c.met);
+  // the margin in minutes, when the question asks for it
+  const marginSay = up && up.downtime_minutes != null && /\b(margin|by how much|how far|headroom|with what figure|allowed downtime|error budget)\b/i.test(question)
+    ? ` ${mins(up.downtime_minutes)} of downtime against ${mins(up.allowed_downtime_minutes)} allowed: ${mins(Math.abs(up.margin_minutes))} ${up.margin_minutes < 0 ? 'over' : 'to spare'} (${Math.abs(round(up.uptime_pct - up.target_pct))} percentage points ${up.met ? 'above' : 'below'} the target).` : '';
   const lead = compliant == null
     ? `SLA NOT ASSESSED: ${subject}${over} cannot be judged because the question does not give ${missing.join('; ') || 'the SLA target and the measured figure'}.`
-    : `${compliant ? 'SLA MET' : 'SLA NOT MET'}: ${subject}${over} ${phrase(first)}${alsoFailed.length ? `${first.met ? ', but' : ' and'} ${alsoFailed.map(phrase).join(' and ')}` : ''}.`;
+    : `${compliant ? 'SLA MET' : 'SLA NOT MET'}: ${subject}${over} ${phrase(first)}${alsoFailed.length ? `${first.met ? ', but' : ' and'} ${alsoFailed.map(phrase).join(' and ')}` : ''}.${marginSay}`;
   return {
     service: service || 'the service', period: period ? period.label : String(q.period || '').slice(0, 100),
     uptime_pct: up ? up.uptime_pct : null, sla_target_pct: up ? up.target_pct : target ? target.pct : null, compliant,

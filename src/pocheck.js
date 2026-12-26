@@ -2,6 +2,7 @@
 // register (USAspending.gov, US Treasury), and an order whose figures are stated in the question is checked
 // on those figures. Every number is copied from the question, read from the register, or worked out here.
 const API = 'https://api.usaspending.gov/api/v2/search/spending_by_award/';
+import { orderSheet } from './ordersheet.js';
 export const US_SOURCE = { name: 'USAspending.gov award register', publisher: 'US Department of the Treasury', url: 'https://www.usaspending.gov' };
 const CONTRACTS = ['A', 'B', 'C', 'D'], VEHICLES = ['IDV_A', 'IDV_B', 'IDV_B_A', 'IDV_B_B', 'IDV_B_C', 'IDV_C', 'IDV_D', 'IDV_E'];
 const FIELDS = ['Award ID', 'Recipient Name', 'Award Amount', 'Awarding Agency', 'Awarding Sub Agency', 'Start Date', 'End Date', 'Last Date to Order', 'Description', 'generated_internal_id'];
@@ -37,8 +38,8 @@ export async function lookupAward(id, { fetcher = fetch, now = Date.now() } = {}
 }
 
 // ---- reading an order from the question
-const MONEY = /(?:(USD|AUD|EUR|GBP|CAD|US\$|A\$|\$|€|£)\s*(\d[\d,]*(?:\.\d+)?)\s*(million|thousand|m|k|bn|billion)?\b|\b(\d[\d,]*(?:\.\d+)?)\s*(USD|AUD|EUR|GBP|CAD)\b)/gi;
-const CUR = { $: 'USD', 'US$': 'USD', 'A$': 'AUD', '€': 'EUR', '£': 'GBP' };
+const MONEY = /(?:(USD|AUD|EUR|GBP|CAD|BRL|NZD|SGD|CHF|INR|JPY|US\$|A\$|R\$|C\$|NZ\$|S\$|\$|€|£|₹|¥)\s*(\d[\d,]*(?:\.\d+)?)\s*(million|thousand|m|k|bn|billion)?\b|\b(\d[\d,]*(?:\.\d+)?)\s*(USD|AUD|EUR|GBP|CAD|BRL|NZD|SGD|CHF|INR|JPY)\b)/gi;
+const CUR = { $: 'USD', 'US$': 'USD', 'A$': 'AUD', '€': 'EUR', '£': 'GBP', 'R$': 'BRL', 'C$': 'CAD', 'NZ$': 'NZD', 'S$': 'SGD', '₹': 'INR', '¥': 'JPY' };
 const MULT = { million: 1e6, m: 1e6, thousand: 1e3, k: 1e3, billion: 1e9, bn: 1e9 };
 const val = (s) => Number(String(s).replace(/,/g, ''));
 // in order of how specific the wording is
@@ -147,12 +148,13 @@ export function readOrder(question) {
   const o = { text, money: [], lines: [], dates: [], qty: {}, tolerance: null, leadDays: null, currency: null };
   let m;
   // line arithmetic: "$48.00 × 150 = $7,200" or "150 × $52.00"
-  const sym = '(?:USD|US\\$|\\$|€|£)\\s*';
-  const lineRe = new RegExp(`${sym}(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:/unit|each|per unit)?\\s*[×x*@]\\s*(\\d[\\d,]*)|\\b(\\d[\\d,]*)\\s*(?:units?|pcs|items)?\\s*[×x*@]\\s*${sym}(\\d[\\d,]*(?:\\.\\d+)?)`, 'gi');
+  const sym = '(?:USD|AUD|EUR|GBP|CAD|BRL|NZD|SGD|CHF|INR|JPY|US\\$|A\\$|R\\$|C\\$|NZ\\$|S\\$|\\$|€|£|₹|¥)\\s*';
+  const lineRe = new RegExp(`${sym}(\\d[\\d,]*(?:\\.\\d+)?)\\s*(?:/unit|each|per unit)?\\s*[×x*@]\\s*(\\d[\\d,]*)|\\b(\\d[\\d,]*)\\s*(?:(?:units?|pcs|items)?\\s*[×x*@]|(?:units?|pcs|pieces|items|cases|boxes|kits|seats|licen[cs]es|pallets|crates)\\s+(?:at|of|for)(?!\\s+(?:a\\s+)?total))\\s*${sym}(\\d[\\d,]*(?:\\.\\d+)?)`, 'gi');
   const spans = [];
   while ((m = lineRe.exec(text))) {
     const head = text.slice(0, m.index), inv = Math.max(head.toLowerCase().lastIndexOf('invoice'), head.toLowerCase().lastIndexOf('billed')), po = Math.max(head.search(/\b(po|purchase order|ordered)\b(?!.*\b(po|purchase order|ordered)\b)/i), -1);
     const price = val(m[1] ?? m[4]), qty = val(m[2] ?? m[3]);
+    o.currency ||= (([c]) => (c ? CUR[c.toUpperCase()] || c.toUpperCase() : null))(/(?:USD|AUD|EUR|GBP|CAD|BRL|NZD|SGD|CHF|INR|JPY|(?:US|A|R|C|NZ|S)?\$|€|£|₹|¥)/i.exec(m[0]) || []);
     const tail = /^\s*=\s*(?:USD|US\$|\$|€|£)\s*(\d[\d,]*(?:\.\d+)?)/i.exec(text.slice(m.index + m[0].length));
     o.lines.push({ side: inv > po ? 'invoice' : 'po', price, qty, total: n2(price * qty), stated: tail ? val(tail[1]) : null });
     spans.push([m.index, m.index + m[0].length + (tail ? tail[0].length : 0)]);
@@ -170,6 +172,8 @@ export function readOrder(question) {
     }
     prev = end;
   }
+  // "The budget is 1028": a figure with no currency sign, named as the budget
+  if (o.currency && !o.money.some((x) => x.role === 'budget') && (m = /\bbudget\s+(?:is|of|=|:)\s*(\d[\d,]*(?:\.\d+)?)\b(?!\s*%)(?!-\d)/i.exec(text))) o.money.push({ value: val(m[1]), role: 'budget', at: m.index, quote: m[0] });
   prev = 0; DATE.lastIndex = 0; const found = [];
   while ((m = DATE.exec(text))) {
     const y = m[1] || m[6] || m[9] || null, mo = m[1] ? +m[2] - 1 : MON.indexOf((m[5] || m[7]).toLowerCase()), d = +(m[3] || m[4] || m[8]);
@@ -199,6 +203,18 @@ export function checkStated(question, asked = {}, { figuresOnly = false } = {}) 
   const po = pick('po') ?? poLine?.total ?? null, inv = pick('invoice') ?? invLine?.total ?? null;
   const cap = pick('cap'), used = pick('committed'), ceiling = pick('ceiling'), avail = pick('available') ?? (pick('budget') != null && used != null && cap == null ? n2(pick('budget') - used) : null);
   const add = (check, ok, status, say) => c.push({ check, ok, status, say });
+  // "a permissible overrun of 5%": the budget may be passed by that much
+  const over = /\boverrun\b[^.;%]{0,60}?(\d+(?:\.\d+)?)\s*%/i.exec(o.text), slack = over ? +over[1] : 0;
+  // "line authority is 342.50 per case inclusive": judged on the unit price
+  const auth = /\bauthority\s+(?:is|of|:)\s*(?:[A-Z]{3}|[$€£])?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:per|a|each)\s+(?:case|unit|item|line|box|piece|kit)s?\b/i.exec(o.text);
+  if (auth && poLine) { const l = val(auth[1]), strict = /\b(?:exclusive|strictly (?:under|below)|less than)\b/i.test(o.text.slice(auth.index, auth.index + auth[0].length + 20)), ok = strict ? poLine.price < l : poLine.price <= l; add('unit authority', ok, 'approval_missing', `${cash(poLine.price, cur)} each is ${ok ? 'within' : 'over'} the authority of ${cash(l, cur)} each`); }
+  // "3480 plus a 10% fee; no new approval only if the additions are strictly under 10%"
+  const plus = /\bplus\s+(?:an?\s+)?(?:[a-z-]+\s+){0,2}(\d+(?:\.\d+)?)\s*%\s+(?:[a-z-]+\s+){0,3}(?:fee|surcharge|levy|tax|freight|charge|duty)\b/i.exec(o.text), room = /\b(strictly under|strictly below|under|below|less than|at most|no more than|not more than|up to)\s+(\d+(?:\.\d+)?)\s*%/i.exec(o.text);
+  const baseAmt = po ?? o.money[0]?.value ?? null; let grown = null;
+  if (plus && room && baseAmt != null && /\bapproval\b/i.test(o.text)) {
+    grown = n2(baseAmt * (1 + +plus[1] / 100)); const strict = !/most|more|up to/i.test(room[1]), ok = strict ? +plus[1] < +room[2] : +plus[1] <= +room[2];
+    add('approval after additions', ok, 'approval_missing', `the total is ${cash(grown, cur)} (${cash(baseAmt, cur)} plus ${plus[1]}%), and additions of ${plus[1]}% are ${ok ? '' : 'not '}${room[1].toLowerCase()} ${room[2]}%, so ${ok ? 'the earlier approval still covers it' : 'a new approval is needed before release'}`);
+  }
   for (const l of o.lines) if (l.stated != null && Math.abs(l.stated - l.total) > 0.01) add('line arithmetic', false, 'arithmetic_error', `the ${l.side === 'po' ? 'order' : 'invoice'} line says ${cash(l.stated, cur)} but ${l.qty} at ${cash(l.price, cur)} is ${cash(l.total, cur)}`);
   if (cap != null && (inv ?? po) != null) {
     const add1 = inv ?? po, sum = n2((used || 0) + add1), ok = sum <= cap;
@@ -219,7 +235,7 @@ export function checkStated(question, asked = {}, { figuresOnly = false } = {}) 
   else if (ordered != null && got != null) add('quantity received', got >= ordered, 'quantity_mismatch', `${got} of ${ordered} ordered units were received`);
   if (ordered != null && billed != null && billed > ordered) add('quantity ordered', false, 'quantity_mismatch', `${billed} units are invoiced against ${ordered} ordered`);
   if (po != null && avail != null) add('within budget', po <= avail, 'over_budget', po <= avail ? `${cash(po, cur)} fits the ${cash(avail, cur)} still uncommitted` : `the order of ${cash(po, cur)} is ${cash(n2(po - avail), cur)} more than the ${cash(avail, cur)} still uncommitted`);
-  else if (po != null && pick('budget') != null && used == null && cap == null) { const b = pick('budget'); add('within budget', po <= b, 'over_budget', po <= b ? `${cash(po, cur)} is within the ${cash(b, cur)} budget` : `the order of ${cash(po, cur)} is ${cash(n2(po - b), cur)} more than the ${cash(b, cur)} budget`); }
+  else if (po != null && pick('budget') != null && used == null && cap == null) { const b = pick('budget'), top = n2(b * (1 + slack / 100)); if (slack && po > b) add('within budget', po <= top, 'over_budget', `the order of ${cash(po, cur)} is ${cash(n2(po - b), cur)} over the ${cash(b, cur)} budget and ${po <= top ? 'within' : `${cash(n2(po - top), cur)} over`} the ${cash(top, cur)} that a ${slack}% overrun allows`); else add('within budget', po <= b, 'over_budget', po <= b ? `${cash(po, cur)} is within the ${cash(b, cur)} budget` : `the order of ${cash(po, cur)} is ${cash(n2(po - b), cur)} more than the ${cash(b, cur)} budget`); }
   if (po != null && ceiling != null && po > ceiling) {
     const one = /\bonly\s+(?:the\s+)?([A-Z]{2,5}|\w+)(?:'s)?\s+(?:approval|sign[- ]?off|has approved|approved)/i.exec(o.text), both = /\b(joint|both|and)\b[^.;]{0,120}\b(sign[- ]?off|approval|cfo)\b/i.test(o.text);
     if (one || !/\bapproved by\b/i.test(o.text)) add('approval authority', false, 'approval_missing', `the order of ${cash(po, cur)} is above the ${cash(ceiling, cur)} approval ceiling${one ? ` and only ${one[1]} approval is recorded${both ? ', so the second required sign-off is missing' : ''}` : ''}`);
@@ -267,8 +283,8 @@ export function checkStated(question, asked = {}, { figuresOnly = false } = {}) 
   const flag = bad.length ? null : flagIn(o.text, st);
   // an approval question is settled only by a stated approval, never by figures that happen to agree
   const open = !bad.length && !flag && asksApproval && !(st && st.cls === 'approved');
-  if (open) return { ok: null, status: 'approval_not_stated', checks: c, say: c.map((x) => x.say), amount: po ?? inv, currency: cur, flag: null, open, notes, basis: onRecord ? 'the record quoted in the question' : 'the figures stated in the question', yesNo: false };
-  return { ok: bad.length ? false : flag ? null : true, status: bad.length ? bad[0].status : flag ? 'needs_review' : onRecord ? 'matches_record' : 'matches_stated_figures', checks: c, say: (bad.length ? bad : c).map((x) => x.say), amount: po ?? inv, currency: cur, flag, notes, basis: onRecord ? 'the record quoted in the question' : 'the figures stated in the question', yesNo: /\byes or no\b|\byes\/no\b/i.test(o.text) };
+  if (open) return { ok: null, status: 'approval_not_stated', checks: c, say: c.map((x) => x.say), amount: grown ?? po ?? inv, currency: cur, flag: null, open, notes, basis: onRecord ? 'the record quoted in the question' : 'the figures stated in the question', yesNo: false };
+  return { ok: bad.length ? false : flag ? null : true, status: bad.length ? bad[0].status : flag ? 'needs_review' : onRecord ? 'matches_record' : 'matches_stated_figures', checks: c, say: (bad.length ? bad : c).map((x) => x.say), amount: grown ?? po ?? inv, currency: cur, flag, notes, basis: onRecord ? 'the record quoted in the question' : 'the figures stated in the question', yesNo: /\byes or no\b|\byes\/no\b/i.test(o.text) };
 }
 
 // One purchase order question: the public award register when the number is a US federal award, otherwise the stated figures.
@@ -292,8 +308,10 @@ export async function checkOrder({ po_number, vendor, amount, question } = {}, {
       answer: ok ? `VERIFIED: award ${id} is in the US federal award register: ${facts}.`
         : `NOT VERIFIED: award ${id} exists, but ${bad.map((k) => (k.check === 'supplier matches' ? `the supplier on record is ${k.found}, not ${k.asked}` : `the amount on record is ${cash(k.found)}, not ${cash(k.asked)}`)).join(' and ')}. On record: ${facts}.` };
   }
-  const s = checkStated(question, { po, vendor: askedVendor, amount });
   const what = po ? `order ${po}` : 'this order';
+  const head = readOrder(String(question || '').split(/\bHEADER,/)[0]), sheet = orderSheet(question, { currency: head.currency || 'USD', amount: head.money[0]?.value ?? null });
+  if (sheet) return { ...base, verified: sheet.ok, status: sheet.status, amount: sheet.amount, currency: head.currency || 'USD', checks: sheet.checks.map(({ check, ok, say }) => ({ check, ok, found: say })), basis: 'the record quoted in the question', answer: `${sheet.ok ? 'VERIFIED on the record quoted in the question' : 'NOT VERIFIED'}: for ${what}, ${sheet.say}` };
+  const s = checkStated(question, { po, vendor: askedVendor, amount });
   if (s) {
     const tail = s.notes.length ? ` ${s.notes.join(' ')}` : '';
     const answer = s.open ? `NOT VERIFIED: for ${what}, ${s.say.join('; ')}, but nothing given says the order has been approved, so that is not confirmed.${tail}`
