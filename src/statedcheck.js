@@ -61,6 +61,16 @@ export function downtimeAgainstTarget(q, t, now) {
   return a.compliant != null && up && up.downtime_minutes != null ? { ...termsView(a), margin: up.margin_minutes } : null;
 }
 
+// "One city reports timeouts while five others succeed": the address is up, and the fault sits with the one that fails.
+export function oneOfMany(t) {
+  const NUM = '(two|three|four|five|six|seven|eight|nine|ten|\\d+)', PLACE = '(?:cit(?:y|ies)|regions?|locations?|countr(?:y|ies)|monitors?|probes?|vantage points?|networks?|sites?)';
+  const one = new RegExp(`\\b(?:one|a single|only one)\\s+(?:[a-z]+\\s+)?${PLACE}\\b[^.;?]{0,60}\\b(?:time(?:s|d)? ?outs?|fail\\w*|unreachable|errors?|down)\\b`, 'i').exec(t);
+  const many = new RegExp(`\\b(?:(?:all\\s+)?${NUM}\\s+other|(?:all\\s+)?(?:the\\s+)?other\\s+${NUM})\\s+(?:[a-z]+\\s+)?${PLACE}\\b[^.;?]{0,80}\\b(?:succeed\\w*|ok|pass\\w*|reach\\w*|200|up|healthy)\\b`, 'i').exec(t);
+  if (!one || !many || /\b(?:not|never|cannot|can't)\s+(?:succeed|pass|reach)/i.test(many[0])) return null;
+  const code = /\b(200|204|30[12478])\b/.exec(t.slice(many.index));
+  return { status_code: code ? +code[1] : null, answer: `The service is up: ${many[1] || many[2]} other places reach it${code ? ` with HTTP ${code[1]}` : ''}. The failure is local to the one that cannot, so check that monitor and its network path; it is not an outage of the service. Judged on the readings in the question, not on a live check.` };
+}
+
 // kind: 'record' (uptime answers) or 'history' (API health answers). Null when the question brings no readings.
 export function answerStated(q, kind, { now = new Date() } = {}) {
   const t = textOf(q); if (!t) return null;
@@ -68,6 +78,7 @@ export function answerStated(q, kind, { now = new Date() } = {}) {
   const up = { is_up: null, url: null, status_code: null, latency_ms: null, error: null }, api = { healthy: null, url: null, status_code: null, latency_ms: null, content_type: null };
   const blank = kind === 'record' ? up : api;
   const p = probeTable(t); if (p) return { ...blank, status: 'calculated', uptime_pct: p.uptime_pct, answer: p.answer, basis };
+  const v = oneOfMany(t); if (v) return { ...blank, ...(kind === 'record' ? { is_up: true } : { healthy: true }), status_code: v.status_code, status: 'calculated', answer: v.answer, basis };
   const c = q.url ? null : capturedReply(t);
   if (c) return { ...blank, ...(kind === 'record' ? { is_up: c.status_code < 500 } : { healthy: c.healthy }), status_code: c.status_code, latency_ms: c.latency_ms, status: 'calculated', answer: c.answer, basis };
   const d = downtimeAgainstTarget(q, t, now); if (d) return { ...blank, status: 'calculated', uptime_pct: d.uptime_pct, sla_target_pct: d.sla_target_pct, compliant: d.compliant, answer: d.answer, basis };

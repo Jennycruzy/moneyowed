@@ -836,6 +836,18 @@ export function pastNote(q, { now = new Date() } = {}) {
   return { figure, text: `This check was made now (${fmtUtc(now)}), not at the time asked: no earlier measurement of this address is held${figure ? ', so the figure asked for cannot be given' : ''}.` };
 }
 
+// A past figure asked about an address that is not there now: being down today says nothing about that day, so the
+// answer is that it is not known, never "down". A name under .example, .invalid or .test can have no public record at all.
+export function unknownPast(q, view, { now = new Date() } = {}) {
+  const text = String(q.question || q.query || q.prompt || q.q || ''), up = view.is_up ?? view.healthy;
+  if (up !== false || !/does not resolve/.test(`${view.error || ''} ${view.answer || ''}`)) return null;
+  const note = pastNote(q, { now }); if (!note) return null;
+  const host = String(view.url || '').replace(/^https?:\/\//, '').replace(/\/.*$/, ''), reserved = /\.(example|invalid|test)$/i.test(host);
+  const w = readWhen(addressesIn(text).rest, { now }), when = w.start ? ` for ${new Date(+w.start).toISOString().slice(0, 10)}` : '';
+  return { ...view, ...('is_up' in view ? { is_up: null } : {}), ...('healthy' in view ? { healthy: null } : {}), ...('verdict' in view ? { verdict: 'unknown' } : {}), status: 'no_measurement_held', error: null,
+    answer: `Cannot be determined: no measurement of ${host}${when} is held, and the question gives no readings to work it out from. ${reserved ? 'Names with this ending are reserved for examples, so no public record of it exists. ' : 'The host name does not resolve now, which says nothing about that day. '}To get the figure, send the probe results for that day (time, region, passed or failed).` };
+}
+
 // Does the request ask for a live check of an address, rather than for a provider's record?
 // A live request can only speak for now, so a replay, a past time or a history question about a held provider goes to
 // the record. Everything else that carries an address is probed, exactly as the uptime and API health routes do.

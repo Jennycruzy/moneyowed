@@ -3,6 +3,7 @@
 // on those figures. Every number is copied from the question, read from the register, or worked out here.
 const API = 'https://api.usaspending.gov/api/v2/search/spending_by_award/';
 import { orderSheet } from './ordersheet.js';
+import { quotedOrder, askedTotal } from './orderrecords.js';
 export const US_SOURCE = { name: 'USAspending.gov award register', publisher: 'US Department of the Treasury', url: 'https://www.usaspending.gov' };
 const CONTRACTS = ['A', 'B', 'C', 'D'], VEHICLES = ['IDV_A', 'IDV_B', 'IDV_B_A', 'IDV_B_B', 'IDV_B_C', 'IDV_C', 'IDV_D', 'IDV_E'];
 const FIELDS = ['Award ID', 'Recipient Name', 'Award Amount', 'Awarding Agency', 'Awarding Sub Agency', 'Start Date', 'End Date', 'Last Date to Order', 'Description', 'generated_internal_id'];
@@ -21,7 +22,10 @@ export async function lookupAward(id, { fetcher = fetch, now = Date.now() } = {}
   if (hit && now - hit.at < 6 * 3600000) return hit.award;
   let award = null;
   for (const award_type_codes of [CONTRACTS, VEHICLES]) {
-    const r = await fetcher(API, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(7000), body: JSON.stringify({ filters: { award_ids: [id], award_type_codes }, fields: FIELDS, limit: 10, page: 1 }) });
+    const ask = () => fetcher(API, { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(9000), body: JSON.stringify({ filters: { award_ids: [id], award_type_codes }, fields: FIELDS, limit: 10, page: 1 }) });
+    // the register is sometimes slow or briefly refuses: asked once more before saying it did not answer
+    let r = await ask().catch(() => null);
+    if (!r || r.status >= 500) r = await ask();
     if (!r.ok) throw new Error(`award register answered HTTP ${r.status}`);
     const rows = ((await r.json()).results || []).filter((x) => String(x['Award ID']).toUpperCase() === id);
     // the same number can sit under two parent contracts: then no single record is picked
@@ -238,7 +242,10 @@ export function checkStated(question, asked = {}, { figuresOnly = false } = {}) 
   else if (po != null && pick('budget') != null && used == null && cap == null) { const b = pick('budget'), top = n2(b * (1 + slack / 100)); if (slack && po > b) add('within budget', po <= top, 'over_budget', `the order of ${cash(po, cur)} is ${cash(n2(po - b), cur)} over the ${cash(b, cur)} budget and ${po <= top ? 'within' : `${cash(n2(po - top), cur)} over`} the ${cash(top, cur)} that a ${slack}% overrun allows`); else add('within budget', po <= b, 'over_budget', po <= b ? `${cash(po, cur)} is within the ${cash(b, cur)} budget` : `the order of ${cash(po, cur)} is ${cash(n2(po - b), cur)} more than the ${cash(b, cur)} budget`); }
   if (po != null && ceiling != null && po > ceiling) {
     const one = /\bonly\s+(?:the\s+)?([A-Z]{2,5}|\w+)(?:'s)?\s+(?:approval|sign[- ]?off|has approved|approved)/i.exec(o.text), both = /\b(joint|both|and)\b[^.;]{0,120}\b(sign[- ]?off|approval|cfo)\b/i.test(o.text);
-    if (one || !/\bapproved by\b/i.test(o.text)) add('approval authority', false, 'approval_missing', `the order of ${cash(po, cur)} is above the ${cash(ceiling, cur)} approval ceiling${one ? ` and only ${one[1]} approval is recorded${both ? ', so the second required sign-off is missing' : ''}` : ''}`);
+    // "limit is 100,000 without board sign-off, which is recorded on 4 Dec": the higher sign-off is there
+    const higher = /\b(?:without|unless|needs?|requires?)\s+(?:an?\s+|the\s+)?([a-z]+)\s+(?:sign[- ]?off|approval)\b,?\s+(?:which|and (?:it|that)|and this)\s+(?:is|was|has been)\s+(?:recorded|on file|obtained|given|granted)\b/i.exec(o.text);
+    if (higher) add('approval authority', true, 'approval_missing', `the order of ${cash(po, cur)} is above the ${cash(ceiling, cur)} limit, but the ${higher[1]} sign-off that allows it is recorded`);
+    else if (one || !/\bapproved by\b/i.test(o.text)) add('approval authority', false, 'approval_missing', `the order of ${cash(po, cur)} is above the ${cash(ceiling, cur)} approval ceiling${one ? ` and only ${one[1]} approval is recorded${both ? ', so the second required sign-off is missing' : ''}` : ''}`);
   }
   const on = (r) => o.dates.find((d) => d.role === r);
   if (on('po') && on('invoice')) { const ok = on('invoice').t >= on('po').t; add('invoice date', ok, 'invoice_before_order', ok ? `the invoice (${on('invoice').text}) follows the order (${on('po').text})` : `the invoice is dated ${on('invoice').text}, ${Math.round((on('po').t - on('invoice').t) / DAY)} days before the order of ${on('po').text}`); }
@@ -298,19 +305,28 @@ export async function checkOrder({ po_number, vendor, amount, question } = {}, {
     try { a = await lookup(id); } catch (e) { const many = /more than one/.test(e.message); return { ...base, po_number: id, status: many ? 'ambiguous_number' : 'register_unavailable', source: US_SOURCE, answer: `NOT VERIFIED: ${id} reads as a US federal award number, but ${many ? 'the public register holds more than one award under it, so the parent contract number is needed' : 'the public award register did not answer just now, so it was not checked'}.` }; }
     if (!a) return { ...base, po_number: id, verified: false, status: 'not_found', source: US_SOURCE, answer: `NOT VERIFIED: no contract award numbered ${id} is in the public US federal award register (USAspending.gov).` };
     const checks = [{ check: 'award exists', ok: true, found: a.id }];
-    if (askedVendor) { const x = norm(askedVendor).split(' '), y = new Set(norm(a.supplier).split(' ')); checks.push({ check: 'supplier matches', ok: x.every((w) => y.has(w)), asked: askedVendor, found: a.supplier }); }
+    // "UPTODATE, INC" can arrive cut to "INC": the name is then read back from the question, or left unchecked
+    let named = askedVendor;
+    if (named && !norm(named)) { const m = new RegExp(`([A-Za-z0-9][\\w&' -]*),?\\s+${named.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\w])`).exec(String(question || '')); named = m && norm(m[1]) ? `${m[1].trim()}, ${named}` : null; }
+    if (named) { const askedVendor = named, x = norm(askedVendor).split(' '), y = new Set(norm(a.supplier).split(' ')); checks.push({ check: 'supplier matches', ok: x.every((w) => y.has(w)), asked: askedVendor, found: a.supplier }); }
     const stated = readOrder(question).money.map((m) => m.value);
     const asked = stated.length ? stated : amount != null && amount !== '' && Number.isFinite(Number(amount)) ? [Number(amount)] : [];
     for (const v of [...new Set(asked)]) checks.push({ check: 'amount matches', ok: Math.abs(v - a.amount) <= 1, asked: v, found: a.amount });
+    // "is it for laptops": held against the register's own description
+    const use = /\b(?:is|was) (?:it|this|the order|the award) for ([a-z][a-z -]{2,40}?)(?=[,?.;]|\s+and\b|\s+at\b)/i.exec(String(question || ''));
+    if (use && a.desc) { const w = (s) => String(s).toLowerCase().split(/[^a-z]+/).filter((x) => x.length > 2).map((x) => x.replace(/s$/, '')), d = w(a.desc); checks.push({ check: 'purpose matches', ok: w(use[1]).some((x) => d.some((y) => y.startsWith(x) || x.startsWith(y))), asked: use[1].trim(), found: String(a.desc).toLowerCase().slice(0, 120) }); }
     const bad = checks.filter((k) => !k.ok), ok = !bad.length;
     const facts = `${a.supplier}, ${cash(a.amount)}, ${[a.agency, a.office].filter((x, i, l) => x && l.indexOf(x) === i).join(' / ')}, ${a.start || 'start not given'} to ${a.end || 'end not given'}${a.desc ? `, for ${String(a.desc).toLowerCase().slice(0, 120)}` : ''}`;
-    return { ...base, po_number: id, verified: ok, status: ok ? 'published' : bad[0].check === 'supplier matches' ? 'supplier_mismatch' : 'amount_mismatch', amount: a.amount, vendor: a.supplier, currency: 'USD', checks, source: US_SOURCE, source_url: a.url,
+    return { ...base, po_number: id, verified: ok, status: ok ? 'published' : bad[0].check === 'supplier matches' ? 'supplier_mismatch' : bad[0].check === 'purpose matches' ? 'purpose_mismatch' : 'amount_mismatch', amount: a.amount, vendor: a.supplier, currency: 'USD', checks, source: US_SOURCE, source_url: a.url,
       answer: ok ? `VERIFIED: award ${id} is in the US federal award register: ${facts}.`
-        : `NOT VERIFIED: award ${id} exists, but ${bad.map((k) => (k.check === 'supplier matches' ? `the supplier on record is ${k.found}, not ${k.asked}` : `the amount on record is ${cash(k.found)}, not ${cash(k.asked)}`)).join(' and ')}. On record: ${facts}.` };
+        : `NOT VERIFIED: award ${id} exists, but ${bad.map((k) => (k.check === 'supplier matches' ? `the supplier on record is ${k.found}, not ${k.asked}` : k.check === 'purpose matches' ? `the register describes it as "${k.found}", which does not mention ${k.asked}` : `the amount on record is ${cash(k.found)}, not ${cash(k.asked)}`)).join(' and ')}. On record: ${facts}.` };
   }
   const what = po ? `order ${po}` : 'this order';
   const head = readOrder(String(question || '').split(/\bHEADER,/)[0]), sheet = orderSheet(question, { currency: head.currency || 'USD', amount: head.money[0]?.value ?? null });
   if (sheet) return { ...base, verified: sheet.ok, status: sheet.status, amount: sheet.amount, currency: head.currency || 'USD', checks: sheet.checks.map(({ check, ok, say }) => ({ check, ok, found: say })), basis: 'the record quoted in the question', answer: `${sheet.ok ? 'VERIFIED on the record quoted in the question' : 'NOT VERIFIED'}: for ${what}, ${sheet.say}` };
+  const fromRecord = (quoted) => { const { say, check, ...q } = quoted; return { ...base, ...q, currency: q.currency || null, checks: (q.checks || [{ check, ok: q.verified, say }]).map(({ check, ok, say }) => ({ check, ok, found: say })), basis: 'the record quoted in the question' }; };
+  const quoted = quotedOrder(question, { po, vendor: askedVendor }, readOrder(question));
+  if (quoted) return fromRecord(quoted);
   const s = checkStated(question, { po, vendor: askedVendor, amount });
   if (s) {
     const tail = s.notes.length ? ` ${s.notes.join(' ')}` : '';
@@ -319,6 +335,8 @@ export async function checkOrder({ po_number, vendor, amount, question } = {}, {
       : `${s.ok ? `VERIFIED on ${s.basis === 'the record quoted in the question' ? s.basis : 'the stated figures'}` : 'NOT VERIFIED'}: ${s.yesNo ? `${s.ok ? 'yes' : 'no'}, ` : ''}for ${what}, ${s.say.join('; ')}.${tail}`;
     return { ...base, verified: s.ok, status: s.status, amount: s.amount ?? null, currency: s.currency, checks: s.checks.map(({ check, ok, say }) => ({ check, ok, found: say })), basis: s.basis, answer };
   }
+  const total = askedTotal(question, { po, vendor: askedVendor }, readOrder(question));
+  if (total) return fromRecord(total);
   // nothing could be compared: say what was given, and never call it missing when it was stated
   const o = readOrder(question), flag = flagIn(o.text, null, true), given = o.money[0] ? cash(o.money[0].value, o.currency || 'USD') : null;
   if (flag) return { ...base, status: 'needs_review', amount: null, answer: `NOT VERIFIED: for ${what}${askedVendor ? ` (${askedVendor})` : ''}, the question says "${flag}" and nothing else given settles that, so it cannot be confirmed or released on what is given.` };

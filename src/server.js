@@ -22,7 +22,7 @@ import { LinkChecks, linkLabel } from './asklens.js';
 import { answerSla, abstainSla, shortView, ERROR_STATUS } from './miner.js';
 import { answerTerms, termsView } from './slaterms.js';
 import { register as linksRegister, answerLinks, linksView } from './links.js';
-import { recordAt, recordView, outageHistory, historyView, wantsProbe, pastNote } from './provider.js';
+import { recordAt, recordView, outageHistory, historyView, wantsProbe, pastNote, unknownPast } from './provider.js';
 import { answerStated } from './statedcheck.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
@@ -472,6 +472,8 @@ const server = http.createServer(async (req, res) => {
           // every reply carries the fields the miner file maps, empty when nothing was measured
           const blank = kind === 'record' ? { is_up: null, url: a.url ?? null, status_code: null, latency_ms: null, error: null } : { healthy: null, url: a.url ?? null, status_code: null, latency_ms: null, content_type: null };
           const view = full ? { ...a } : { ...blank, ...(kind === 'record' ? uptimeAnswer(a) : apiHealthAnswer(a)) }, note = pastNote(q);
+          const unknown = full ? null : unknownPast(q, view);
+          if (unknown) return send(unknown);
           if (note && view.answer) view.answer = note.figure ? `${note.text} ${view.answer}` : `${view.answer} ${note.text}`;
           return send(view);
         }
