@@ -4,6 +4,36 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
+// A full disk can stop a write halfway and leave an empty or cut-off file. The file name carries the hash of its bytes, so
+// a copy that does not hold exactly these bytes is replaced; the new one appears only once it is written in full.
+function writeWhole(file, buf) {
+  try { if (fs.readFileSync(file).equals(buf)) return; } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  const tmp = `${file}.${process.pid}.tmp`;
+  try {
+    fs.writeFileSync(tmp, buf, { flush: true });
+    fs.renameSync(tmp, file);
+  } catch (e) {
+    fs.rmSync(tmp, { force: true });
+    throw e;
+  }
+}
+
+// Adds one line, or nothing: a line cut off by a full disk is taken back, so the index stays readable.
+function appendWhole(file, line) {
+  const buf = Buffer.from(line);
+  const fd = fs.openSync(file, 'a');
+  let before = 0, done = 0;
+  try {
+    before = fs.fstatSync(fd).size;
+    while (done < buf.length) done += fs.writeSync(fd, buf, done);
+  } catch (e) {
+    if (done && fs.fstatSync(fd).size === before + done) fs.ftruncateSync(fd, before);
+    throw e;
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 export class Archive {
   constructor(root = process.env.MONEYOWED_DATA || 'data') {
     this.root = path.resolve(root, 'archive');
@@ -20,9 +50,9 @@ export class Archive {
     const dir = path.join(this.root, vendor, day);
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, `${safe}.${sha256.slice(0, 12)}`);
-    if (!fs.existsSync(file)) fs.writeFileSync(file, buf);
+    writeWhole(file, buf);
     const rec = { vendor, name, sha256, fetched_at: fetchedAt, bytes: buf.length, path: path.relative(this.root, file), ...meta };
-    fs.appendFileSync(this.indexFile, JSON.stringify(rec) + '\n');
+    appendWhole(this.indexFile, JSON.stringify(rec) + '\n');
     return rec;
   }
 

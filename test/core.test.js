@@ -148,3 +148,18 @@ test('archive keeps bytes, hashes them, and refuses a file changed on disk', () 
   fs.writeFileSync(path.join(dir, 'archive', rec.path), 'tampered');
   assert.throws(() => a.read(rec), /changed on disk/);
 });
+
+test('archive replaces an empty or cut-off copy left by a full disk', () => {
+  const dir = tmpDir('mo-');
+  const a = new Archive(dir);
+  const rec = a.save('github', 'components.json', '{"components":[]}');
+  const file = path.join(dir, 'archive', rec.path);
+  for (const broken of ['', '{"compo']) {
+    fs.writeFileSync(file, broken);
+    assert.throws(() => a.read(rec), /changed on disk/);
+    const again = a.save('github', 'components.json', '{"components":[]}');
+    assert.equal(again.path, rec.path);
+    assert.equal(a.read(again).toString(), '{"components":[]}');
+  }
+  assert.deepEqual(fs.readdirSync(path.dirname(file)), [path.basename(file)]);
+});
