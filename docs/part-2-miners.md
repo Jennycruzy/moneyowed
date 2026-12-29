@@ -484,4 +484,4 @@ A source that does not answer is named in the reply. It is never read as "no" or
 
 ## Entry tests
 
-Telegraph asks a new miner up to five questions and needs three good answers. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765, 7770, 7775 and 7777 have passed. 7764 passed on its second try and 7776 has not passed yet: after a miss, the answers are corrected and the same registration is updated (`update_tx` in its record). 7723, 7763, 7771, 7778 and 7780 are waiting for their first. 7115 was let in without being graded.
+Telegraph asks a new miner up to five questions and needs three good answers. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765, 7770, 7775, 7777 and 7780 have passed. 7764 passed on its second try and 7776 has not passed yet: after a miss, the answers are corrected and the same registration is updated (`update_tx` in its record). 7723, 7763, 7771 and 7778 are waiting for their first. 7115 was let in without being graded.
