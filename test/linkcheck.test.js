@@ -38,3 +38,7 @@ test('a long list is searched by fingerprint, and a hostile question is read qui
   const n = await names(Array.from({ length: 50000 }, (_, i) => `n${i}.com`)); assert.equal(n.size, 50000); assert.ok(n.has('n49999.com') && !n.has('n50000.com'));
   for (const x of ['a.', 'a-', 'http://', 'http://a', '1.', 'a@', 'a.b/', '[.]', 'é.', '12/94 ']) { const s = Date.now(); await run(x.repeat(8000 / x.length)); assert.ok(Date.now() - s < 700, `${x} took ${Date.now() - s} ms`); }
 });
+
+test('true or false, how many, and why .zip is risky are answered first', async () => {
+  assert.match((await run('Is https://bbc.co.uk safe? Answer safe true or false.')).answer, /^SAFE: TRUE, as far as these sources show\. NOT LISTED/); assert.match((await run('How many databases flag https://bbc.co.uk?')).answer, /^0 of 7 sources flag it/); assert.match((await run('`https://company.com@invoice-pdf.zip`: Why are `.zip` and `.mov` TLDs flagged as elevated phishing risk?')).answer, /^WHY \.zip/);
+});

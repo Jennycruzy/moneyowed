@@ -275,7 +275,7 @@ export async function answerApiHealth(q, { now = new Date() } = {}) {
   const reasons = [];
   if (r.error) reasons.push(r.error);
   else if (r.status >= 500) reasons.push(`server error HTTP ${r.status}`);
-  else if (REFUSED[r.status]) reasons.push(`HTTP ${r.status}: ${REFUSED[r.status]}`);
+  else if (REFUSED[r.status]) reasons.push(`HTTP ${r.status}: ${REFUSED[r.status]}${/\/graphql\/?$/.test(new URL(url).pathname) && json?.valid ? '. A GraphQL address expects a POST with a query, often with a token, so refusing a plain request with a well-formed JSON message is its normal behaviour and speaks for a working API' : ''}`);
   else if (r.status >= 400) reasons.push(`client error HTTP ${r.status} (the endpoint answers; the request was refused)`);
   if (r.latency_ms > SLOW_MS) reasons.push(`slow: ${r.latency_ms} ms (over ${SLOW_MS} ms)`);
   const asked = String(q.question || q.query || q.prompt || ''), fine = r.status != null && r.status < 400, off = !r.error && switchedOff(r);

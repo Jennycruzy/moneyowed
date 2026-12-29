@@ -79,6 +79,7 @@ What every file does, and every web address the server answers. For the question
 | [pocheck.js](../src/pocheck.js) | 7116: purchase order checks |
 | [ordersheet.js](../src/ordersheet.js) | 7116: an order quoted as an ERP export |
 | [orderextract.js](../src/orderextract.js) | 7116: an order quoted as a labelled extract |
+| [quotes.js](../src/quotes.js) | 7116: supplier quotes brought to one unit |
 | [orderrecords.js](../src/orderrecords.js) | 7116: order records in the question |
 | [provider.js](../src/provider.js) | 7141 and 7142: a provider's own incident record |
 | [statusstore.js](../src/statusstore.js) | 7141 and 7142: how that record is kept |
@@ -199,6 +200,7 @@ What every file does, and every web address the server answers. For the question
 | [provider](../test/provider.test.js) | the provider record |
 | [provider-routes](../test/provider-routes.test.js) | its web routes |
 | [quoted-extracts](../test/quoted-extracts.test.js) | records quoted in a question |
+| [quotes](../test/quotes.test.js) | supplier quotes |
 | [readiness](../test/readiness.test.js) | the readiness check |
 | [registry](../test/registry.test.js) | company registers |
 | [renewal](../test/renewal.test.js) | the renewal pack |
