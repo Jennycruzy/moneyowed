@@ -187,7 +187,7 @@ curl -sG $B/vendor --data-urlencode "question=Vet Microsoft Corporation (EIN 91-
 | Check | Source | What it cannot settle |
 |---|---|---|
 | Tax number | EU VIES; Australian ABN and ACN through the LEI register and federal contract notices; US EIN through the company's SEC record; UK VAT by check digits | some EU countries hide the holder's name; the IRS publishes no lookup for unlisted companies; a UK number is not looked up at HMRC |
-| Registration | the global LEI register (GLEIF), or the SEC record for a US-listed company | many real companies have no LEI, so "not found" proves nothing |
+| Registration | the global LEI register (GLEIF), the SEC record for a US-listed company, and for 13 countries the company's own national register (the one 7765 reads), by the company number inside the VAT number where there is one | outside those countries many real companies have no LEI, so "not found" proves nothing |
 | Bank account | IBAN check digits, and whether the stated holder is the vendor | who owns an account is not public: the bank must confirm it |
 | Sanctions | US OFAC SDN list and UN Security Council list, names and listed aliases, read daily | spelling variants, owners, and the EU and UK lists |
 | Certificates | none open | always reported as needing the certificate |
@@ -409,7 +409,7 @@ The web routes of all of them are in [src/server.js](../src/server.js), and [tes
 | 7141, 7142 | the providers' own status pages | stored, every hour |
 | 7115 | the figures in the question | nothing is fetched |
 | 7716 | SEC EDGAR | live |
-| 7723 | EU VIES, GLEIF, SEC EDGAR, AusTender, and the US and UN sanctions lists | live; the lists are fetched when needed and kept for a day |
+| 7723 | EU VIES, GLEIF, SEC EDGAR, the national registers of 7765, AusTender, and the US and UN sanctions lists | live; the lists are fetched when needed and kept for a day |
 | 7761 | OFAC, EU, UN and UK lists, each from its publisher | stored, twice a day |
 | 7762 | NVD, the CVE record, CISA KEV, FIRST EPSS | live, KEV kept for 6 hours |
 | 7763 | NVD, the CVE record, CISA KEV | live, each kept for 6 hours |

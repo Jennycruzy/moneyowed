@@ -4,6 +4,7 @@
 // checked with the reason. Nothing is estimated, a name match is never called proof, and "not checked" is never "clear".
 import fs from 'node:fs';
 import path from 'node:path';
+import { answerRegistry } from './registry.js';
 import { findCompany } from './filings.js';
 
 const HEAD = { 'user-agent': 'vendor-check/1.0', accept: 'application/json' }, memo = new Map();
@@ -80,7 +81,8 @@ export function pastedEntries(text) {
   return rows.length > 1 ? rows : null;
 }
 
-export async function answerVendor(q = {}, { fetcher, sanctions, supplier, now = new Date() } = {}) {
+const HOME = { GB: 'the United Kingdom', IE: 'Ireland', NO: 'Norway', FR: 'France', FI: 'Finland', CZ: 'the Czech Republic', SK: 'Slovakia', PL: 'Poland', EE: 'Estonia', LV: 'Latvia', CH: 'Switzerland', SG: 'Singapore', BR: 'Brazil' };
+export async function answerVendor(q = {}, { fetcher, sanctions, supplier, register = fetcher ? null : answerRegistry, now = new Date() } = {}) {
   const v = readVendor(q), checks = [], add = (check, result, say, more = {}) => checks.push({ check, result, say, ...more }); let abnName = null, regName = null, regAddr = null, regId = null, taxValid = null;
   const named = v.vendor, down = (e) => `did not answer (${/abort|timeout/i.test(e.message) ? 'timed out' : e.message})`;
   const pasted = pastedEntries(v.text); if (pasted) {
@@ -155,6 +157,15 @@ export async function answerVendor(q = {}, { fetcher, sanctions, supplier, now =
     if (wait) { const d = wait.ein.replace(/\D/g, ''); delete wait.ein; if (ok && /[1-9]/.test(ein)) { taxValid = ein === d; wait.result = taxValid ? 'passed' : 'failed'; wait.say = taxValid ? `EIN ${v.ein} is the one ${s.name} gives in its SEC record` : `EIN ${v.ein} is not the one ${s.name} gives in its SEC record`; if (!taxValid) wait.kind = 'mismatch'; } else { wait.result = 'not_checked'; wait.say = `EIN ${v.ein} cannot be confirmed: the IRS publishes no lookup${ok ? '' : ', and no SEC filer matches the name'}`; } }
     const r = checks.find((c) => c.check === 'registration'); if (ok && s.tickers?.length && r.result === 'not_checked') { r.result = 'passed'; r.say = `${s.name} is an SEC-registered company (${s.tickers[0]}, company number ${+s.cik})${s.stateOfIncorporation ? `, incorporated in ${s.stateOfIncorporation}` : ''}`; regName ||= s.name; regAddr ||= at; }
   } else if (wait) { delete wait.ein; wait.result = 'not_checked'; wait.say = `EIN ${v.ein} cannot be confirmed without a company name`; }
+
+  // ---- most companies have no LEI: the country's own register settles those, by number where the VAT number carries it
+  const rc = checks.find((c) => c.check === 'registration'), land = v.vat ? v.vat.land.slice(0, 2) : v.land, no = v.vat && { FR: v.vat.n.slice(-9), CZ: v.vat.n, FI: `${v.vat.n.slice(0, 7)}-${v.vat.n.slice(7)}` }[land]; if (register && rc?.result === 'not_checked' && HOME[land] && (named || no) && !regId) {
+    let r = null; try { r = await register({ question: no ? `Look up company number ${no} in ${HOME[land]}` : `Look up ${named} in ${HOME[land]}` }, { now }); if (r?.status !== 'found' && no && named) r = await register({ question: `Look up ${named} in ${HOME[land]}` }, { now }); } catch { /* the LEI result stands */ }
+    if (r?.status === 'found' && r.legal_name && r.registration_id) { const byNo = no && String(r.registration_id).replace(/\D/g, '') === no.replace(/\D/g, ''), tell = `company number ${r.registration_id}${r.incorporated ? `, registered on ${r.incorporated}` : ''}${r.registered_address ? `, ${r.registered_address}` : ''}`, src = `the official register of ${HOME[land]}`;
+      if (byNo && named && !like(r.legal_name, named)) { rc.result = 'failed'; rc.kind = 'mismatch'; rc.say = `the company number inside VAT number ${land}${v.vat.n} belongs to ${r.legal_name} in ${src}, not ${named}`; }
+      else if (byNo || same(r.legal_name, named)) { const ok = r.active !== false; if (byNo || hasEnd(named)) { regId = r.registration_id; regName ||= r.legal_name; regAddr ||= r.registered_address; rc.result = ok ? 'passed' : 'failed'; rc.say = `${r.legal_name} is ${ok ? 'an active company' : `recorded as ${r.company_status || 'not active'}`} in ${src} (${tell})`; const age = r.incorporated && ok ? (now - Date.parse(r.incorporated)) / 864e5 : null; if (age != null && age < 400) rc.say += `. It is young, about ${Math.max(1, Math.round(age / 30))} months old, so ask for a trading history`; } else rc.say = `${r.legal_name} is in ${src} (${tell}), but a bare name does not show it is this vendor`; }
+      const tax = checks.find((c) => c.check === 'tax number'); if (byNo && rc.kind !== 'mismatch' && tax?.result === 'failed' && land === 'FR') tax.say += `. The number is built on the right company number (${no}) for ${r.legal_name}, so the company is real, but VIES does not hold it as registered for trade between EU countries: ask the vendor or its tax office before treating the VAT on the invoice as good`; }
+  }
 
   // ---- bank account and certificates
   if (v.iban) { const id = v.iban.replace(/\s/g, ''); if (!ibanOk(v.iban)) add('bank account', 'failed', `IBAN ${id} fails its own check digits, so a payment to it would be rejected`); else if (v.holder && named && !like(v.holder, named)) add('bank account', 'failed', `the account is stated to be held by ${v.holder}, not ${named}`, { kind: 'mismatch' }); else add('bank account', 'not_checked', `IBAN ${id} is correctly formed (${id.slice(0, 2)}), but who owns it is not public: ${v.holder ? `the holder is stated as ${v.holder}, which still needs the bank's confirmation` : 'ask the bank for a confirmation of the account holder'}`); if (named && regAddr && id.slice(0, 2) !== v.land && v.land && ibanOk(v.iban)) checks.at(-1).say += `. The account is in ${id.slice(0, 2)} while the vendor is in ${v.land}`; }
