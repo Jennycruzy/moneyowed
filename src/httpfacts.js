@@ -16,8 +16,16 @@ const FACTS = {
   503: ['Service Unavailable', 'the server is temporarily overloaded or in maintenance, and the reply may carry Retry-After', 'unhealthy for now, and expected to recover'],
   504: ['Gateway Timeout', 'a gateway or proxy did not get a reply in time from the server behind it', 'unhealthy; the front answers and the server behind it is too slow or down'],
 };
+// questions about how health checks work, each answered only when the question is plainly that one
+const CONCEPTS = [
+  [/\blive(?:ness|z)\b[^?]*\bread(?:iness|yz)\b|\bread(?:iness|yz)\b[^?]*\blive(?:ness|z)\b/i, 'A liveness probe asks whether the process should be restarted; a readiness probe asks whether it can take traffic now. A failed liveness probe leads to a restart. A failed readiness probe only takes the instance out of the load balancer until it passes. Liveness should not test databases or other dependencies, because their outage would restart healthy processes; readiness may test the ones needed to serve a request.'],
+  [/\b200\b[^?]*["'“]?status["'”]?\s*[:=]?\s*["'“]?(?:degraded|down|fail(?:ed|ing)?|unhealthy|error|critical)\b|\bbody\b[^?]*\b(?:says|reports|contains|shows)\b[^?]*\b(?:degraded|down|fail(?:ed|ing)?|unhealthy|error)\b[^?]*\b200\b/i, 'Not healthy. The HTTP 200 shows only that the health endpoint answered; the body is the service\'s own report, and it reports a problem. Treat it as degraded, or as down if the body says down or failed: read the body, name the failing component and alert on it. A monitor that looks only at the status code would miss this, so the endpoint should also return 503 when it cannot serve.'],
+  [/\bfollow\b[^?]*\bredirects?\b|\bredirects?\b[^?]*\bfollow/i, 'Follow the redirect and judge the final reply, with a limit on the number of hops, and record the first status and the final address. A redirect alone shows that the server answers, not that the resource works. If the endpoint is an API that should not redirect, report the unexpected 3xx as a fault: it is often a login page or an old address.'],
+];
 export function httpFact(t) {
-  if (/https?:\/\//i.test(t) || !/\?/.test(t) || !/\b(?:per|under|according to|by)\b[^.?]{0,40}\b(?:rfc|spec\w*|standard)\b|\bwhat (?:should|does|do|must|can)\b|\bdoes\b[^?]*\bmean\b/i.test(t)) return null;
+  if (/https?:\/\//i.test(t) || !/\?/.test(t)) return null;
+  for (const [re, say] of CONCEPTS) if (re.test(t)) return say;
+  if ( !/\b(?:per|under|according to|by)\b[^.?]{0,40}\b(?:rfc|spec\w*|standard)\b|\bwhat (?:should|does|do|must|can)\b|\bdoes\b[^?]*\bmean\b/i.test(t)) return null;
   if (/\bgraphql\b/i.test(t) && /\berrors?\b/i.test(t) && /\bdata\b/i.test(t) && /\b200\b/.test(t)) return 'An HTTP 200 alone shows only that the server answered; it does not show that the GraphQL operation succeeded. With a non-null data entry and an errors entry together the result is a partial success: some fields resolved and others failed. A health check should parse the body and treat any errors entry as degraded, not healthy, and should name the failing paths.';
   const codes = [...new Set((t.match(/\b[2-5]\d\d\b/g) || []))]; if (codes.length !== 1 || !FACTS[codes[0]]) return null;
   if (!new RegExp(`\\b(?:HTTP|status|code|returns?|gets?|got|a|an)\\s+(?:a\\s+|an\\s+)?${codes[0]}\\b|\\b${codes[0]}\\s+${FACTS[codes[0]][0]}`, 'i').test(t)) return null;

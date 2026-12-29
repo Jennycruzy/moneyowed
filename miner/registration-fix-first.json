@@ -1,0 +1,12 @@
+{
+ "intent": "VULNERABILITY_TRIAGE_GENERAL",
+ "slug": "moneyowed-fix-first",
+ "registration_id": "7762",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x1cf0b70bd0a513b097ddd302e9a6f4c4abef637798b82f9d4f775c6cf37ebecc",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-triage.yaml",
+ "yaml_sha256": "65ba924d05e6e56e2432bdef78c3aec80729f2fc1d50b9564c6226d840607fcd",
+ "registered_on": "2026-12-29"
+}

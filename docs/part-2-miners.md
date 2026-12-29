@@ -1,8 +1,8 @@
-# The seven Part 2 miners
+# The eight Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs seven facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, and whether a party is under sanctions. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs eight facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, and which vulnerability to fix first. Each miner answers one of them.
 
-All seven are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+All eight are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
 
 | Miner | Answers | Telegraph intent | Endpoint | Registration |
 |---|---|---|---|---|
@@ -13,6 +13,7 @@ All seven are plain code over public records or the figures in the question. No 
 | 7716 `moneyowed-filing-record` | whether a company has filed it with the SEC, when it was accepted, and the figures it reported | `REGULATORY_FILING_MONITOR_GENERAL` | `/miner/filings` | [yaml](../miner/moneyowed-filing-record.yaml), [record](../miner/registration-filing-record.json) |
 | 7723 `moneyowed-vendor-check` | whether a supplier is who it says it is: tax number, registration, bank account, sanctions | `VENDOR_VERIFY_GENERAL` | `/miner/vendor` | [yaml](../miner/moneyowed-vendor-check.yaml), [record](../miner/registration-vendor-check.json) |
 | 7761 `moneyowed-sanctions-check` | whether a person, company, ship or wallet is on the US, EU, UN or UK sanctions lists | `SANCTIONS_SCREENING_MATCH_GENERAL` | `/miner/sanctions` | [yaml](../miner/moneyowed-sanctions-check.yaml), [record](../miner/registration-sanctions-check.json) |
+| 7762 `moneyowed-fix-first` | which vulnerability to fix first, and why | `VULNERABILITY_TRIAGE_GENERAL` | `/miner/triage` | [yaml](../miner/moneyowed-fix-first.yaml), [record](../miner/registration-fix-first.json) |
 
 Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142 and 7716 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
 
@@ -50,6 +51,21 @@ curl -sG $B/sanctions --data-urlencode "question=Is wallet 0x098B716B8Aaf2151299
 - A birth date or country in the question is held against the entry. The same name with another birth date is a likely false positive, with the reason.
 - When the question gives the shares of blocked owners, they are added up under the US 50 percent rule. Owners are not looked up.
 - A name match is for review, not proof of identity. PEP lists, adverse media and other countries' lists are not covered.
+
+## Which vulnerability do we fix first?
+
+`/miner/triage` puts CVEs or findings in the order to fix them, with the reason for each place.
+
+```bash
+curl -sG $B/triage --data-urlencode "question=CVE-2024-3094 on an internal build server and CVE-2023-34362 on an internet-facing file transfer host: what do we patch first?"
+curl -sG $B/triage --data-urlencode "question=We can only patch two this week: Log4Shell, Heartbleed, Spring4Shell, PrintNightmare. Which two?"
+```
+
+- CVSS is the NVD primary score. When NVD has none, or does not answer, the vendor's or the CVE record's score is given and named as such.
+- Known exploitation and ransomware use come from the CISA KEV catalogue, the chance of exploitation from FIRST EPSS.
+- One fixed rule, in [src/triage.js](../src/triage.js) (tests in [test/triage.test.js](../test/triage.test.js)): known exploitation weighs most, then exposure, asset value, EPSS and CVSS. An order by CVSS or EPSS alone is given when asked for.
+- Where a system sits (internet-facing, internal, not in use) is taken from the question. When it is not stated, the answer says that it would change the order.
+- A CVE with no record is named and never scored. The miner does not scan systems.
 
 ## Is this supplier who it says it is?
 

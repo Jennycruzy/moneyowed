@@ -258,6 +258,8 @@ export function uptimeView(a) {
   };
 }
 
+// the server is up and turned this check away: that is about access, and says nothing about an outage
+const REFUSED = { 401: 'the server is up and asks for credentials this check does not have; not an outage', 403: 'the server is up and refused this automated check; not an outage, and it does not show whether other visitors are served', 429: 'the server is up and is limiting the rate of requests; not an outage' };
 export async function answerApiHealth(q, { now = new Date() } = {}) {
   const { url, text } = targetFrom(q);
   if (!url) return notChecked('API HEALTH', q, 'no endpoint address was given to check');
@@ -273,13 +275,14 @@ export async function answerApiHealth(q, { now = new Date() } = {}) {
   const reasons = [];
   if (r.error) reasons.push(r.error);
   else if (r.status >= 500) reasons.push(`server error HTTP ${r.status}`);
+  else if (REFUSED[r.status]) reasons.push(`HTTP ${r.status}: ${REFUSED[r.status]}`);
   else if (r.status >= 400) reasons.push(`client error HTTP ${r.status} (the endpoint answers; the request was refused)`);
   if (r.latency_ms > SLOW_MS) reasons.push(`slow: ${r.latency_ms} ms (over ${SLOW_MS} ms)`);
   const asked = String(q.question || q.query || q.prompt || ''), fine = r.status != null && r.status < 400, off = !r.error && switchedOff(r);
   const faults = [];
   if (off) { reasons.length = 0; faults.push(off); }
   if (fine && json?.valid && json.error) faults.push(`the status says success but the body reports an error (${json.error})`);
-  if (fine && ctype && !/json/i.test(ctype) && !r.truncated && /\bJSON\b/i.test(asked) && !/[{[]\s*"/.test(asked)) { let ok = false; try { JSON.parse(r.body); ok = true; } catch { /* not JSON */ } if (!ok) faults.push(`JSON was asked for but the reply is ${ctype}`); }
+  if (fine && ctype && !/json/i.test(ctype) && (!r.truncated || /html/i.test(ctype)) && /\bJSON\b/i.test(asked) && !/[{[]\s*"/.test(asked)) { let ok = false; try { JSON.parse(r.body); ok = true; } catch { /* not JSON */ } if (!ok) faults.push(`JSON was asked for but the reply is ${ctype}`); }
   // "contains an object with a 'name' and 'email' field"
   const names = /\b(?:fields?|keys?|propert(?:y|ies))\b/i.test(asked) ? [...asked.matchAll(/['"‘“]([A-Za-z_]\w{0,40})['"’”]/g)].map((m) => m[1]) : [];
   if (fine && json?.valid && json.all && !json.error) { const gone = names.filter((k) => !json.all.includes(k)); if (gone.length) faults.push(`the body has no ${gone.map((k) => `"${k}"`).join(' or ')} field`); }
@@ -334,7 +337,7 @@ export function apiHealthAnswer(a) {
   const st = a.check.result;
   let s = a.status_code == null
     ? `${a.url} is ${st}: it did not answer (${a.check.reasons[0]}).${dnsLine(a)}`
-    : `${a.url} is ${st}: it answered HTTP ${a.status_code} in ${a.latency_ms} ms${a.content_type ? ` with ${a.content_type}` : ''}${a.json ? (a.json.valid ? `, and the body is valid JSON${a.json.type === 'object' && a.json.keys ? `: an object with ${a.json.keys.length}${a.json.keys.length >= 8 ? ' or more' : ''} top-level field${a.json.keys.length === 1 ? '' : 's'} (${a.json.keys.join(', ')})` : a.json.type === 'array' ? ' (an array)' : ''}` : a.json.valid === false ? ', but the body is not valid JSON' : `; the body is ${Math.round(a.json.bytes / 1024)} KB, longer than the 64 KB read, so its JSON was not checked`) : ''}.`;
+    : `${a.url} ${REFUSED[a.status_code] && st === 'degraded' ? 'is reachable, but its health is not confirmed' : `is ${st}`}: it answered HTTP ${a.status_code} in ${a.latency_ms} ms${a.content_type ? ` with ${a.content_type}` : ''}${a.json ? (a.json.valid ? `, and the body is valid JSON${a.json.type === 'object' && a.json.keys ? `: an object with ${a.json.keys.length}${a.json.keys.length >= 8 ? ' or more' : ''} top-level field${a.json.keys.length === 1 ? '' : 's'} (${a.json.keys.join(', ')})` : a.json.type === 'array' ? ' (an array)' : ''}` : a.json.valid === false ? ', but the body is not valid JSON' : `; the body is ${Math.round(a.json.bytes / 1024)} KB, longer than the 64 KB read, so its JSON was not checked`) : ''}.`;
   const other = a.check.reasons.filter((r) => !(a.status_code == null && r === a.check.reasons[0]));
   if (other.length) s += ` Problems: ${other.join('; ')}.`;
   else if (a.status_code != null) s += ' No problems found.';

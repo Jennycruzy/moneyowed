@@ -1,0 +1,160 @@
+// Which vulnerability to fix first. Severity is read from NVD, known exploitation from CISA's KEV catalogue and the chance
+// of exploitation from FIRST's EPSS; what the question says about each asset is weighed with them by one stated rule.
+// Findings with no CVE number are ranked on the figures the question gives. No language model; nothing missing is guessed.
+import fs from 'node:fs';
+import path from 'node:path';
+
+const UA = { 'user-agent': 'vuln-triage/1.0', accept: 'application/json' }, DAY = 864e5, HOUR = 36e5;
+const NVD = 'https://services.nvd.nist.gov/rest/json/cves/2.0?cveIds=', EPSS = 'https://api.first.org/data/v1/epss?cve=', KEV = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', ORG = 'https://cveawg.mitre.org/api/cve/';
+// names given by their finders; only ones with a single main CVE
+const NICK = { log4shell: 'CVE-2021-44228', heartbleed: 'CVE-2014-0160', shellshock: 'CVE-2014-6271', eternalblue: 'CVE-2017-0144', bluekeep: 'CVE-2019-0708', zerologon: 'CVE-2020-1472', printnightmare: 'CVE-2021-34527', proxylogon: 'CVE-2021-26855', spring4shell: 'CVE-2022-22965', follina: 'CVE-2022-30190', 'dirty pipe': 'CVE-2022-0847', 'dirty cow': 'CVE-2016-5195', pwnkit: 'CVE-2021-4034', regresshion: 'CVE-2024-6387', 'citrix bleed': 'CVE-2023-4966', citrixbleed: 'CVE-2023-4966', looney: 'CVE-2023-4911', ghostcat: 'CVE-2020-1938', react2shell: 'CVE-2025-55182' };
+const band = (s) => (s >= 9 ? 'critical' : s >= 7 ? 'high' : s >= 4 ? 'medium' : s > 0 ? 'low' : 'none');
+const pct = (e) => { const p = e * 100; return p >= 99.95 ? 'over 99.9%' : p >= 10 ? `${p.toFixed(1)}%` : p >= 0.1 ? `${p.toFixed(1)}%` : 'under 0.1%'; };
+
+// ---- the public records, each kept for a day so that a source that is down does not lose what was read
+const mem = new Map(); let kev = null, kevBusy = null;
+const dir = () => path.join(process.env.MONEYOWED_DATA || 'data', 'triage');
+const save = (n, v) => { try { fs.mkdirSync(dir(), { recursive: true }); const f = path.join(dir(), n); fs.writeFileSync(`${f}.new`, JSON.stringify(v)); fs.renameSync(`${f}.new`, f); } catch { /* the answer does not depend on it */ } };
+async function getJson(url, ms = 9000) { const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }
+export function readKev(d) { return { day: String(d.dateReleased || '').slice(0, 10), of: Object.fromEntries((d.vulnerabilities || []).map((v) => [v.cveID, { added: v.dateAdded, due: v.dueDate, ransom: /^known$/i.test(v.knownRansomwareCampaignUse || ''), name: `${v.vendorProject} ${v.product}`.trim() }])) }; }
+async function loadKev() {
+  if (kev && Date.now() - kev.at < 6 * HOUR) return kev;
+  kevBusy ||= (async () => {
+    try { const k = readKev(await getJson(KEV, 12000)); if (Object.keys(k.of).length < 1000) throw new Error('short file'); kev = { ...k, at: Date.now() }; save('kev.json', kev); }
+    catch (e) { if (!kev) { try { kev = JSON.parse(fs.readFileSync(path.join(dir(), 'kev.json'), 'utf8')); } catch { /* none kept */ } } if (!kev) throw e; }
+    return kev;
+  })().finally(() => { kevBusy = null; });
+  return kevBusy;
+}
+export function readNvd(c) {
+  const m = c.metrics || {}, all = [...(m.cvssMetricV31 || []), ...(m.cvssMetricV30 || [])], own = all.find((x) => x.type === 'Primary') || all[0] || (m.cvssMetricV40 || [])[0] || (m.cvssMetricV2 || [])[0], text = (c.descriptions || []).find((d) => d.lang === 'en')?.value || '';
+  return { id: c.id, state: /reject/i.test(c.vulnStatus || '') ? 'rejected' : 'published', cvss: own ? own.cvssData.baseScore : null, version: own ? own.cvssData.version : null, vector: own ? own.cvssData.vectorString : null, by: !own ? null : own.source === 'nvd@nist.gov' ? 'NVD' : own.source, other: all.filter((x) => x !== own && x.cvssData.baseScore !== own?.cvssData.baseScore).map((x) => ({ by: x.source, cvss: x.cvssData.baseScore }))[0] || null, text: text.replace(/\s+/g, ' ').trim(), published: String(c.published || '').slice(0, 10) };
+}
+export function readOrg(d) {
+  const c = d.containers?.cna || {}, ms = [c, ...(d.containers?.adp || [])].flatMap((x) => x.metrics || []).map((x) => x.cvssV3_1 || x.cvssV3_0 || x.cvssV4_0).filter(Boolean), m = ms[0];
+  return { id: d.cveMetadata.cveId, state: /reject/i.test(d.cveMetadata.state || '') ? 'rejected' : 'published', cvss: m ? m.baseScore : null, version: m ? m.version : null, vector: m ? m.vectorString : null, by: m ? 'the CVE record' : null, other: null, text: ((c.descriptions || []).find((x) => /^en/.test(x.lang))?.value || '').replace(/\s+/g, ' ').trim(), published: String(d.cveMetadata.datePublished || '').slice(0, 10) };
+}
+// NVD allows a few requests a minute: its records are kept, used for a day, and used for a week when NVD does not answer
+const nvdKept = new Map(), fromNvd = (rows) => { for (const x of rows) { nvdKept.delete(x.id); nvdKept.set(x.id, x); } while (nvdKept.size > 6000) nvdKept.delete(nvdKept.keys().next().value); };
+const askNvd = async (ids, ms) => { const d = await getJson(NVD + ids.join(','), ms); const at = Date.now(), rows = (d.vulnerabilities || []).map((v) => ({ ...readNvd(v.cve), at })); fromNvd(rows); return rows; };
+export async function records(ids, { ask = askNvd, json = getJson } = {}) {
+  const out = new Map(), miss = [], now = Date.now(), have = new Map(), old = (i, d) => { const k = nvdKept.get(i); return k && now - k.at < d * DAY ? k : null; };
+  for (const i of ids) { const k = old(i, 1.5); if (k) have.set(i, k); }
+  const want = ids.filter((i) => !have.has(i)), cold = ids.filter((i) => !(mem.get(i)?.until > now));
+  const [, ep] = await Promise.all([want.length ? ask(want).then((g) => { for (const x of g) have.set(x.id, x); }).catch(() => null) : null, cold.length ? json(EPSS + cold.join(',')).then((d) => { for (const i of cold) mem.set(i, { p: null, until: now + 6 * HOUR }); for (const x of d.data) mem.set(x.cve, { p: +x.epss, until: now + 6 * HOUR }); return true; }).catch(() => false) : true]);
+  while (mem.size > 6000) mem.delete(mem.keys().next().value);
+  for (const i of want) if (!have.has(i) && old(i, 7)) have.set(i, old(i, 7));
+  // a record NVD does not give is asked for from the CVE programme itself
+  await Promise.all(want.filter((i) => !have.has(i)).slice(0, 25).map(async (i) => { try { have.set(i, { ...readOrg(await json(ORG + i)), at: now }); } catch (e) { miss.push({ id: i, why: /HTTP 404/.test(e.message) ? 'no such record' : 'not readable now' }); } }));
+  for (const [i, x] of have) out.set(i, { ...x, epss: mem.get(i)?.p ?? null, epssRead: ep || mem.has(i) });
+  return { out, miss };
+}
+// every CVE that CISA lists as exploited is read from NVD ahead of time, slowly, in the background
+export async function warmTriage() {
+  try {
+    if (!nvdKept.size) { try { fromNvd(JSON.parse(fs.readFileSync(path.join(dir(), 'nvd.json'), 'utf8'))); } catch { /* first start */ } }
+    const k = await loadKev(), ids = Object.keys(k.of).filter((i) => !(Date.now() - nvdKept.get(i)?.at < 0.8 * DAY)); let bad = 0;
+    for (let n = 0; n < ids.length && bad < 4; n += 50) { try { await askNvd(ids.slice(n, n + 50), 30000); } catch { bad++; } await new Promise((z) => setTimeout(z, 9000).unref()); }
+    if (ids.length) save('nvd.json', [...nvdKept.values()]);
+  } catch (e) { console.error('triage records:', e.message); }
+}
+
+// ---- what the question says about each finding
+const EXPOSED = /\b(?:internet[- ](?:facing|exposed|accessible|reachable)|public(?:ly)?[- ](?:facing|exposed|accessible|reachable)|external(?:ly)?[- ](?:facing|exposed)|exposed to the internet|public (?:\w+[- ]){0,2}(?:web ?)?(?:site|server|shop|store|portal|API|app(?:lication)?)|customer (?:portal|website)|customer[- ]facing|perimeter|edge (?:device|vpn|gateway|firewall)|DMZ)\b/i;
+const INSIDE = /\b(?:internal(?:[- ](?:only|facing))?|intranet|behind (?:a |the )?(?:vpn|firewall)|not (?:internet|externally|publicly)[- ]?(?:facing|exposed|reachable|accessible)|no internet (?:access|exposure)|lab|local(?:ly)? only)\b/i;
+const SHUT = /\b(?:air[- ]?gapped|isolated|not reachable|unreachable|decommission\w*|offline|powered off|disabled|feature (?:is )?(?:off|not used)|not (?:in use|used|loaded|called))\b/i;
+const VITAL = /\b(?:payments?|cardholder|billing|crown[- ]jewel|domain controller|active directory|identity provider|SSO|customer (?:data|database|records)|patient|PII|PHI|(?:mission|business)[- ]critical|(?:asset )?criticality(?: is)?[:=]? ?(?:very )?(?:high|critical|5|tier ?[01])|(?:high|critical)[- ](?:value|criticality)|tier[- ]?[01]\b|production database|core banking)\b/i;
+const MINOR = /\b(?:dev(?:elopment)?|test(?:ing)?|staging|sandbox|QA|lab|kiosk|(?:asset )?criticality(?: is)?[:=]? ?low|low[- ](?:value|criticality)|non[- ]?production|non[- ]?critical|demo)\b/i;
+const USED = /\b(?:(?:actively|being|known|currently|confirmed)[- ](?:being )?exploit(?:ed|ation)|exploited in the wild|active exploitation|in (?:the )?(?:CISA )?KEV|KEV[- ]listed|KEV: ?(?:yes|true|y)|on (?:the )?(?:CISA )?KEV)\b/i;
+const UNUSED = /\b(?:not (?:in |on )?(?:the )?(?:CISA )?KEV|KEV: ?(?:no|false|n)\b|no known exploit\w*|not (?:known to be |being )?(?:actively )?exploited|no (?:public )?exploit|no active exploitation|theoretical)\b/i;
+const POC = /\b(?:public (?:exploit|PoC)|exploit (?:code )?(?:is )?(?:available|public|exists)|proof[- ]of[- ]concept|PoC|metasploit|weaponi[sz]ed)\b/i;
+const NONE = { exposed: null, vital: null, used: null, poc: false, shut: false, cvss: null, epss: null };
+export function facts(s) {
+  const c = /\bCVSS(?:\s*v?[234](?:\.\d)?)?(?:\s+(?:base\s+)?score)?(?:\s*(?:of|is|:|=))?\s*(10(?:\.0)?|\d(?:\.\d)?)(?![\d.]*\d)/i.exec(s) || /\bscor(?:es|ed|e of|ing)\s+(?:it\s+)?(?:at\s+|a\s+)?(10\.0|\d\.\d)\b/i.exec(s) || /(?<![\d.])(10\.0|\d\.\d)\s*(?:CVSS|\/\s*10|\(?(?:critical|high|medium|low)\b)/i.exec(s) || /\b(?:critical|high|medium|low)\b[\s,:(]{0,3}(10\.0|\d\.\d)\b/i.exec(s);
+  const e = /\bEPSS(?:\s+(?:score|probability))?(?:\s*(?:of|is|:|=))?\s*(\d+(?:\.\d+)?|\.\d+)\s*(%?)/i.exec(s), bare = s.replace(new RegExp(UNUSED, 'gi'), ' '), shut = SHUT.test(s);
+  const inside = INSIDE.test(s), vital = VITAL.test(s), minor = MINOR.test(s);
+  return { exposed: inside || shut ? false : EXPOSED.test(s) ? true : null, vital: minor && !/\bcriticality\b/i.test(s) ? false : vital ? true : minor ? false : null, used: USED.test(bare) ? true : UNUSED.test(s) ? false : null, poc: POC.test(bare), shut, cvss: c ? +c[1] : null, epss: e ? (e[2] || +e[1] > 1 ? +e[1] / 100 : +e[1]) : null };
+}
+const clean = (x) => x.replace(/^[\s,;:.()–—-]+|[\s,;:(–—-]+$/g, '').replace(/^(?:and|then|also)\s+/i, '');
+// the words that belong to one CVE: after it when the first one is followed by its own detail, otherwise the words before it
+export function around(t, ids) {
+  const at = [...t.matchAll(/\bCVE-\d{4}-\d{4,7}\b/gi)].map((m) => ({ id: m[0].toUpperCase(), i: m.index, e: m.index + m[0].length })), first = new Map(); for (const a of at) if (!first.has(a.id)) first.set(a.id, a);
+  const list = [...first.values()].filter((a) => ids.includes(a.id)), out = new Map(); if (!list.length) return { own: out, shared: t };
+  const next = (k) => (k + 1 < list.length ? list[k + 1].i : (() => { const m = /[?\n]|\.\s+(?=[A-Z])/.exec(t.slice(list[k].e)); return m ? list[k].e + m.index : t.length; })());
+  const after = /^\s*(?:\(|\[|:|-|–|—|=|,?\s*(?:on|in|affect\w*|at|is|against|for|with|found|which|hits?|sits)\b|,\s*(?:CVSS|EPSS|internet|internal|public|production|KEV)\b)/i.test(t.slice(list[0].e, list[0].e + 40)), named = /\b(?:has|have|runs?|with|is affected by|carries|contains|vulnerable to|:|\()\s*$/i.test(t.slice(Math.max(0, list[0].i - 30), list[0].i)) && !/[:(]\s*$/.test(t.slice(0, list[0].i));
+  list.forEach((a, k) => {
+    if (list.length === 1) { out.set(a.id, t); return; }
+    if (after || !named) { let s = t.slice(a.e, next(k)); const stop = /;|\n|\.\s+(?=[A-Z])/.exec(s); if (stop) s = s.slice(0, stop.index); out.set(a.id, s); }
+    else { let s = t.slice(k ? list[k - 1].e : 0, a.i); const cut = Math.max(s.lastIndexOf(';'), s.lastIndexOf('\n'), s.search(/\.\s+[A-Z][^.]*$/)); if (cut >= 0) s = s.slice(cut + 1); out.set(a.id, s); }
+  });
+  const head = after || !named ? t.slice(0, list[0].i) : '', last = next(list.length - 1), tail = t.slice(last);
+  return { own: out, shared: list.length === 1 ? '' : `${head} . ${tail}` };
+}
+// findings with no CVE number, each with its own figures: "A) SQL injection, CVSS 8.6, internet-facing; B) ..."
+export function stated(t) {
+  let parts = t.split(/(?:^|[\s:;,])(?:\(?(?:\d{1,2}|[A-Za-z])[.)]|\((?:\d{1,2}|[a-z])\)|(?:Finding|Vuln(?:erability)?|Issue)\s+#?(?:\d{1,2}|[A-Z])\b\s*[:=(-]?)\s+/).slice(1);
+  const tag = [...t.matchAll(/(?:^|[\s:;,])(\(?(?:\d{1,2}|[A-Za-z])[.)]|\((?:\d{1,2}|[a-z])\)|(?:Finding|Vuln(?:erability)?|Issue)\s+#?(?:\d{1,2}|[A-Z])\b[:=(-]?)(?=\s)/g)].map((m) => m[1].replace(/[().#:=-]/g, '').trim());
+  if (parts.length < 2) { const body = t.includes(':') ? t.slice(t.indexOf(':') + 1) : t; parts = body.split(/;|\n|\s+(?:vs\.?|versus)\s+/).filter((x) => /[A-Za-z]{3}/.test(x)); tag.length = 0; }
+  if (parts.length < 2 && t.includes(':')) { const p = t.slice(t.indexOf(':') + 1).match(/[^,()]+\([^()]*\)/g); if (p?.length > 1) parts = p; }
+  if (parts.length < 2) { const p = t.split(/\s+(?:or|vs\.?|versus|against|and)\s+(?=(?:an?|the|one|another)?\s*(?:\w+\s+){0,3}(?:with|at|has|having|scor\w+|rated|CVSS)\b)/i); if (p.length > 1 && p.every((x) => facts(x).cvss != null)) parts = p; }
+  const items = parts.map((p, k) => { const s = p.replace(/[.?]\s+(?:Which|What|Rank|Prioriti|How|Order|Give)\b.*$/is, ''), f = facts(s); return { ...f, tag: tag[k] || null, name: clean(s.split(/\s*[,(]|\s+[–—-]\s+|\bCVSS\b|:\s/i).map(clean).find((x) => /[A-Za-z]{2}/.test(x)) || '').slice(0, 90) }; }).map((x, k) => { if (!/^(?:has|is|with|scores?|rated|at)$|\b(?:with|has|at)$|\b(?:which|what)\b/i.test(x.name)) return x; const on = /\b(?:on|in|at)\s+((?:an?|the|our)\s+[^,.;()]{3,60})/i.exec(parts[k])?.[1]; return { ...x, name: on ? `on ${on.trim()}` : x.cvss != null ? `the CVSS ${x.cvss.toFixed(1)} flaw` : x.name }; }).filter((x) => x.name);
+  return items.length > 1 && items.filter((x) => x.cvss != null || x.used != null || x.epss != null || x.exposed != null).length >= 2 ? items.slice(0, 40) : null;
+}
+
+// ---- the rule: how likely it is to be used against you, how bad it is, and what it sits on
+export function weigh(f) {
+  const likely = f.kev || f.used === true ? 1 : Math.min(0.9, (f.epss == null && f.used !== false ? 0.45 : 0.22 + 0.6 * (f.epss ?? 0.02)) + (f.poc ? 0.15 : 0)), harm = 0.1 + 0.09 * (f.cvss ?? 5), seen = f.shut ? 0.25 : f.exposed === true ? 1 : f.exposed === false ? 0.6 : 0.85, worth = f.vital === true ? 1 : f.vital === false ? 0.6 : 0.85;
+  return likely * harm * seen * worth + (f.kev?.ransom ? 0.01 : 0);
+}
+const when = (f) => { const u = f.kev || f.used === true; if (f.score >= 0.5 || u && f.exposed !== false && f.vital !== false && !f.shut) return 'fix now'; if ((f.cvss ?? 0) >= 9 && f.exposed === true && !f.shut) return 'fix now';
+  if (u || f.score >= 0.28 || !f.shut && ((f.cvss ?? 0) >= 9 && f.exposed !== false || (f.cvss ?? 0) >= 7 && f.exposed === true)) return 'fix this week'; return f.score >= 0.14 || (f.cvss ?? 0) >= 9 ? 'next patch cycle' : 'scheduled backlog'; };
+const why = (f) => [
+  f.cvss != null ? `CVSS ${f.version && f.version !== '3.1' ? `v${f.version} ` : ''}${f.cvss.toFixed(1)} ${band(f.cvss)}${f.by === 'NVD' ? ' (NVD)' : f.by ? ` (${/@|^[0-9a-f-]{30,}$/.test(f.by) ? 'scored by its vendor, not NVD' : f.by})` : ' as stated'}${f.said != null && f.said !== f.cvss ? `, not the ${f.said} in the question` : ''}` : 'no CVSS score published',
+  f.kev ? `exploited in the wild: in CISA KEV since ${f.kev.added}${f.kev.ransom ? ', used by ransomware' : ''}` : f.used === true ? 'actively exploited as stated' : f.id && f.kevRead ? 'not in CISA KEV' : f.used === false ? 'no known exploitation as stated' : null,
+  f.epss != null ? `EPSS ${pct(f.epss)}${f.id ? '' : ' as stated'}` : null, f.poc && !f.kev ? 'exploit code public as stated' : null,
+  f.shut ? 'stated as not reachable or not in use' : f.exposed === true ? 'internet-facing' : f.exposed === false ? 'internal only' : null, f.vital === true ? 'critical asset' : f.vital === false ? 'lower-value asset' : null,
+].filter(Boolean).join('; ');
+const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
+const RULE = [
+  [/\bKEV\b[^?]*\b(?:higher|CVSS|versus|vs|over|before)\b|\bCVSS\b[^?]*\b(?:KEV|EPSS|exploit)/i, 'Known exploitation comes before a higher CVSS score. CVSS says how bad a flaw would be; CISA KEV says it is already being used, and EPSS gives the chance of use in the next 30 days. So a KEV entry at CVSS 7.5 on an internet-facing system is fixed before a 9.8 with no known use and a low EPSS. Within the same level of exploitation, exposure and the value of the asset decide, then CVSS.'],
+  [/\b(?:how (?:should|do|would)|what (?:order|criteria|factors)|best way)\b/i, 'Order them by: 1. known exploitation (in CISA KEV, ransomware use first); 2. exposure, internet-facing before internal; 3. the value of the asset; 4. the chance of exploitation (EPSS); 5. severity (CVSS). A flaw that is not reachable goes down the list, and a fix date follows from the level: now, this week, the next patch cycle, or the backlog.'],
+];
+
+export async function answerTriage(q, { fetchRecords = records, fetchKev = loadKev, now = new Date() } = {}) {
+  const t = String(q.question || q.query || q.prompt || '').replace(/[\u2010-\u2015](?=\d)/g, '-').replace(/\r/g, '').slice(0, 12000), given = String(Array.isArray(q.cve_id) ? q.cve_id.join(',') : q.cve_id || ''), found = (x) => (x.match(/\bCVE-\d{4}-\d{4,7}\b/gi) || []).map((i) => i.toUpperCase());
+  const nick = Object.entries(NICK).filter(([n]) => new RegExp(`\\b${n}\\b`, 'i').test(t)), inQ = found(t), named = nick.map(([, i]) => i).filter((i) => !inQ.includes(i)), ids = [...new Set([...inQ, ...named, ...found(given)])], base = { checked_at: `${now.toISOString().slice(0, 19)}Z` };
+  const blank = { cve_id: null, cvss_base_score: null, first: null, order: [], findings: [], ...base };
+  let list = [], miss = [], kevDay = null, over = 0;
+  if (ids.length) {
+    if (ids.length > 60) { over = ids.length - 60; ids.length = 60; }
+    const [{ out, miss: m }, k] = await Promise.all([fetchRecords(ids), fetchKev().catch(() => null)]); miss = m; kevDay = k?.day || null;
+    if (!out.size && miss.some((x) => x.why !== 'no such record')) throw new Error('no vulnerability source answered');
+    let u = t; for (const [n, i] of nick) if (named.includes(i)) u = u.replace(new RegExp(`\\b${n}\\b`, 'i'), i);
+    const { own, shared } = around(u, ids), all = facts(shared.replace(/\b(?:by|using|on|considering|based on|given)\b[^.?:]*\b(?:exploit\w*|CVSS|EPSS|KEV|critical\w*|exposure)\b[^.?:]*/gi, ' '));
+    for (const i of ids) {
+      const r = out.get(i); if (!r) continue; const f = own.has(i) ? facts(own.get(i)) : NONE;
+      if (r.state === 'rejected') { miss.push({ id: i, why: 'the record was rejected or withdrawn' }); continue; }
+      list.push({ ...r, tag: null, name: i, kev: k?.of[i] || null, kevRead: !!k, used: f.used === true ? true : null, poc: f.poc, shut: f.shut || all.shut, exposed: f.exposed ?? all.exposed, vital: f.vital ?? all.vital, said: f.cvss, cvss: r.cvss ?? f.cvss, epss: r.epss, nick: ((n) => (n ? new RegExp(`\\b${n}\\b`, 'i').exec(t)[0] : null))(nick.find(([, x]) => x === i)?.[0]) });
+    }
+  } else { const s = /\b(?:KEV entry|in general|as a rule)\b/i.test(t) ? null : stated(t); if (s) { const lead = facts(t.slice(0, Math.max(0, t.indexOf(':')))); list = s.map((x) => ({ ...x, kev: null, exposed: x.exposed ?? lead.exposed, vital: x.vital ?? lead.vital })); } }
+  const gone = miss.length ? ` Not ranked: ${miss.map((x) => `${x.id} (${x.why})`).join(', ')}.` : '';
+  if (!list.length) {
+    if (ids.length) return { ...blank, cve_id: ids[0], status: 'not_found', answer: `NOT RANKED:${gone.replace(' Not ranked:', '')} Check the number; no score is guessed.` };
+    const r = RULE.find(([re]) => re.test(t)); if (r && !/\b(?:these|following|attached|below)\b/i.test(t)) return { ...blank, status: 'explained', answer: r[1] };
+    return { ...blank, status: 'findings_missing', answer: `NOT RANKED: the question names no CVE number and gives no findings with figures, so there is nothing to put in order. ${RULE[1][1]} Send the CVE numbers, or each finding with its CVSS score, whether it is exploited, and the system it is on.` };
+  }
+  for (const f of list) f.score = weigh(f);
+  const only = /\b(?:rank|sort|order|prioriti[sz]e)\w*\b[^.?]*\b(?:strictly |purely |only |solely )?by (?:their |the )?(?:NVD )?(CVSS|EPSS)\b(?![^.?]*\b(?:and|then|,|KEV|exploit\w*|asset|exposure)\b)/i.exec(t)?.[1]?.toUpperCase(), by = only === 'CVSS' ? (f) => f.cvss ?? -1 : only === 'EPSS' ? (f) => f.epss ?? -1 : (f) => f.score;
+  list.sort((a, b) => by(b) - by(a) || b.score - a.score || (b.epss ?? 0) - (a.epss ?? 0)); for (const f of list) f.do = when(f);
+  const call = (f) => `${f.tag ? `${f.tag}: ` : ''}${f.name}${f.nick ? ` (${f.nick})` : ''}`, what = (f) => (f.kev?.name ? `, ${f.kev.name}` : f.text ? `, ${f.text.length > 90 ? `${f.text.slice(0, 90).replace(/\s\S*$/, '')}…` : f.text}` : '');
+  const lim = /\b(?:only|just|top|first|capacity (?:for|to \w+)|can (?:only )?(?:patch|fix|remediate|do))\s+(?:patch |fix |remediate |do )?(one|two|three|four|five|six|\d{1,2})\b/i.exec(t), n = lim ? WORDS[lim[1].toLowerCase()] || +lim[1] : 0;
+  const one = list.length === 1, f0 = list[0], sources = f0.id ? ` Read ${new Date(Math.min(+now, ...list.map((f) => f.at || +now))).toISOString().slice(0, 10)}: NVD for CVSS, CISA KEV${kevDay ? ` (catalogue of ${kevDay})` : ' (NOT readable now, so exploitation is not confirmed)'}, FIRST EPSS${list.some((f) => f.epssRead === false) ? ' (NOT readable now)' : ''}.` : ' The figures are the ones given in the question; no public record was looked up.';
+  const same = list.length > 1 && list.every((f) => f.exposed == null && f.vital == null), hint = same ? ' The question does not say what each one sits on: an internal or unused system moves down, an internet-facing or critical one moves up.' : '';
+  const due = f0.kev && one ? ` CISA's fix date for US agencies ${f0.kev.due < base.checked_at.slice(0, 10) ? 'was' : 'is'} ${f0.kev.due}.` : '';
+  const kevs = list.filter((f) => f.kev || f.used), high = list.filter((f) => !(f.kev || f.used) && (f.cvss ?? 0) > Math.min(...kevs.map((x) => x.cvss ?? 10))), turn = !only && kevs.length && high.length && list.indexOf(kevs[0]) < list.indexOf(high[0]) ? ` ${call(kevs[0])} goes before ${call(high[0])} although its CVSS is ${kevs[0].cvss === high[0].cvss ? 'no higher' : (kevs[0].cvss ?? 0) < high[0].cvss ? 'lower' : 'not the reason'}, because it is already being exploited.` : '';
+  const answer = one
+    ? `${f0.do.toUpperCase()}: ${call(f0)}${what(f0).replace(/[.…]+$/, '')}. ${why(f0)}.${due}${gone}${sources}`
+    : `FIRST: ${call(f0)}. ${only ? `Order by ${only} as asked` : 'Order'}: ${list.map((f, k) => `${k + 1}. ${call(f)}${list.length <= 15 ? what(f) : ''}: ${why(f)} → ${f.do}`).join('. ')}.${n && n < list.length ? ` If only ${n} can be done now: ${list.slice(0, n).map(call).join(', ')}.` : ''}${/although its CVSS is not the reason/.test(turn) ? '' : turn}${gone}${over ? ` ${over} more were not read: 60 at most per question.` : ''}${hint}${only ? '' : ' Rule: known exploitation weighs most, then exposure, asset value, EPSS and CVSS.'}${sources}`;
+  const pick = found(given).length === 1 ? list.find((f) => f.id === found(given)[0]) || f0 : f0;
+  return { cve_id: pick.id || null, cvss_base_score: pick.cvss ?? null, first: call(f0), order: list.map(call), findings: list.map((f, k) => ({ rank: k + 1, finding: call(f), cvss_base_score: f.cvss ?? null, cvss_vector: f.vector ?? null, known_exploited: f.kev ? true : f.used === true ? true : f.kevRead ? false : f.used, epss: f.epss ?? null, action: f.do })), status: one ? 'assessed' : 'ranked', ...base, answer };
+}
