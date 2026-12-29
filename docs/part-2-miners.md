@@ -1,8 +1,8 @@
-# The five Part 2 miners
+# The six Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs five facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, and whether the company has told its regulator. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs six facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, and whether a replacement supplier is who it says it is. Each miner answers one of them.
 
-All five are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+All six are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
 
 | Miner | Answers | Telegraph intent | Endpoint | Registration |
 |---|---|---|---|---|
@@ -11,6 +11,7 @@ All five are plain code over public records or the figures in the question. No l
 | 7142 `moneyowed-outage-history` | how long its past incidents lasted | `API_HEALTH_CHECK_GENERAL` | `/miner/outages` | [yaml](../miner/moneyowed-outage-history.yaml), [record](../miner/registration-outage-history.json) |
 | 7115 `moneyowed-sla-terms` | whether an SLA was met, from the figures in the question | `SLA_COMPLIANCE_GENERAL` | `/miner/sla-terms` | [yaml](../miner/moneyowed-sla-terms.yaml), [record](../miner/registration-terms.json) |
 | 7716 `moneyowed-filing-record` | whether a company has filed it with the SEC, when it was accepted, and the figures it reported | `REGULATORY_FILING_MONITOR_GENERAL` | `/miner/filings` | [yaml](../miner/moneyowed-filing-record.yaml), [record](../miner/registration-filing-record.json) |
+| 7723 `moneyowed-vendor-check` | whether a supplier is who it says it is: tax number, registration, bank account, sanctions | `VENDOR_VERIFY_GENERAL` | `/miner/vendor` | [yaml](../miner/moneyowed-vendor-check.yaml), [record](../miner/registration-vendor-check.json) |
 
 Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141 and 7142 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
 
@@ -32,6 +33,29 @@ curl -sG $B/filings --data-urlencode "question=Has Tesla filed its latest 10-Q, 
 - "No" means EDGAR lists no such filing at the time shown, and the latest one that is listed is given. If the SEC does not answer, the reply is an error, never a "no".
 - An incident reported under item 8.01 instead of 1.05 is not counted, and the answer says so. The text of a filing is not read; the link is given.
 - A filing with another regulator (ASX, Companies House and others) is outside this record, and the answer says so.
+
+## Is this supplier who it says it is?
+
+After an incident, a new supplier or a changed bank account is where payment fraud gets in. `/miner/vendor` checks each point against the source that holds it.
+
+```bash
+curl -sG $B/vendor --data-urlencode "question=Verify supplier Google Ireland Limited, VAT IE6388047V, before we pay them."
+curl -sG $B/vendor --data-urlencode "question=Check vendor Contoso Ireland Ltd with VAT number IE6388047V."
+curl -sG $B/vendor --data-urlencode "question=Vet Microsoft Corporation (EIN 91-1144442): tax ID, registration, sanctions."
+```
+
+| Check | Source | What it cannot settle |
+|---|---|---|
+| Tax number | EU VIES; Australian ABN and ACN through the LEI register and federal contract notices; US EIN through the company's SEC record; UK VAT by check digits | some EU countries hide the holder's name; the IRS publishes no lookup for unlisted companies; a UK number is not looked up at HMRC |
+| Registration | the global LEI register (GLEIF), or the SEC record for a US-listed company | many real companies have no LEI, so "not found" proves nothing |
+| Bank account | IBAN check digits, and whether the stated holder is the vendor | who owns an account is not public: the bank must confirm it |
+| Sanctions | US OFAC SDN list and UN Security Council list, names and listed aliases, read daily | spelling variants, owners, and the EU and UK lists |
+| Certificates | none open | always reported as needing the certificate |
+
+- Each point ends as passed, failed or not checked, with the reason. "Not checked" is never shown as clear.
+- The second example fails: the number is valid but belongs to another company.
+- A bare name, or a name several companies share, never counts as confirmation.
+- The code is [src/vendor.js](../src/vendor.js), its tests [test/vendor.test.js](../test/vendor.test.js). The service's own log keeps no vendor name, tax number or account.
 
 ## One incident, the other four miners
 

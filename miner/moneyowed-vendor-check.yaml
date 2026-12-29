@@ -1,0 +1,122 @@
+version: "1"
+kind: miner
+id: 2612261
+slug: moneyowed-vendor-check
+protocol: generic
+name: MONEY OWED Vendor Check (tax number, registration, bank account and sanctions against official registers)
+description: >-
+  Checks whether a supplier is who it says it is before it is onboarded or paid, each point against the
+  official source that holds it. Tax number: EU VAT numbers live in the European Commission's VIES
+  register, with the holder's name and address where the country publishes them; Australian ABN and ACN
+  by check digits, the company number in the LEI register and the federal contract register; US EIN
+  against the company's own SEC record; UK VAT by check digits. Registration: the global LEI register
+  (GLEIF) with legal name, company number, status and address, or the SEC record for US-listed
+  companies. Bank: IBAN check digits and country, and whether the stated account holder is the vendor.
+  Sanctions: names and listed aliases on the US OFAC SDN list and the UN Security Council list, read
+  daily. Certificates such as ISO 27001 or SOC 2 are reported as needing the certificate, because no
+  open register confirms them. Each point is reported as passed, failed or not checked, with the reason.
+  A valid tax number that belongs to another company is a failure. A name shared by several companies,
+  or a bare name, never counts as confirmation. A sanctions name match is reported for review, never as
+  proof. No language model is used and nothing is estimated.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /vendor-check
+    external_path: /miner/vendor
+    method: GET
+    description: >-
+      Whether a supplier checks out for onboarding or payment: tax number, legal registration, bank account
+      and sanctions, each against its official source. Send the complete question as question, the company
+      as vendor and any VAT or tax number as vat_number. Returns vendor, vat_number, valid, registered_name,
+      registered_address and one answer with every check as passed, failed or not checked.
+    intents: [VENDOR_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word, with the vendor's
+              full legal name, country, tax number, company number, LEI, IBAN, account holder and
+              certificates when it gives them. Example: "Verify supplier Google Ireland Limited, VAT
+              IE6388047V, before we pay them."
+        optional:
+          - name: vendor
+            type: string
+            intents: ["*"]
+            description: >-
+              The vendor's name exactly as given, with its legal ending, for example "Google Ireland
+              Limited".
+          - name: vat_number
+            type: string
+            intents: ["*"]
+            description: >-
+              The VAT, ABN, EIN or other tax number exactly as given, with its country letters. Leave
+              out when the question gives none.
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question:
+      type: string
+      description: The complete question word for word.
+    vendor:
+      type: string
+      description: Vendor name as given.
+    vat_number:
+      type: string
+      description: VAT or tax number as given.
+
+output_schema:
+  type: object
+  required: [vendor, vat_number, valid, registered_name, registered_address, status, answer]
+  properties:
+    vendor: { type: [string, "null"], description: The vendor checked }
+    vat_number: { type: [string, "null"], description: The tax number checked }
+    valid: { type: [boolean, "null"], description: "True when the tax number or registration is confirmed for this vendor, false when it is invalid or belongs to another company, null when it could not be confirmed. Sanctions are reported apart" }
+    registered_name: { type: [string, "null"], description: Legal name on the register }
+    registered_address: { type: [string, "null"], description: Address on the register }
+    registration_id: { type: [string, "null"], description: LEI when found }
+    status: { type: string, description: "cleared, not_settled, do_not_onboard_yet or details_missing" }
+    checks: { type: array, description: "Each check with its result (passed, failed, not_checked) and detail" }
+    checked_at: { type: string, description: Time of this check in UTC }
+    answer: { type: string, description: The verdict with every check and its reason }
+
+intent_mapping:
+  VENDOR_VERIFY_GENERAL:
+    endpoint: /vendor-check
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word, including the full legal name, country and every tax, company or bank number."
+      vendor:
+        from: vendor
+      vat_number:
+        from: vat_number
+    output:
+      vendor: { path: vendor }
+      vat_number: { path: vat_number }
+      valid: { path: valid }
+      registered_name: { path: registered_name }
+      registered_address: { path: registered_address }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - VENDOR_VERIFY_GENERAL
