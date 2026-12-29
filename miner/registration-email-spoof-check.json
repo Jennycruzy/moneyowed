@@ -1,0 +1,12 @@
+{
+ "intent": "EMAIL_SECURITY_GENERAL",
+ "slug": "moneyowed-email-spoof-check",
+ "registration_id": "7764",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x1577562762a6dbfa346f271f486fb1920544cedf42bbc26e96d087bff3694ba3",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-email.yaml",
+ "yaml_sha256": "1ed0cdb73ccabf705bbb0adb071f579ce8e2b1b70b9520ab400d207be542fc72",
+ "registered_on": "2026-12-29"
+}

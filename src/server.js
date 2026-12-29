@@ -28,6 +28,12 @@ import { answerFiling } from './filings.js';
 import { answerVendor, warmLists } from './vendor.js';
 import { answerScreen, load as loadScreen } from './sanctions.js';
 import { answerTriage, warmTriage } from './triage.js';
+import { answerCve } from './cve.js';
+import { answerMail } from './mailsec.js';
+
+// miners that take a question and return one answer: route, short name for the log, function, and the fields that may stand for a question
+const SIMPLE = { '/miner/cve': ['CVE lookup', answerCve, ['cve_id', 'cve']], '/miner/email-security': ['email security', answerMail, ['domain']] };
+const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.yaml': 'moneyowed-email-spoof-check.yaml' };
 import { answerStated } from './statedcheck.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
@@ -514,6 +520,20 @@ const server = http.createServer(async (req, res) => {
         return json(res, 500, { error: { code: 'ERROR', message: 'internal error' } });
       }
     }
+    // How severe a CVE is, and whether a domain's mail can be faked. The log keeps no question.
+    if (SIMPLE[p] && (req.method === 'GET' || req.method === 'POST')) {
+      const t0 = Date.now(), [service, run, stand] = SIMPLE[p]; let q = Object.fromEntries(url.searchParams);
+      if (req.method === 'POST') q = { ...q, ...(await minerBody(req, 'question')) };
+      const fromTelegraph = /telegraph|anjoman|go-http-client/i.test(req.headers['user-agent'] || '');
+      if (![q.question, q.query, q.prompt, ...stand.map((k) => q[k])].some((x) => String(x || '').trim())) return json(res, 400, { error: { code: 'MISSING_QUESTION', message: `send the question, or ${stand[0]}` } });
+      try {
+        const a = await run(q); db.minerCall({ service, period: null, status: 200, code: a.status.toUpperCase(), from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }); return res.end(JSON.stringify(a, null, 2));
+      } catch (e) {
+        console.error(`${service}:`, e.message); db.minerCall({ service, period: null, status: 500, code: 'ERROR', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        return json(res, 500, { error: { code: 'ERROR', message: 'internal error' } });
+      }
+    }
     // Has a company filed it, when was it accepted, and what did it report: read live from the SEC's own open data.
     if ((p === '/miner/filings' || p === '/filings') && (req.method === 'GET' || req.method === 'POST')) {
       const t0 = Date.now();
@@ -640,6 +660,12 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && p === '/miner-triage.yaml') {
       const f = path.join(ROOT, 'miner', 'moneyowed-fix-first.yaml');
+      if (!fs.existsSync(f)) return html(res, 404, pages.notFound());
+      res.writeHead(200, { 'content-type': 'text/yaml; charset=utf-8', 'access-control-allow-origin': '*' });
+      return res.end(fs.readFileSync(f));
+    }
+    if (req.method === 'GET' && YAMLS[p]) {
+      const f = path.join(ROOT, 'miner', YAMLS[p]);
       if (!fs.existsSync(f)) return html(res, 404, pages.notFound());
       res.writeHead(200, { 'content-type': 'text/yaml; charset=utf-8', 'access-control-allow-origin': '*' });
       return res.end(fs.readFileSync(f));

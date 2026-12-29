@@ -62,3 +62,7 @@ test('an alert with both birth dates is judged on them', async () => {
   const a = await ask(q('2 Feb 1985'), 'Ahmad Hasan'); assert.equal(a.status, 'likely_false_positive'); assert.equal(a.matched, false); assert.match(a.answer, /differ by 24 years/); assert.match(a.answer, /Jordan against Sudan/);
   assert.equal((await ask(q('14 July 1961').replace('Jordan', 'Sudan'), 'Ahmad Hasan')).status, 'match');
 });
+test('two records in the question, and how aliases are used', async () => {
+  const a = await ask("Screening target 'John Smith', DOB 1990-01-01, USA, against UN Security Council Sanctions entry 'John Smith', DOB 1955-11-23, UK.", 'John Smith'); assert.equal(a.status, 'likely_false_positive'); assert.match(a.answer, /No entry named John Smith is on the lists/);
+  assert.equal((await ask('How do you use aliases vs. legal names in your decision?', 'Lazarus Group')).status, 'explained'); assert.match((await ask('Is the ship EBANO sanctioned?', 'EBANO')).answer, /IMO 7406784/);
+});

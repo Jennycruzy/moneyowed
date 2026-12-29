@@ -7,17 +7,17 @@ import path from 'node:path';
 const UA = { 'user-agent': 'vuln-triage/1.0', accept: 'application/json' }, DAY = 864e5, HOUR = 36e5;
 const NVD = 'https://services.nvd.nist.gov/rest/json/cves/2.0?cveIds=', EPSS = 'https://api.first.org/data/v1/epss?cve=', KEV = 'https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', ORG = 'https://cveawg.mitre.org/api/cve/';
 // names given by their finders; only ones with a single main CVE
-const NICK = { log4shell: 'CVE-2021-44228', heartbleed: 'CVE-2014-0160', shellshock: 'CVE-2014-6271', eternalblue: 'CVE-2017-0144', bluekeep: 'CVE-2019-0708', zerologon: 'CVE-2020-1472', printnightmare: 'CVE-2021-34527', proxylogon: 'CVE-2021-26855', spring4shell: 'CVE-2022-22965', follina: 'CVE-2022-30190', 'dirty pipe': 'CVE-2022-0847', 'dirty cow': 'CVE-2016-5195', pwnkit: 'CVE-2021-4034', regresshion: 'CVE-2024-6387', 'citrix bleed': 'CVE-2023-4966', citrixbleed: 'CVE-2023-4966', looney: 'CVE-2023-4911', ghostcat: 'CVE-2020-1938', react2shell: 'CVE-2025-55182' };
-const band = (s) => (s >= 9 ? 'critical' : s >= 7 ? 'high' : s >= 4 ? 'medium' : s > 0 ? 'low' : 'none');
-const pct = (e) => { const p = e * 100; return p >= 99.95 ? 'over 99.9%' : p >= 10 ? `${p.toFixed(1)}%` : p >= 0.1 ? `${p.toFixed(1)}%` : 'under 0.1%'; };
+export const NICK = { log4shell: 'CVE-2021-44228', heartbleed: 'CVE-2014-0160', shellshock: 'CVE-2014-6271', eternalblue: 'CVE-2017-0144', bluekeep: 'CVE-2019-0708', zerologon: 'CVE-2020-1472', printnightmare: 'CVE-2021-34527', proxylogon: 'CVE-2021-26855', spring4shell: 'CVE-2022-22965', follina: 'CVE-2022-30190', 'dirty pipe': 'CVE-2022-0847', 'dirty cow': 'CVE-2016-5195', pwnkit: 'CVE-2021-4034', regresshion: 'CVE-2024-6387', 'citrix bleed': 'CVE-2023-4966', citrixbleed: 'CVE-2023-4966', looney: 'CVE-2023-4911', ghostcat: 'CVE-2020-1938', react2shell: 'CVE-2025-55182' };
+export const band = (s) => (s >= 9 ? 'critical' : s >= 7 ? 'high' : s >= 4 ? 'medium' : s > 0 ? 'low' : 'none');
+export const pct = (e) => { const p = e * 100; return p >= 99.95 ? 'over 99.9%' : p >= 10 ? `${p.toFixed(1)}%` : p >= 0.1 ? `${p.toFixed(1)}%` : 'under 0.1%'; };
 
 // ---- the public records, each kept for a day so that a source that is down does not lose what was read
 const mem = new Map(); let kev = null, kevBusy = null;
 const dir = () => path.join(process.env.MONEYOWED_DATA || 'data', 'triage');
 const save = (n, v) => { try { fs.mkdirSync(dir(), { recursive: true }); const f = path.join(dir(), n); fs.writeFileSync(`${f}.new`, JSON.stringify(v)); fs.renameSync(`${f}.new`, f); } catch { /* the answer does not depend on it */ } };
-async function getJson(url, ms = 9000) { const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }
+export async function getJson(url, ms = 9000) { const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(ms) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }
 export function readKev(d) { return { day: String(d.dateReleased || '').slice(0, 10), of: Object.fromEntries((d.vulnerabilities || []).map((v) => [v.cveID, { added: v.dateAdded, due: v.dueDate, ransom: /^known$/i.test(v.knownRansomwareCampaignUse || ''), name: `${v.vendorProject} ${v.product}`.trim() }])) }; }
-async function loadKev() {
+export async function loadKev() {
   if (kev && Date.now() - kev.at < 6 * HOUR) return kev;
   kevBusy ||= (async () => {
     try { const k = readKev(await getJson(KEV, 12000)); if (Object.keys(k.of).length < 1000) throw new Error('short file'); kev = { ...k, at: Date.now() }; save('kev.json', kev); }

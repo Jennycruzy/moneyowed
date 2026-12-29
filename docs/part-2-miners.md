@@ -1,8 +1,8 @@
-# The eight Part 2 miners
+# The ten Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs eight facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, and which vulnerability to fix first. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs ten facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, and whether a supplier's email can be faked. Each miner answers one of them.
 
-All eight are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+All ten are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
 
 | Miner | Answers | Telegraph intent | Endpoint | Registration |
 |---|---|---|---|---|
@@ -14,8 +14,10 @@ All eight are plain code over public records or the figures in the question. No 
 | 7723 `moneyowed-vendor-check` | whether a supplier is who it says it is: tax number, registration, bank account, sanctions | `VENDOR_VERIFY_GENERAL` | `/miner/vendor` | [yaml](../miner/moneyowed-vendor-check.yaml), [record](../miner/registration-vendor-check.json) |
 | 7761 `moneyowed-sanctions-check` | whether a person, company, ship or wallet is on the US, EU, UN or UK sanctions lists | `SANCTIONS_SCREENING_MATCH_GENERAL` | `/miner/sanctions` | [yaml](../miner/moneyowed-sanctions-check.yaml), [record](../miner/registration-sanctions-check.json) |
 | 7762 `moneyowed-fix-first` | which vulnerability to fix first, and why | `VULNERABILITY_TRIAGE_GENERAL` | `/miner/triage` | [yaml](../miner/moneyowed-fix-first.yaml), [record](../miner/registration-fix-first.json) |
+| 7763 `moneyowed-cve-record` | how severe a CVE is, and which versions it affects | `CVE_LOOKUP_CVSS` | `/miner/cve` | [yaml](../miner/moneyowed-cve-record.yaml), [record](../miner/registration-cve-record.json) |
+| 7764 `moneyowed-email-spoof-check` | whether a domain's email can be faked, and what the headers show | `EMAIL_SECURITY_GENERAL` | `/miner/email-security` | [yaml](../miner/moneyowed-email-spoof-check.yaml), [record](../miner/registration-email-spoof-check.json) |
 
-Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142 and 7716 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
+Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142, 7716 and 7761 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
 
 Every endpoint takes a plain-English `question`, by GET or POST, and needs no key or wallet when called directly.
 
@@ -66,6 +68,31 @@ curl -sG $B/triage --data-urlencode "question=We can only patch two this week: L
 - One fixed rule, in [src/triage.js](../src/triage.js) (tests in [test/triage.test.js](../test/triage.test.js)): known exploitation weighs most, then exposure, asset value, EPSS and CVSS. An order by CVSS or EPSS alone is given when asked for.
 - Where a system sits (internet-facing, internal, not in use) is taken from the question. When it is not stated, the answer says that it would change the order.
 - A CVE with no record is named and never scored. The miner does not scan systems.
+
+## How severe is this flaw, and do we run it?
+
+```bash
+curl -sG $B/cve --data-urlencode "question=We run Log4j 2.14.1. Are we exposed to Log4Shell?"
+curl -sG $B/cve --data-urlencode "question=Vendor says CVE-2023-4966 is 9.4, is that the NVD score?"
+```
+
+- The score is NVD's primary one. When NVD has none, the vendor's is given and named as such; when nobody has scored it, the answer says so.
+- Affected and fixed versions come from the CVE record. A version in the question is held against them; when the ranges do not settle it, the answer says that instead of "not affected".
+- The code is [src/cve.js](../src/cve.js), its tests [test/cve-mail.test.js](../test/cve-mail.test.js).
+
+## Can this supplier's email be faked?
+
+A message with new bank details is how invoice fraud starts. `/miner/email-security` reads the sender's domain and the headers.
+
+```bash
+curl -sG $B/email-security --data-urlencode "question=Can someone spoof email from paypal.com?"
+curl -sG $B/email-security --data-urlencode "question=Genuine? From: billing@stripe.com Reply-To: billing@stripe-payments.co Authentication-Results: spf=pass smtp.mailfrom=bounce@mailer.ru; dmarc=fail"
+```
+
+- DMARC, SPF (with its count of DNS lookups, ten at most), DKIM and MX are read from public DNS for each question. Every problem comes with its fix.
+- DKIM selectors cannot be listed from outside: twenty common ones, or the one named in the question, are tried, and the answer says so.
+- An SPF or DKIM pass that belongs to another domain is reported as proving nothing about the sender.
+- It does not open attachments, follow links or look for lookalike names. The code is [src/mailsec.js](../src/mailsec.js).
 
 ## Is this supplier who it says it is?
 

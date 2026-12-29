@@ -1,0 +1,99 @@
+version: "1"
+kind: miner
+id: 2612265
+slug: moneyowed-email-spoof-check
+protocol: generic
+name: MONEY OWED Email Spoof Check (SPF, DKIM, DMARC and message headers)
+description: >-
+  Says whether mail that fakes a domain is stopped, from the domain's own public DNS: DMARC policy and
+  coverage, SPF validity with its DNS lookup count and final rule, DKIM keys at common or named
+  selectors, and MX. Message headers in the question are read for SPF, DKIM and DMARC results, for a
+  pass that belongs to another domain, and for replies that go elsewhere, as in invoice fraud. A record
+  pasted into the question is judged as given. Every problem comes with its fix. DKIM selectors cannot
+  be listed from outside, and the answer says so. It does not open attachments or check links. No
+  language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /email-spoof-check
+    external_path: /miner/email-security
+    method: GET
+    description: >-
+      SPF, DKIM, DMARC and MX of the domain in the question, whether its mail can be faked, and what the
+      message headers show. Returns lookup_ok and one answer.
+    intents: [EMAIL_SECURITY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word, with any message
+              headers, DNS record or DKIM selector. Example: "Does example.com publish valid SPF, DKIM
+              and DMARC records?"
+        optional:
+          - name: domain
+            type: string
+            intents: ["*"]
+            description: "The email domain, for example example.com."
+          - name: record_type
+            type: string
+            intents: ["*"]
+            description: "The DNS record type to look up, for example MX or TXT."
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    domain: { type: string, description: "The email domain, for example example.com." }
+    record_type: { type: string, description: "The DNS record type to look up, for example MX or TXT." }
+
+output_schema:
+  type: object
+  required: [domain, lookup_ok, spf, dmarc, dkim_selectors, mx, problems, status, checked_at, answer]
+  properties:
+    domain: { type: [string, "null"], description: "The domain checked" }
+    lookup_ok: { type: [boolean, "null"], description: "True when the DNS lookup asked for returned NOERROR" }
+    spf: { type: [string, "null"], description: "The SPF record" }
+    dmarc: { type: [string, "null"], description: "The DMARC record" }
+    dkim_selectors: { type: array, description: "Selectors where a DKIM key was found" }
+    mx: { type: array, description: "MX records" }
+    problems: { type: array, description: "What is wrong and how to fix it" }
+    status: { type: string, description: "protected, mostly_protected, partly_protected, open_to_spoofing, spoofing_likely, suspicious, authenticated, no_such_domain, explained or domain_missing" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result with the records behind it" }
+
+intent_mapping:
+  EMAIL_SECURITY_GENERAL:
+    endpoint: /email-spoof-check
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      domain:
+        from: domain
+      record_type:
+        from: record_type
+    output:
+      lookup_ok: { path: lookup_ok }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - EMAIL_SECURITY_GENERAL

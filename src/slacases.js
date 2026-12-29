@@ -133,8 +133,11 @@ export function countedShareCase(t) {
   const target = pcts[0], skip = /\b(?:ignor\w*|exclud\w*|not count\w*|don't count|do not count|disregard\w*|leav\w* out|left out)\b/i.test(t);
   let total = null, bad = null, out = 0, m; const N = '(\\d[\\d,]*)';
   const groups = [...t.matchAll(new RegExp(`\\b${N}\\s+${THING}\\s*,\\s*(?:of which\\s+|with\\s+)?${N}\\s+${BAD}\\b`, 'gi'))];
+  // "80 P3 cases, 76 resolved within 24 hours": the ones that met it are given instead of the late ones
+  const good = [...t.matchAll(new RegExp(`\\b${N}\\s+(?:P\\d\\s+|priority[- ]\\w+\\s+|sev(?:erity)?[- ]?\\d\\s+|\\w+\\s+)?${THING}\\s*(?:were\\s+\\w+\\s*)?[,:;(-]\\s*(?:of which\\s+|with\\s+|and\\s+)?${N}\\s+(?:of (?:them|which|these)\\s+)?(?:were\\s+|was\\s+)?(?:(?:resolved|answered|closed|delivered|fixed|completed|handled|responded to|acknowledged)\\s+(?:within|in time|on time|inside|under)|on time|in time|within\\b|met\\b)`, 'gi'))];
   const list = '(\\d[\\d,]*(?:\\s*,\\s*(?:and\\s+)?\\d+)*(?:\\s*,?\\s+and\\s+\\d+))';
   if (groups.length && !skip) { total = groups.reduce((a, g) => a + n(g[1]), 0); bad = groups.reduce((a, g) => a + n(g[2]), 0); if (groups.some((g) => n(g[2]) > n(g[1]))) return null; }
+  else if (good.length && !skip) { if (good.some((g) => n(g[2]) > n(g[1]))) return null; total = good.reduce((a, g) => a + n(g[1]), 0); bad = total - good.reduce((a, g) => a + n(g[2]), 0); }
   else if (!skip && (m = new RegExp(`\\b${list}\\s+${THING}(?:\\s+respectively)?\\s*,?\\s+(?:and|with)\\s+${list}\\s+(?:failures?|failed|errors?|late|missed)\\b`, 'i').exec(t))) {
     const a = m[1].match(/\d+/g).map(Number), b = m[2].match(/\d+/g).map(Number); if (a.length !== b.length || b.some((x, i) => x > a[i])) return null;
     total = a.reduce((x, y) => x + y, 0); bad = b.reduce((x, y) => x + y, 0);
