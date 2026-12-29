@@ -20,6 +20,13 @@ Five limits apply before anything is signed: which network (`MONEYOWED_NETWORK`)
 
 These checks fetch a URL that someone else gives. Private and internal addresses are refused before any connection is made: loopback, private ranges, link-local (including cloud metadata at 169.254.169.254), and IPv4-mapped IPv6 forms of all of these. A host name that resolves to such an address is refused too (`src/probe.js`, tested in `test/probe.test.js`).
 
+## Miners that open a connection or read pasted text
+
+- The certificate, site header and revocation list checks (miners 7771 and 7775) resolve the host first and refuse private and internal addresses, as above.
+- A key or password found in pasted code is never repeated in the answer.
+- Pasted text is cut at a fixed length and read with patterns of limited reach, so that a crafted question cannot hold up the server. The tests check this.
+- For each miner call the app's database keeps which miner was asked, the outcome and the time it took, not the question. A question sent by GET is part of the web address, which a web server in front may log, so send private text by POST.
+
 ## Records and proofs
 
 - Every vendor record is archived with its SHA-256 hash, and every SLA text a rule card quotes is pinned by its hash.

@@ -52,12 +52,12 @@ output_schema:
   required: [ip, malicious, risk_score, risk_level, listed_on, results, status, checked_at, answer]
   properties:
     ip: { type: [string, "null"], description: "The address with the highest risk" }
-    malicious: { type: [boolean, "null"], description: "true when listed for attacks, false for a known public service, null when the lists do not settle it" }
+    malicious: { type: [boolean, "null"], description: "true when listed for attacks; false when every list was read and none carries it, which is not proof that it is safe; null when a list could not be read or the only listing is a shared Tor exit" }
     risk_score: { type: [number, "null"], description: "0 to 100, from the lists and any evidence in the question" }
     risk_level: { type: [string, "null"], description: "high, medium, low, none_found or not_public" }
     listed_on: { type: array, description: "Names of the lists that carry it" }
     results: { type: array, description: "Score, lists, network and abuse contact for each address" }
-    status: { type: string, description: "listed, not_listed, reported_in_question, not_public, address_missing or lists_unavailable" }
+    status: { type: string, description: "listed, not_listed, reported_in_question, explained, not_public, address_missing or lists_unavailable" }
     checked_at: { type: string, description: "Time of this check in UTC" }
     answer: { type: string, description: "The result in words" }
 

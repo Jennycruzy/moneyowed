@@ -5,7 +5,7 @@
 - App: **https://moneyowed.vercel.app**
 - Telegram: **[@moneyowed_claims_bot](https://t.me/moneyowed_claims_bot)**
 - Telegraph miner: **6198** (`moneyowed-sla`; its YAML id 2611217 was the number Telegraph used until 3 Dec 2026): registration, accuracy evidence and evaluation material in **[moneyowed-sla](https://github.com/Jennycruzy/moneyowed-sla)**
-- **Part 2 miners:** **7116** supplier links, **7141** provider record, **7142** outage history, **7115** SLA terms, **7716** SEC filings, **7723** supplier check, **7761** sanctions, **7762** which flaw to fix first, **7763** CVE severity, **7764** email spoofing, **7765** company register, **7770** DNS, **7771** certificates, **7775** security review, **7776** IP reputation: [what they answer](#part-2-miners), [full guide](docs/part-2-miners.md)
+- **Part 2 miners:** **7116** supplier links, **7141** provider record, **7142** outage history, **7115** SLA terms, **7716** SEC filings, **7723** supplier check, **7761** sanctions, **7762** which flaw to fix first, **7763** CVE severity, **7764** email spoofing, **7765** company register, **7770** DNS, **7771** certificates, **7775** security review, **7776** IP reputation: [what they answer](#part-2-miners), [full guide](docs/part-2-miners.md), [code map](docs/code-map.md)
 - **Mainnet, real USDC:** checks sold over x402 on **Solana mainnet and Base mainnet**, a bill paid in USDC read from **Base mainnet**, and every proof file stamped on **Solana mainnet**: [the run, with every transaction](#on-mainnet-with-real-usdc)
 - Telegraph: answers are bought on Telegraph's testnet (test USDC on Solana devnet, the payment Telegraph's node offers today, with Telegraph escrow on Ethereum Sepolia as the fallback); the miner is registered on Ethereum Sepolia
 
@@ -541,13 +541,15 @@ node scripts/sla-sync.js --check   # re-read the SLA pages the cards quote and c
 npm start                          # http://127.0.0.1:8787
 ```
 
-The Part 2 miners read three more sets of public records ([guide](docs/part-2-miners.md#run-them-yourself)):
+Some Part 2 miners read stored public records, pulled like this; the rest read their sources live ([guide](docs/part-2-miners.md#run-them-yourself)):
 
 ```bash
 node scripts/links-austender.js 2025-12 2026-12   # Australian federal contract notices
 node scripts/links-documents.js                   # AWS and Australia Post lists
 node scripts/status-build.js --collect            # provider status records
 node scripts/links-check.js                       # re-read the page behind every company link
+node src/sanctionsbuild.js data/sanctions         # US, EU, UN and UK sanctions lists
+python3 src/ukregister.py data/registry           # UK company register (a large monthly file)
 ```
 
 The repo ships the SLA texts (`data/sla`) and the test fixtures, not the incident history, so run `npm run collect` once before `npm start`: it reads the vendors' public status histories into `data/`. The full run fetches every incident of all 17 vendors over 13 months, one by one, so the first run is long (7 of the 17 vendors took 30 minutes on a small server). To try it in a minute, collect a few vendors by id: `node scripts/collect.js jira sanity` (about 30 s per vendor), then `npm start` and check Jira 2026-06 on http://127.0.0.1:8787/check. Settings (all optional, in `.env` or the environment):
@@ -577,6 +579,6 @@ The repo ships the SLA texts (`data/sla`) and the test fixtures, not the inciden
 | `NVIDIA_API_KEY` | none | for the [NeMo agent](agents/nemo) and `scripts/model-bench.js` on NVIDIA's API |
 | `MODEL_API_KEY` | none | key for `scripts/model-bench.js` on any OpenAI-compatible API ([how to re-run the model test](evidence/bench)) |
 
-Before spending real money, run `moneyowed readiness` (network, limits, keys and balance; it signs and pays nothing). [MAINNET.md](MAINNET.md) covers the move to real money, [SECURITY.md](SECURITY.md) the protections, and [RUNBOOK.md](RUNBOOK.md) health checks, common failures, deploys and backups.
+Before spending real money, run `moneyowed readiness` (network, limits, keys and balance; it signs and pays nothing). [MAINNET.md](MAINNET.md) covers the move to real money, [SECURITY.md](SECURITY.md) the protections, and [RUNBOOK.md](RUNBOOK.md) health checks, common failures, deploys and backups. The [code map](docs/code-map.md) says what every file and web address does.
 
 MONEY OWED drafts claims and never sends them. MIT licence.

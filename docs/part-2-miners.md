@@ -22,9 +22,9 @@ All fifteen are plain code over public records or the figures in the question. N
 | 7775 `moneyowed-security-review` | whether the software in use has known flaws, leaked keys or unsafe settings | `SECURITY_REVIEW_GENERAL` | `/miner/security-review` | [yaml](../miner/moneyowed-security-review.yaml), [record](../miner/registration-security-review.json) |
 | 7776 `moneyowed-ip-reputation` | whether an IP address is known for attacks | `THREAT_IP_REPUTATION_GENERAL` | `/miner/ip-reputation` | [yaml](../miner/moneyowed-ip-reputation.yaml), [record](../miner/registration-ip-reputation.json) |
 
-Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765, 7770 and 7775 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
+Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. [Entry tests](#entry-tests) lists which have passed.
 
-Every endpoint takes a plain-English `question`, by GET or POST, and needs no key or wallet when called directly.
+Every endpoint takes a plain-English `question`, by GET or POST, and needs no key or wallet when called directly. In the examples, `B=https://moneyowed.vercel.app/miner`.
 
 ## Has the company told its regulator?
 
@@ -119,8 +119,8 @@ curl -sG $B/registry --data-urlencode "question=Does company number 09740322 bel
 ## Is the outage a DNS or a certificate fault?
 
 ```bash
-curl -sG https://moneyowed.vercel.app/miner/dns --data-urlencode "question=Does www.github.com resolve to 1.2.3.4?"
-curl -sG https://moneyowed.vercel.app/miner/certificate --data-urlencode "question=Is revoked.badssl.com certificate valid?"
+curl -sG $B/dns --data-urlencode "question=Does www.github.com resolve to 1.2.3.4?"
+curl -sG $B/certificate --data-urlencode "question=Is revoked.badssl.com certificate valid?"
 ```
 
 - **DNS** is read live from Google Public DNS and Cloudflare. When they differ, both answers are shown: a large site often gives different addresses, while a differing TXT or NS record may be a change still spreading.
@@ -135,11 +135,12 @@ Code: [src/dnscert.js](../src/dnscert.js). Tests: [test/dnscert.test.js](../test
 ## Is the software they run safe?
 
 ```bash
-curl -sG https://moneyowed.vercel.app/miner/security-review --data-urlencode "question=Scan these dependencies for known CVEs: lodash 4.17.15, express 4.16.0"
+curl -sG $B/security-review --data-urlencode "question=Scan these dependencies for known CVEs: lodash 4.17.15, express 4.16.0"
 ```
 
 - **Packages** with a version are looked up live in [OSV](https://osv.dev), the open vulnerability database: npm, PyPI, Maven, Go, RubyGems, crates.io, Packagist and NuGet. One flaw listed under several ids counts once. For a range such as `^0.21.0` the lowest allowed version is checked, and the answer says so.
 - **A public GitHub repository** is read from its `package.json`, `requirements.txt`, `go.mod` or `pom.xml`: direct dependencies only, up to 40.
+- Forms that are right (a constant-time comparison, SQL values passed apart from the text, a safe YAML loader) are named as right.
 - A version published with harmful code in it is to be removed, not updated, and the answer says that.
 - **Code and settings** in the question are held against fixed rules, each with its CWE number and a fix. A key that is found is never repeated in the answer.
 - **A site** gets one ordinary request, and the protective headers it did not send are listed.
@@ -151,7 +152,7 @@ Code: [src/secreview.js](../src/secreview.js). Tests: [test/secreview.test.js](.
 ## Is this address a known attacker?
 
 ```bash
-curl -sG https://moneyowed.vercel.app/miner/ip-reputation --data-urlencode "question=Is 185.220.101.1 malicious?"
+curl -sG $B/ip-reputation --data-urlencode "question=Is 185.220.101.1 malicious?"
 ```
 
 | List | What it says | Weight |
@@ -165,7 +166,8 @@ curl -sG https://moneyowed.vercel.app/miner/ip-reputation --data-urlencode "ques
 
 - The score is the heaviest list plus 6 for each further one, at most 100. From 65 the risk is `high`, from 40 `medium`.
 - Each list is fetched from its publisher and kept for 1 to 12 hours. One that cannot be read is named in the answer.
-- `malicious` is null when no list settles it. "On no list" is not "safe", and the answer says so.
+- `malicious` is `true` when an address is listed for attacks, `false` when every list was read and none carries it, and null when a list could not be read or the only listing is a shared Tor exit. `false` is not proof that an address is safe, and the answer says so.
+- A list named in the question is answered first. A Spamhaus reply code such as 127.0.0.2 is explained. A past date gets today's lists, and the answer says that.
 - Counts in the question (failed logins, abuse reports) raise the risk, and are marked as the asker's own.
 - The network, its owner and its abuse contact come from RIPEstat. A domain is followed to its present addresses.
 
@@ -194,7 +196,7 @@ curl -sG $B/vendor --data-urlencode "question=Vet Microsoft Corporation (EIN 91-
 - A bare name, or a name several companies share, never counts as confirmation.
 - The code is [src/vendor.js](../src/vendor.js), its tests [test/vendor.test.js](../test/vendor.test.js). The service's own log keeps no vendor name, tax number or account.
 
-## One incident, the other four miners
+## One incident, step by step
 
 Take the Woolworths cyber incidents of December 2026.
 
@@ -324,7 +326,11 @@ npm start                                            # company links and SLA ter
 node scripts/links-austender.js 2025-12 2026-12      # federal contract notices, month by month
 node scripts/links-documents.js                      # AWS and Australia Post lists
 node scripts/status-build.js --collect               # provider status records
+node src/sanctionsbuild.js data/sanctions            # the four sanctions lists (7761)
+python3 src/ukregister.py data/registry              # UK company register, a large monthly file (7765)
 ```
+
+The other miners need no preparation: they read their sources live, or fetch and keep a list at the first question. How often each stored set is refreshed on our server is in the [runbook](../RUNBOOK.md#what-runs).
 
 The pulled records go into `data/`, which is not in the repo. AWS, Google Cloud, Azure and the other SLA vendors also need `npm run collect` first.
 
@@ -350,10 +356,51 @@ curl -sG https://moneyowed.vercel.app/miner/sla-terms --data-urlencode "question
 # SLA MET: 1,130 of 1,180 met the standard, which is 95.7627% against a 92% target.
 ```
 
-## Code and tests
+## Code, tests and definitions
 
-| Miner | Code | Tests |
+The definition is the file registered with Telegraph, served word for word at the address given. Add it to `https://moneyowed.vercel.app`.
+
+| Miner | Code | Tests | Definition |
+|---|---|---|---|
+| 7116 | [links.js](../src/links.js), [pocheck.js](../src/pocheck.js), [ordersheet.js](../src/ordersheet.js), [orderextract.js](../src/orderextract.js), [orderrecords.js](../src/orderrecords.js) | [links](../test/links.test.js), [pocheck](../test/pocheck.test.js), [orderrecords](../test/orderrecords.test.js), [quoted-extracts](../test/quoted-extracts.test.js) | `/miner-links.yaml` |
+| 7141 | [provider.js](../src/provider.js), [statusstore.js](../src/statusstore.js), [statedcheck.js](../src/statedcheck.js), [probe.js](../src/probe.js), [httpfacts.js](../src/httpfacts.js) | [provider](../test/provider.test.js), [provider-routes](../test/provider-routes.test.js), [status-build](../test/status-build.test.js), [statedcheck](../test/statedcheck.test.js), [probe](../test/probe.test.js) | `/miner-provider.yaml` |
+| 7142 | [provider.js](../src/provider.js), [statusstore.js](../src/statusstore.js), [probe.js](../src/probe.js) | [provider](../test/provider.test.js), [provider-routes](../test/provider-routes.test.js), [probe](../test/probe.test.js) | `/miner-outages.yaml` |
+| 7115 | [slaterms.js](../src/slaterms.js), [slacases.js](../src/slacases.js), [upptime.js](../src/upptime.js) | [slaterms](../test/slaterms.test.js), [slacases](../test/slacases.test.js) | `/miner-terms.yaml` |
+| 7716 | [filings.js](../src/filings.js) | [filings](../test/filings.test.js) | `/miner-filings.yaml` |
+| 7723 | [vendor.js](../src/vendor.js) | [vendor](../test/vendor.test.js) | `/miner-vendor.yaml` |
+| 7761 | [sanctions.js](../src/sanctions.js), [sanctionsbuild.js](../src/sanctionsbuild.js) | [sanctions](../test/sanctions.test.js) | `/miner-sanctions.yaml` |
+| 7762 | [triage.js](../src/triage.js) | [triage](../test/triage.test.js) | `/miner-triage.yaml` |
+| 7763 | [cve.js](../src/cve.js) | [cve-mail](../test/cve-mail.test.js) | `/miner-cve.yaml` |
+| 7764 | [mailsec.js](../src/mailsec.js) | [cve-mail](../test/cve-mail.test.js) | `/miner-email.yaml` |
+| 7765 | [registry.js](../src/registry.js), [ukregister.py](../src/ukregister.py), [registers.json](../src/registers.json) | [registry](../test/registry.test.js) | `/miner-registry.yaml` |
+| 7770 | [dnscert.js](../src/dnscert.js) | [dnscert](../test/dnscert.test.js) | `/miner-dns.yaml` |
+| 7771 | [dnscert.js](../src/dnscert.js) | [dnscert](../test/dnscert.test.js) | `/miner-certificate.yaml` |
+| 7775 | [secreview.js](../src/secreview.js) | [secreview](../test/secreview.test.js) | `/miner-security.yaml` |
+| 7776 | [ipcheck.js](../src/ipcheck.js) | [ipcheck](../test/ipcheck.test.js) | `/miner-ip.yaml` |
+
+The web routes of all of them are in [src/server.js](../src/server.js), and [test/server-post.test.js](../test/server-post.test.js) sends the seven newest one question each through the real server, by GET and by POST. Every other file is described in the [code map](code-map.md).
+
+## Where each miner reads its facts
+
+| Miner | Source | Read |
 |---|---|---|
-| 7116 | [src/links.js](../src/links.js), [src/pocheck.js](../src/pocheck.js), [src/ordersheet.js](../src/ordersheet.js), [src/orderextract.js](../src/orderextract.js) | [links](../test/links.test.js), [pocheck](../test/pocheck.test.js), [quoted records](../test/quoted-extracts.test.js) |
-| 7141, 7142 | [src/provider.js](../src/provider.js), [src/statusstore.js](../src/statusstore.js), [src/statedcheck.js](../src/statedcheck.js) | [provider](../test/provider.test.js), [routes](../test/provider-routes.test.js), [status build](../test/status-build.test.js), [stated readings](../test/statedcheck.test.js) |
-| 7115 | [src/slaterms.js](../src/slaterms.js), [src/slacases.js](../src/slacases.js), [src/upptime.js](../src/upptime.js) | [terms](../test/slaterms.test.js), [cases](../test/slacases.test.js) |
+| 7116 | AusTender contract notices, company documents and the press ([links/companies.json](../links/companies.json)), USAspending for US awards | stored, contract notices daily |
+| 7141, 7142 | the providers' own status pages | stored, every hour |
+| 7115 | the figures in the question | nothing is fetched |
+| 7716 | SEC EDGAR | live |
+| 7723 | EU VIES, GLEIF, SEC EDGAR, AusTender, and the US and UN sanctions lists | live; the lists are fetched when needed and kept for a day |
+| 7761 | OFAC, EU, UN and UK lists, each from its publisher | stored, twice a day |
+| 7762 | NVD, the CVE record, CISA KEV, FIRST EPSS | live, KEV kept for 6 hours |
+| 7763 | NVD, the CVE record, CISA KEV | live, each kept for 6 hours |
+| 7764 | the domain's public DNS, and headers in the question | live |
+| 7765 | the national and state registers above, GLEIF | live; the UK file monthly |
+| 7770 | Google Public DNS and Cloudflare | live |
+| 7771 | the site itself and its issuer's revocation list | live; the list is kept for an hour |
+| 7775 | OSV, public files on GitHub, the site itself | live |
+| 7776 | Spamhaus, abuse.ch, Emerging Threats, blocklist.de, CINS, Tor Project, RIPEstat | lists kept 1 to 12 hours; owner live |
+
+A source that does not answer is named in the reply. It is never read as "no" or "clear".
+
+## Entry tests
+
+Telegraph asks a new miner up to five questions and needs three good answers. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765, 7770 and 7775 have passed. 7764 passed on its second try and 7776 is waiting for its second: after a miss, the answers are corrected and the same registration is updated (`update_tx` in its record). 7723, 7763 and 7771 are waiting for their first. 7115 was let in without being graded.
