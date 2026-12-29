@@ -1,0 +1,12 @@
+{
+ "intent": "URL_SAFE_GENERAL",
+ "slug": "moneyowed-link-check",
+ "registration_id": "7777",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x545fc8fe53a734322f31087cd1cb392862d247637f22d6c7dc0cb04aa76c0889",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-link.yaml",
+ "yaml_sha256": "dc5012b3645d99ba6cd72a7c198d66042d8974bc60197a62cd7693302567f79c",
+ "registered_on": "2026-12-29"
+}

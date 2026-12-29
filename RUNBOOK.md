@@ -14,7 +14,7 @@ How to run MONEY OWED, see that it is healthy, and fix the usual problems.
 | Supplier links (miner 7116) | `node scripts/links-austender.js; node scripts/links-documents.js` | once a day |
 | Sanctions lists (miner 7761) | `node src/sanctionsbuild.js data/sanctions` | twice a day |
 | UK company register (miner 7765) | `python3 src/ukregister.py data/registry` | on the 3rd, 6th and 9th of each month |
-| Threat lists (miner 7776) | none: fetched at a question and kept in `data/ipfeeds` | every 1 to 12 hours, by list |
+| Threat lists (miners 7776, 7777) | none: fetched at a question and kept in `data/ipfeeds` and `data/linkfeeds` | every 1 to 12 hours, by list |
 | Company link quotes (miner 7116) | `node scripts/links-check.js` | by hand, after editing `links/companies.json` |
 
 On our server these run as systemd services (web, bot) and timers (refresh and status records hourly, SLA check and supplier links daily, sanctions lists twice a day, the UK register monthly). Plain cron works too.

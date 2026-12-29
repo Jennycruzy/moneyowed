@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { answerLink, linksIn, names, LISTS } from '../src/linkcheck.js';
+
+const files = { openphish: 'https://bad-host.net/pay/\nhttps://sites.google.com/view/fake-one\nhttps://faceb00k-login.pages.dev/\n', phishtank: 'phish_id,url,phish_detail_url,submission_time,verified,verification_time,online,target\n77,"https://old-shop.com/x?a=1,2",http://www.phishtank.com/phish_detail.php?phish_id=77,2026-12-01T00:00:00+00:00,yes,2026-12-02T00:00:00+00:00,yes,PayPal\n', cert: 'fraud.pl\n', phishdb: 'fraud.pl\nwww.stolen.org\npages.dev\n', metamask: JSON.stringify({ blacklist: ['drain-wallet.io'] }) };
+const get = async (k) => ({ data: await LISTS[k].read(files[k]) }), calm = async () => ({ cloudflare: false, quad9: false, exists: true }), now = new Date('2026-12-29T22:00:00Z');
+const run = (question, o = {}) => answerLink({ question, ...o.q }, { get, dns: calm, age: async () => '2015-01-01', follow: async () => null, bad: async () => [], now, ...o });
+
+test('links are read in every way people write them, and file names and list names are not links', () => {
+  const h = (t) => linksIn(t).map((x) => x.host); assert.deepEqual(h('see hxxps://evil[.]site[.]com/a and "http://b.co/x)".'), ['evil.site.com', 'b.co']); assert.deepEqual(h('is evil(dot)com on phishtank.com?'), ['evil.com']); assert.deepEqual(h('is phishtank.com safe'), ['phishtank.com']);
+  assert.deepEqual(h('open report.pdf and index.html'), []); assert.deepEqual(h('mail from pay@fake-bank.co.uk'), ['fake-bank.co.uk']); assert.deepEqual(h('http://1.2.3.4:8000/x.exe'), ['1.2.3.4']); assert.deepEqual(h('is münchen.de safe'), ['xn--mnchen-3ya.de']);
+});
+test('a listed page, its target and a listed name are found with their source', async () => {
+  const a = await run('Is https://www.bad-host.net/pay listed for phishing?'); assert.equal(a.verdict, 'malicious'); assert.deepEqual(a.flagged_by, ['OpenPhish']); assert.match(a.answer, /^MALICIOUS: .* flagged by 1 of 7 sources/); const b = await run('check https://old-shop.com/x?a=1,2'); assert.match(b.answer, /since 2026-12-01, posing as PayPal \(entry 77\)/);
+  const c = await run('Is login.fraud.pl/x safe?'); assert.equal(c.detections, 2); assert.deepEqual(c.flagged_by, ['CERT Polska', 'Phishing.Database']); assert.equal((await run('is stolen.org bad?')).verdict, 'malicious'); assert.equal((await run('https://drain-wallet.io')).verdict, 'malicious');
+});
+test('another page on the same host is a warning; on a host shared by everyone it says nothing', async () => {
+  const a = await run('Is https://bad-host.net/other safe?'); assert.equal(a.verdict, 'suspicious'); assert.equal(a.detections, 0); assert.match(a.answer, /1 other page on this host is listed/); assert.equal((await run('Is https://sites.google.com/view/mine safe?')).verdict, 'not_listed'); assert.equal((await run('Is https://sites.google.com/view/fake-one safe?')).verdict, 'malicious');
+  assert.equal((await run('Is https://my-notes.pages.dev safe?')).verdict, 'not_listed', 'a listed hosting service does not condemn its customers');
+});
+test('nothing listed is never called safe, and signs in the address are named', async () => {
+  const a = await run('Is https://bbc.co.uk/news safe?'); assert.equal(a.verdict, 'not_listed'); assert.match(a.answer, /does not prove it safe/); const b = await run('https://paypal.com.secure-login.top/a'); assert.equal(b.verdict, 'suspicious'); assert.match(b.answer, /real domain is secure-login\.top/); assert.match((await run('https://www.microsoft.com@evil-site.org/x')).answer, /goes to evil-site\.org/);
+  const c = await run('Is https://plain-shop.com ok?', { age: async () => '2026-12-20' }); assert.equal(c.verdict, 'suspicious'); assert.match(c.answer, /registered only 9 days ago/);
+});
+test('the DNS services, a named source, a past date and a stated count', async () => {
+  const dns = async () => ({ cloudflare: false, quad9: true, exists: true }), a = await run('Was x-site.org blocked by Quad9 on 2026-12-01?', { dns }); assert.match(a.answer, /^YES, Quad9 DNS flags it/); assert.match(a.answer, /names 2026-12-01; the sources were read today/); assert.match((await run('Is x-site.org in PhishTank?')).answer, /^NO, PhishTank does not flag it/);
+  const b = await run('VirusTotal shows 12/94 engines flag https://x-site.org, block?'); assert.match(b.answer, /12 of 94 engines; that was not checked here, but if right/); assert.match(b.answer, /Not read here: VirusTotal/); assert.match((await run('What does 127.0.1.4 from dbl.spamhaus.org mean?')).answer, /^LISTED.*phishing/);
+});
+test('a short link is followed to its destination, and a bare address is held against the address lists', async () => {
+  const a = await run('Is https://bit.ly/abc safe?', { follow: async () => 'https://fraud.pl/win' }); assert.equal(a.verdict, 'malicious'); assert.match(a.answer, /MALICIOUS DESTINATION.*leads to https:\/\/fraud\.pl\/win/); assert.equal((await run('Is https://bit.ly/abc safe?')).verdict, 'not_listed');
+  const b = await run('http://45.148.10.5/x.exe', { bad: async () => [{ name: 'Spamhaus DROP', hit: 'its network is run by criminals' }] }); assert.deepEqual(b.flagged_by, ['Spamhaus DROP']); assert.equal((await run('http://192.168.1.4/a')).status, 'reserved_name');
+});
+test('a source that is down is named, no source at all is no answer, and no link is no answer', async () => {
+  const a = await run('Is https://bbc.co.uk safe?', { get: async (k) => { if (k === 'cert') throw new Error('off'); return get(k); }, dns: async () => ({ cloudflare: null, quad9: false, exists: true }) }); assert.match(a.answer, /5 sources read/); assert.match(a.answer, /Could not be read just now: CERT Polska, Cloudflare security DNS/);
+  const off = async () => { throw new Error('off'); }; assert.equal((await run('Is https://bbc.co.uk safe?', { get: off, dns: off })).status, 'lists_unavailable'); assert.equal((await run('Is this link safe?')).status, 'url_missing'); assert.equal((await run('Check https://login-update.example.com')).status, 'reserved_name');
+});
+test('a long list is searched by fingerprint, and a hostile question is read quickly', async () => {
+  const n = await names(Array.from({ length: 50000 }, (_, i) => `n${i}.com`)); assert.equal(n.size, 50000); assert.ok(n.has('n49999.com') && !n.has('n50000.com'));
+  for (const x of ['a.', 'a-', 'http://', 'http://a', '1.', 'a@', 'a.b/', '[.]', 'é.', '12/94 ']) { const s = Date.now(); await run(x.repeat(8000 / x.length)); assert.ok(Date.now() - s < 700, `${x} took ${Date.now() - s} ms`); }
+});

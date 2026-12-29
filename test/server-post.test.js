@@ -46,7 +46,7 @@ test('SLA POST reads its question from a JSON body', async () => {
 test('each single-question miner answers through the web server, by GET and POST', async () => {
   for (const [p, question, want] of [
     ['cve', 'How severe is it?', /./], ['email-security', 'What does DMARC p=reject mean?', /./], ['registry', 'Is it registered?', /./],
-    ['dns', 'Can I put a CNAME at the apex?', /^NOT ALLOWED/], ['certificate', 'Does *.example.com cover a.b.example.com?', /^NO: /], ['ip-reputation', 'Is it malicious?', /^NOT CHECKED/], ['security-review', 'Review: password = "hunter2xx"', /^NOT SAFE AS IT IS/],
+    ['dns', 'Can I put a CNAME at the apex?', /^NOT ALLOWED/], ['certificate', 'Does *.example.com cover a.b.example.com?', /^NO: /], ['ip-reputation', 'Is it malicious?', /^NOT CHECKED/], ['link-check', 'Is this link safe?', /^NOT CHECKED/], ['security-review', 'Review: password = "hunter2xx"', /^NOT SAFE AS IT IS/],
   ]) {
     const r = await fetch(`${base}/miner/${p}?question=${encodeURIComponent(question)}`); assert.equal(r.status, 200, p); assert.match((await r.json()).answer, want, p);
     assert.match((await post(`/miner/${p}`, JSON.stringify({ question }), 'application/json')).answer, want, p);

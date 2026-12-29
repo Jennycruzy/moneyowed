@@ -1,0 +1,90 @@
+version: "1"
+kind: miner
+id: 2612271
+slug: moneyowed-link-check
+protocol: generic
+name: MONEY OWED Link Check (OpenPhish, PhishTank, CERT Polska, MetaMask, Quad9, Cloudflare)
+description: >-
+  Says whether a web address is listed for phishing or malware, and by whom. It is looked up in five open lists,
+  each fetched from its publisher, and in two DNS services that refuse known bad names. Gives the number of
+  sources that flag it, the age of the name, where a short link leads, and signs in the address such as a
+  borrowed brand. The address is never opened, and one on no list is never called safe. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /link-check
+    external_path: /miner/link-check
+    method: GET
+    description: >-
+      Whether the web addresses in the question are listed for phishing or malware. Returns verdict, detections, flagged_by and one answer.
+    intents: [URL_SAFE_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word, with every link in it. Example: "Is https://example.com/login listed for phishing, and by which sources?"
+        optional:
+          - name: url
+            type: string
+            intents: ["*"]
+            description: "The web address, for example https://example.com/login."
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    url: { type: string, description: "The web address, for example https://example.com/login." }
+
+output_schema:
+  type: object
+  required: [url, verdict, detections, flagged_by, checked, signs, results, status, summary, checked_at, answer]
+  properties:
+    url: { type: [string, "null"], description: "The address checked; with several, the one with the worst result" }
+    verdict: { type: [string, "null"], description: "malicious when a source flags it, suspicious when only signs speak against it, not_listed when neither; null when nothing was checked" }
+    detections: { type: [number, "null"], description: "Number of sources that flag it" }
+    flagged_by: { type: array, description: "Names of the sources that flag it" }
+    checked: { type: array, description: "Names of the sources read" }
+    signs: { type: array, description: "Warning signs in the address itself" }
+    results: { type: array, description: "The result for each address" }
+    status: { type: string, description: "malicious, suspicious, not_listed, reserved_name, explained, url_missing or lists_unavailable" }
+    summary: { type: string, description: "The result in one sentence" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  URL_SAFE_GENERAL:
+    endpoint: /link-check
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      url:
+        from: url
+    output:
+      url: { path: url }
+      verdict: { path: verdict }
+      detections: { path: detections }
+      summary: { path: summary }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - URL_SAFE_GENERAL

@@ -1,8 +1,8 @@
-# The fifteen Part 2 miners
+# The sixteen Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs fifteen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, whether the software in use has known flaws, and whether an address in the logs is a known attacker. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs sixteen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, whether the software in use has known flaws, whether an address in the logs is a known attacker, and whether a link is a phishing trap. Each miner answers one of them.
 
-All fifteen are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+All sixteen are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
 
 | Miner | Answers | Telegraph intent | Endpoint | Registration |
 |---|---|---|---|---|
@@ -21,6 +21,7 @@ All fifteen are plain code over public records or the figures in the question. N
 | 7771 `moneyowed-certificate-check` | whether a site's certificate is valid and trusted | `SSL_VERIFICATION_CERT` | `/miner/certificate` | [yaml](../miner/moneyowed-certificate-check.yaml), [record](../miner/registration-certificate-check.json) |
 | 7775 `moneyowed-security-review` | whether the software in use has known flaws, leaked keys or unsafe settings | `SECURITY_REVIEW_GENERAL` | `/miner/security-review` | [yaml](../miner/moneyowed-security-review.yaml), [record](../miner/registration-security-review.json) |
 | 7776 `moneyowed-ip-reputation` | whether an IP address is known for attacks | `THREAT_IP_REPUTATION_GENERAL` | `/miner/ip-reputation` | [yaml](../miner/moneyowed-ip-reputation.yaml), [record](../miner/registration-ip-reputation.json) |
+| 7777 `moneyowed-link-check` | whether a link is listed for phishing or malware | `URL_SAFE_GENERAL` | `/miner/link-check` | [yaml](../miner/moneyowed-link-check.yaml), [record](../miner/registration-link-check.json) |
 
 Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. [Entry tests](#entry-tests) lists which have passed.
 
@@ -195,6 +196,25 @@ curl -sG $B/vendor --data-urlencode "question=Vet Microsoft Corporation (EIN 91-
 - The second example fails: the number is valid but belongs to another company.
 - A bare name, or a name several companies share, never counts as confirmation.
 - The code is [src/vendor.js](../src/vendor.js), its tests [test/vendor.test.js](../test/vendor.test.js). The service's own log keeps no vendor name, tax number or account.
+
+## Is this link a trap?
+
+An invoice or a "security notice" after an incident often carries a link to a copied sign-in page. `/miner/link-check` looks the link up without opening it.
+
+```bash
+curl -sG $B/link-check --data-urlencode "question=Is https://paypal.com.secure-login-verify.top/account safe?"
+curl -sG $B/link-check --data-urlencode "question=Is github.com on Quad9's block list?"
+```
+
+- **Lists:** OpenPhish and PhishTank (single pages), CERT Polska, Phishing.Database and MetaMask (whole names).
+- **DNS services:** Cloudflare's security resolver and Quad9 refuse names known for malware or phishing. Quad9 is compared with its own unfiltered resolver, so a name that simply does not exist is not read as blocked.
+- `malicious` means that a source flags the link; `detections` counts them. `suspicious` means that no source flags it, but the address speaks against it: a borrowed brand, text before an `@`, a bare IP address, a name registered in the last month, or other listed pages on the same host.
+- On hosts that many people share (Google Sites, GitHub, free hosting) only the exact page or customer name counts.
+- A short link is followed to its destination, one step at a time, by asking the shortening service. The destination is then checked, not opened.
+- A bare IP address is also held against the lists of 7776.
+- Limits: a new phishing page is on no list for its first hours, and the answer says so. Google Safe Browsing, VirusTotal, URLhaus, Spamhaus DBL and SURBL need an account or a key; when a question names one, the answer says it was not read.
+
+Code: [src/linkcheck.js](../src/linkcheck.js). Tests: [test/linkcheck.test.js](../test/linkcheck.test.js).
 
 ## One incident, step by step
 
@@ -377,8 +397,9 @@ The definition is the file registered with Telegraph, served word for word at th
 | 7771 | [dnscert.js](../src/dnscert.js) | [dnscert](../test/dnscert.test.js) | `/miner-certificate.yaml` |
 | 7775 | [secreview.js](../src/secreview.js) | [secreview](../test/secreview.test.js) | `/miner-security.yaml` |
 | 7776 | [ipcheck.js](../src/ipcheck.js) | [ipcheck](../test/ipcheck.test.js) | `/miner-ip.yaml` |
+| 7777 | [linkcheck.js](../src/linkcheck.js) | [linkcheck](../test/linkcheck.test.js) | `/miner-link.yaml` |
 
-The web routes of all of them are in [src/server.js](../src/server.js), and [test/server-post.test.js](../test/server-post.test.js) sends the seven newest one question each through the real server, by GET and by POST. Every other file is described in the [code map](code-map.md).
+The web routes of all of them are in [src/server.js](../src/server.js), and [test/server-post.test.js](../test/server-post.test.js) sends the eight newest one question each through the real server, by GET and by POST. Every other file is described in the [code map](code-map.md).
 
 ## Where each miner reads its facts
 
@@ -398,9 +419,10 @@ The web routes of all of them are in [src/server.js](../src/server.js), and [tes
 | 7771 | the site itself and its issuer's revocation list | live; the list is kept for an hour |
 | 7775 | OSV, public files on GitHub, the site itself | live |
 | 7776 | Spamhaus, abuse.ch, Emerging Threats, blocklist.de, CINS, Tor Project, RIPEstat | lists kept 1 to 12 hours; owner live |
+| 7777 | OpenPhish, PhishTank, CERT Polska, Phishing.Database, MetaMask, Cloudflare security DNS, Quad9, the registry's RDAP service, and the address lists of 7776 | lists kept 6 or 12 hours; the rest live |
 
 A source that does not answer is named in the reply. It is never read as "no" or "clear".
 
 ## Entry tests
 
-Telegraph asks a new miner up to five questions and needs three good answers. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765, 7770 and 7775 have passed. 7764 passed on its second try and 7776 is waiting for its second: after a miss, the answers are corrected and the same registration is updated (`update_tx` in its record). 7723, 7763 and 7771 are waiting for their first. 7115 was let in without being graded.
+Telegraph asks a new miner up to five questions and needs three good answers. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765, 7770 and 7775 have passed. 7764 passed on its second try and 7776 is waiting for its second: after a miss, the answers are corrected and the same registration is updated (`update_tx` in its record). 7723, 7763, 7771 and 7777 are waiting for their first. 7115 was let in without being graded.
