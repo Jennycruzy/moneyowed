@@ -1,0 +1,87 @@
+version: "1"
+kind: miner
+id: 2612269
+slug: moneyowed-security-review
+protocol: generic
+name: MONEY OWED Security Review (packages against OSV, leaked keys, unsafe settings)
+description: >-
+  Reviews the software a supplier or a team runs. Packages with their versions (npm, PyPI, Maven, Go,
+  RubyGems, crates.io, Packagist, NuGet), or the dependency files of a public GitHub repository, are looked
+  up in the open OSV database, with severity and the version that fixes each flaw. Code and settings are
+  read for leaked keys, injection, unsafe defaults and open access. A site is checked for its protective
+  headers. No language model is used, and what was not read is said.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /security-review
+    external_path: /miner/security-review
+    method: GET
+    description: >-
+      Security findings, with severity and fix, for the packages, code, settings, repository or site in the question. Returns verdict, issues and one answer.
+    intents: [SECURITY_REVIEW_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word, with all code, dependency lists and settings in it. Example: "Scan these dependencies for known CVEs: lodash 4.17.15, express 4.16.0"
+        optional:
+          - name: target
+            type: string
+            intents: ["*"]
+            description: "The code, package with version, repository address or site to review, copied in full."
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    target: { type: string, description: "The code, package with version, repository address or site to review, copied in full." }
+
+output_schema:
+  type: object
+  required: [verdict, vulnerability_count, issues, findings, summary, checked_at, answer]
+  properties:
+    verdict: { type: string, description: "fail, warn, pass, no_finding or not_reviewed" }
+    vulnerability_count: { type: [number, "null"], description: "How many known flaws and weaknesses were found" }
+    issues: { type: array, description: "CVE, GHSA or CWE ids, most serious first" }
+    findings: { type: array, description: "Id, severity, title, package and fixed version of each" }
+    summary: { type: string, description: "The result in one or two sentences" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "Every finding with its fix, and what was not read" }
+
+intent_mapping:
+  SECURITY_REVIEW_GENERAL:
+    endpoint: /security-review
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word, with all code and lists in it."
+      target:
+        from: target
+    output:
+      verdict: { path: verdict }
+      vulnerability_count: { path: vulnerability_count }
+      issues: { path: issues }
+      summary: { path: summary }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: verdict
+    reason_field: answer
+  supported_intents:
+    - SECURITY_REVIEW_GENERAL

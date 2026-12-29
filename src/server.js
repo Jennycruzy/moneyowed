@@ -32,10 +32,11 @@ import { answerCve } from './cve.js';
 import { answerMail } from './mailsec.js';
 import { answerRegistry } from './registry.js';
 import { answerDns, answerCert } from './dnscert.js';
+import { answerReview } from './secreview.js';
 
 // miners that take a question and return one answer: route, short name for the log, function, and the fields that may stand for a question
-const SIMPLE = { '/miner/cve': ['CVE lookup', answerCve, ['cve_id', 'cve']], '/miner/email-security': ['email security', answerMail, ['domain']], '/miner/registry': ['company registry', answerRegistry, ['company', 'company_name']], '/miner/dns': ['DNS lookup', answerDns, ['name', 'domain']], '/miner/certificate': ['certificate check', answerCert, ['host', 'domain', 'url']] };
-const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.yaml': 'moneyowed-email-spoof-check.yaml', '/miner-registry.yaml': 'moneyowed-company-register.yaml', '/miner-dns.yaml': 'moneyowed-dns-record.yaml', '/miner-certificate.yaml': 'moneyowed-certificate-check.yaml' };
+const SIMPLE = { '/miner/cve': ['CVE lookup', answerCve, ['cve_id', 'cve']], '/miner/email-security': ['email security', answerMail, ['domain']], '/miner/registry': ['company registry', answerRegistry, ['company', 'company_name']], '/miner/dns': ['DNS lookup', answerDns, ['name', 'domain']], '/miner/certificate': ['certificate check', answerCert, ['host', 'domain', 'url']], '/miner/security-review': ['security review', answerReview, ['target']] };
+const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.yaml': 'moneyowed-email-spoof-check.yaml', '/miner-registry.yaml': 'moneyowed-company-register.yaml', '/miner-dns.yaml': 'moneyowed-dns-record.yaml', '/miner-certificate.yaml': 'moneyowed-certificate-check.yaml', '/miner-security.yaml': 'moneyowed-security-review.yaml' };
 import { answerStated } from './statedcheck.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
@@ -529,7 +530,7 @@ const server = http.createServer(async (req, res) => {
       const fromTelegraph = /telegraph|anjoman|go-http-client/i.test(req.headers['user-agent'] || '');
       if (![q.question, q.query, q.prompt, ...stand.map((k) => q[k])].some((x) => String(x || '').trim())) return json(res, 400, { error: { code: 'MISSING_QUESTION', message: `send the question, or ${stand[0]}` } });
       try {
-        const a = await run(q); db.minerCall({ service, period: null, status: 200, code: a.status.toUpperCase(), from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        const a = await run(q); db.minerCall({ service, period: null, status: 200, code: String(a.status || a.verdict || 'answered').toUpperCase(), from_telegraph: fromTelegraph, ms: Date.now() - t0 });
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }); return res.end(JSON.stringify(a, null, 2));
       } catch (e) {
         console.error(`${service}:`, e.message); db.minerCall({ service, period: null, status: 500, code: 'ERROR', from_telegraph: fromTelegraph, ms: Date.now() - t0 });

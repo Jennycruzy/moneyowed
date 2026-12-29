@@ -1,8 +1,8 @@
-# The thirteen Part 2 miners
+# The fourteen Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs thirteen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, and whether a site's certificate is valid. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs fourteen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, and whether the software in use has known flaws. Each miner answers one of them.
 
-All thirteen are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+All fourteen are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
 
 | Miner | Answers | Telegraph intent | Endpoint | Registration |
 |---|---|---|---|---|
@@ -19,8 +19,9 @@ All thirteen are plain code over public records or the figures in the question. 
 | 7765 `moneyowed-company-register` | the official register record of a company | `CORPORATE_REGISTRY_LOOKUP_GENERAL` | `/miner/registry` | [yaml](../miner/moneyowed-company-register.yaml), [record](../miner/registration-company-register.json) |
 | 7770 `moneyowed-dns-record` | what a domain's DNS says now | `DNS_RECORD_LOOKUP_GENERAL` | `/miner/dns` | [yaml](../miner/moneyowed-dns-record.yaml), [record](../miner/registration-dns-record.json) |
 | 7771 `moneyowed-certificate-check` | whether a site's certificate is valid and trusted | `SSL_VERIFICATION_CERT` | `/miner/certificate` | [yaml](../miner/moneyowed-certificate-check.yaml), [record](../miner/registration-certificate-check.json) |
+| 7775 `moneyowed-security-review` | whether the software in use has known flaws, leaked keys or unsafe settings | `SECURITY_REVIEW_GENERAL` | `/miner/security-review` | [yaml](../miner/moneyowed-security-review.yaml), [record](../miner/registration-security-review.json) |
 
-Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142, 7716, 7761, 7762, 7764 and 7765 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
+Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765 and 7770 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
 
 Every endpoint takes a plain-English `question`, by GET or POST, and needs no key or wallet when called directly.
 
@@ -129,6 +130,22 @@ curl -sG https://moneyowed.vercel.app/miner/certificate --data-urlencode "questi
 - Limits: one location, and private addresses are refused. A certificate that covers revocation only by OCSP is reported as not read.
 
 Code: [src/dnscert.js](../src/dnscert.js). Tests: [test/dnscert.test.js](../test/dnscert.test.js).
+
+## Is the software they run safe?
+
+```bash
+curl -sG https://moneyowed.vercel.app/miner/security-review --data-urlencode "question=Scan these dependencies for known CVEs: lodash 4.17.15, express 4.16.0"
+```
+
+- **Packages** with a version are looked up live in [OSV](https://osv.dev), the open vulnerability database: npm, PyPI, Maven, Go, RubyGems, crates.io, Packagist and NuGet. One flaw listed under several ids counts once. For a range such as `^0.21.0` the lowest allowed version is checked, and the answer says so.
+- **A public GitHub repository** is read from its `package.json`, `requirements.txt`, `go.mod` or `pom.xml`: direct dependencies only, up to 40.
+- A version published with harmful code in it is to be removed, not updated, and the answer says that.
+- **Code and settings** in the question are held against fixed rules, each with its CWE number and a fix. A key that is found is never repeated in the answer.
+- **A site** gets one ordinary request, and the protective headers it did not send are listed.
+- Verdicts: `fail` (something critical or high), `warn`, `pass`, `no_finding` (no rule matched, which does not show that code is safe) and `not_reviewed`.
+- Limits: this is not a full audit, and server software such as nginx is not covered by the package check.
+
+Code: [src/secreview.js](../src/secreview.js). Tests: [test/secreview.test.js](../test/secreview.test.js).
 
 ## Is this supplier who it says it is?
 
