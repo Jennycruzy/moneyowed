@@ -1,0 +1,12 @@
+{
+ "intent": "REGULATORY_FILING_MONITOR_GENERAL",
+ "slug": "moneyowed-filing-record",
+ "registration_id": "7716",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x5e20eb12d941d4e977b6e97fb61d4e5f1658eb36a2c1f090e0fc35faaf24d072",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-filings.yaml",
+ "yaml_sha256": "42336b97ac97fdd87be9789ee20a9676b66338479d80cab2ee31f1f7e5bcadad",
+ "registered_on": "2026-12-29"
+}

@@ -1,8 +1,8 @@
-# The four Part 2 miners
+# The five Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs four facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, and whether a service promise was missed. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs five facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, and whether the company has told its regulator. Each miner answers one of them.
 
-All four are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+All five are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
 
 | Miner | Answers | Telegraph intent | Endpoint | Registration |
 |---|---|---|---|---|
@@ -10,12 +10,30 @@ All four are plain code over public records or the figures in the question. No l
 | 7141 `moneyowed-provider-record` | what a provider had published at a given time | `SERVER_UPTIME_MONITOR_GENERAL` | `/miner/provider` | [yaml](../miner/moneyowed-provider-record.yaml), [record](../miner/registration-provider-record.json) |
 | 7142 `moneyowed-outage-history` | how long its past incidents lasted | `API_HEALTH_CHECK_GENERAL` | `/miner/outages` | [yaml](../miner/moneyowed-outage-history.yaml), [record](../miner/registration-outage-history.json) |
 | 7115 `moneyowed-sla-terms` | whether an SLA was met, from the figures in the question | `SLA_COMPLIANCE_GENERAL` | `/miner/sla-terms` | [yaml](../miner/moneyowed-sla-terms.yaml), [record](../miner/registration-terms.json) |
+| 7716 `moneyowed-filing-record` | whether a company has filed it with the SEC, when it was accepted, and the figures it reported | `REGULATORY_FILING_MONITOR_GENERAL` | `/miner/filings` | [yaml](../miner/moneyowed-filing-record.yaml), [record](../miner/registration-filing-record.json) |
 
 Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141 and 7142 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
 
 Every endpoint takes a plain-English `question`, by GET or POST, and needs no key or wallet when called directly.
 
-## One incident, all four miners
+## Has the company told its regulator?
+
+US-listed companies must report a cyber incident they judge material on Form 8-K, item 1.05. `/miner/filings` finds it, for one company or for every filer, and answers any other filing question the same way.
+
+```bash
+B=https://moneyowed.vercel.app/miner
+curl -sG $B/filings --data-urlencode "question=Has UnitedHealth Group disclosed a cybersecurity incident to the SEC since January 1, 2024?"
+curl -sG $B/filings --data-urlencode "question=Which companies disclosed a material cybersecurity incident in the last 60 days?"
+curl -sG $B/filings --data-urlencode "question=Has Tesla filed its latest 10-Q, when was it accepted, and what did it disclose about margins?"
+```
+
+- Read live from the SEC's open data for each question; the code is [src/filings.js](../src/filings.js), its tests [test/filings.test.js](../test/filings.test.js).
+- Figures come from the tagged data of that one filing, beside the same period a year earlier. A figure that is not tagged is named as missing.
+- "No" means EDGAR lists no such filing at the time shown, and the latest one that is listed is given. If the SEC does not answer, the reply is an error, never a "no".
+- An incident reported under item 8.01 instead of 1.05 is not counted, and the answer says so. The text of a filing is not read; the link is given.
+- A filing with another regulator (ASX, Companies House and others) is outside this record, and the answer says so.
+
+## One incident, the other four miners
 
 Take the Woolworths cyber incidents of December 2026.
 

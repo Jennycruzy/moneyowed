@@ -24,6 +24,7 @@ import { answerUpptime } from './upptime.js';
 import { answerTerms, termsView } from './slaterms.js';
 import { register as linksRegister, answerLinks, linksView } from './links.js';
 import { recordAt, recordView, outageHistory, historyView, wantsProbe, pastNote, unknownPast } from './provider.js';
+import { answerFiling } from './filings.js';
 import { answerStated } from './statedcheck.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
@@ -455,6 +456,24 @@ const server = http.createServer(async (req, res) => {
         return json(res, 500, { error: { code: 'ERROR', message: 'internal error' } });
       }
     }
+    // Has a company filed it, when was it accepted, and what did it report: read live from the SEC's own open data.
+    if ((p === '/miner/filings' || p === '/filings') && (req.method === 'GET' || req.method === 'POST')) {
+      const t0 = Date.now();
+      let q = Object.fromEntries(url.searchParams);
+      if (req.method === 'POST') q = { ...q, ...(await minerBody(req, 'question')) };
+      const fromTelegraph = /telegraph|anjoman|go-http-client/i.test(req.headers['user-agent'] || '');
+      const asked = String(q.question || q.query || q.prompt || q.entity || '').slice(0, 80);
+      if (!asked.trim()) return json(res, 400, { error: { code: 'MISSING_QUESTION', message: 'send the question, or entity and period' } });
+      try {
+        const a = await answerFiling(q);
+        db.minerCall({ service: `filings: ${asked}`, period: String(q.period || '').slice(0, 40) || null, status: 200, code: a.status.toUpperCase(), from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }); return res.end(JSON.stringify(a, null, 2));
+      } catch (e) {
+        console.error('filings:', e.message);
+        db.minerCall({ service: `filings: ${asked}`, period: null, status: 503, code: 'SOURCE_DOWN', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        return json(res, 503, { error: { code: 'SOURCE_DOWN', message: 'SEC EDGAR did not answer, so nothing is said about this filing. Try again shortly.' } });
+      }
+    }
     // A provider's own published incident record: what it showed at a time, and how long its past incidents lasted.
     // A request that only gives an address to check now gets the live check instead (same answer as the uptime routes).
     if ((p === '/miner/provider' || p === '/provider-record' || p === '/miner/outages' || p === '/outage-history') && (req.method === 'GET' || req.method === 'POST')) {
@@ -545,6 +564,12 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && (p === '/miner-provider.yaml' || p === '/miner-outages.yaml')) {
       const f = path.join(ROOT, 'miner', p === '/miner-provider.yaml' ? 'moneyowed-provider-record.yaml' : 'moneyowed-outage-history.yaml');
+      if (!fs.existsSync(f)) return html(res, 404, pages.notFound());
+      res.writeHead(200, { 'content-type': 'text/yaml; charset=utf-8', 'access-control-allow-origin': '*' });
+      return res.end(fs.readFileSync(f));
+    }
+    if (req.method === 'GET' && p === '/miner-filings.yaml') {
+      const f = path.join(ROOT, 'miner', 'moneyowed-filing-record.yaml');
       if (!fs.existsSync(f)) return html(res, 404, pages.notFound());
       res.writeHead(200, { 'content-type': 'text/yaml; charset=utf-8', 'access-control-allow-origin': '*' });
       return res.end(fs.readFileSync(f));
