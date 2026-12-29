@@ -1,8 +1,8 @@
-# The fourteen Part 2 miners
+# The fifteen Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs fourteen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, and whether the software in use has known flaws. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs fifteen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, whether the software in use has known flaws, and whether an address in the logs is a known attacker. Each miner answers one of them.
 
-All fourteen are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+All fifteen are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
 
 | Miner | Answers | Telegraph intent | Endpoint | Registration |
 |---|---|---|---|---|
@@ -20,8 +20,9 @@ All fourteen are plain code over public records or the figures in the question. 
 | 7770 `moneyowed-dns-record` | what a domain's DNS says now | `DNS_RECORD_LOOKUP_GENERAL` | `/miner/dns` | [yaml](../miner/moneyowed-dns-record.yaml), [record](../miner/registration-dns-record.json) |
 | 7771 `moneyowed-certificate-check` | whether a site's certificate is valid and trusted | `SSL_VERIFICATION_CERT` | `/miner/certificate` | [yaml](../miner/moneyowed-certificate-check.yaml), [record](../miner/registration-certificate-check.json) |
 | 7775 `moneyowed-security-review` | whether the software in use has known flaws, leaked keys or unsafe settings | `SECURITY_REVIEW_GENERAL` | `/miner/security-review` | [yaml](../miner/moneyowed-security-review.yaml), [record](../miner/registration-security-review.json) |
+| 7776 `moneyowed-ip-reputation` | whether an IP address is known for attacks | `THREAT_IP_REPUTATION_GENERAL` | `/miner/ip-reputation` | [yaml](../miner/moneyowed-ip-reputation.yaml), [record](../miner/registration-ip-reputation.json) |
 
-Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765 and 7770 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
+Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765, 7770 and 7775 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
 
 Every endpoint takes a plain-English `question`, by GET or POST, and needs no key or wallet when called directly.
 
@@ -146,6 +147,29 @@ curl -sG https://moneyowed.vercel.app/miner/security-review --data-urlencode "qu
 - Limits: this is not a full audit, and server software such as nginx is not covered by the package check.
 
 Code: [src/secreview.js](../src/secreview.js). Tests: [test/secreview.test.js](../test/secreview.test.js).
+
+## Is this address a known attacker?
+
+```bash
+curl -sG https://moneyowed.vercel.app/miner/ip-reputation --data-urlencode "question=Is 185.220.101.1 malicious?"
+```
+
+| List | What it says | Weight |
+|---|---|---|
+| abuse.ch Feodo Tracker | a botnet's control server | 100, or 80 when offline |
+| Spamhaus DROP, DROPv6 and ASN-DROP | a network run by or for criminals | 95, or 90 for the whole operator |
+| Emerging Threats | a machine that was taken over | 80 |
+| blocklist.de | reported for attacks in the last 48 hours | 72 |
+| CINS Army | attacks and scans seen by its sensors | 65 |
+| Tor Project | a Tor exit, shared by many people | 45 |
+
+- The score is the heaviest list plus 6 for each further one, at most 100. From 65 the risk is `high`, from 40 `medium`.
+- Each list is fetched from its publisher and kept for 1 to 12 hours. One that cannot be read is named in the answer.
+- `malicious` is null when no list settles it. "On no list" is not "safe", and the answer says so.
+- Counts in the question (failed logins, abuse reports) raise the risk, and are marked as the asker's own.
+- The network, its owner and its abuse contact come from RIPEstat. A domain is followed to its present addresses.
+
+Code: [src/ipcheck.js](../src/ipcheck.js). Tests: [test/ipcheck.test.js](../test/ipcheck.test.js).
 
 ## Is this supplier who it says it is?
 
