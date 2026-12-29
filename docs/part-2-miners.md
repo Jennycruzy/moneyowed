@@ -1,8 +1,8 @@
-# The ten Part 2 miners
+# The eleven Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs ten facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, and whether a supplier's email can be faked. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs eleven facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, and what the official register says about a company. Each miner answers one of them.
 
-All ten are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+All eleven are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
 
 | Miner | Answers | Telegraph intent | Endpoint | Registration |
 |---|---|---|---|---|
@@ -16,6 +16,7 @@ All ten are plain code over public records or the figures in the question. No la
 | 7762 `moneyowed-fix-first` | which vulnerability to fix first, and why | `VULNERABILITY_TRIAGE_GENERAL` | `/miner/triage` | [yaml](../miner/moneyowed-fix-first.yaml), [record](../miner/registration-fix-first.json) |
 | 7763 `moneyowed-cve-record` | how severe a CVE is, and which versions it affects | `CVE_LOOKUP_CVSS` | `/miner/cve` | [yaml](../miner/moneyowed-cve-record.yaml), [record](../miner/registration-cve-record.json) |
 | 7764 `moneyowed-email-spoof-check` | whether a domain's email can be faked, and what the headers show | `EMAIL_SECURITY_GENERAL` | `/miner/email-security` | [yaml](../miner/moneyowed-email-spoof-check.yaml), [record](../miner/registration-email-spoof-check.json) |
+| 7765 `moneyowed-company-register` | the official register record of a company | `CORPORATE_REGISTRY_LOOKUP_GENERAL` | `/miner/registry` | [yaml](../miner/moneyowed-company-register.yaml), [record](../miner/registration-company-register.json) |
 
 Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142, 7716, 7761 and 7762 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
 
@@ -92,7 +93,24 @@ curl -sG $B/email-security --data-urlencode "question=Genuine? From: billing@str
 - DMARC, SPF (with its count of DNS lookups, ten at most), DKIM and MX are read from public DNS for each question. Every problem comes with its fix.
 - DKIM selectors cannot be listed from outside: twenty common ones, or the one named in the question, are tried, and the answer says so.
 - An SPF or DKIM pass that belongs to another domain is reported as proving nothing about the sender.
-- It does not open attachments, follow links or look for lookalike names. The code is [src/mailsec.js](../src/mailsec.js).
+- A message described in words is judged by its signs: a lookalike or wrong sender domain, replies sent elsewhere, a file that can run code, a link to a bare IP address, a change of bank details, pressure to act. Each sign is listed, and so is what an SPF or DKIM pass does not prove.
+- It does not open attachments or follow links. The code is [src/mailsec.js](../src/mailsec.js).
+
+## What does the official register say?
+
+A claim, a contract or a purchase order needs the exact legal company behind it. `/miner/registry` reads the record from the country's own register.
+
+```bash
+curl -sG $B/registry --data-urlencode "question=What is the status and registered address of UK company number 00445790?"
+curl -sG $B/registry --data-urlencode "question=Look up Equinor ASA in Norway: status, number and directors"
+curl -sG $B/registry --data-urlencode "question=Does company number 09740322 belong to Acme Widgets Ltd?"
+```
+
+- National registers: United Kingdom, Ireland, Norway, France, Finland, the Czech Republic, Slovakia, Poland, Estonia, Latvia, Switzerland, Singapore, Canada (federal) and Brazil. US states: New York, Texas, Colorado, Connecticut and Oregon. Every other country is read from the LEI register (GLEIF), which holds only companies that have an LEI.
+- The UK register is the free monthly file of Companies House, loaded by [src/ukregister.py](../src/ukregister.py). Its public page is read for directors, owners and dissolved companies.
+- "Tesla, Inc." is not "Tesla Holdings, LLC": the legal ending and words such as Holdings must agree. Several companies with one name are listed and none is picked.
+- A lapsed LEI entry alone does not show that a company is active, and the answer says so.
+- The code is [src/registry.js](../src/registry.js), its tests [test/registry.test.js](../test/registry.test.js).
 
 ## Is this supplier who it says it is?
 

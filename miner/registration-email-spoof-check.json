@@ -8,5 +8,6 @@
  "register_tx": "0x1577562762a6dbfa346f271f486fb1920544cedf42bbc26e96d087bff3694ba3",
  "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-email.yaml",
  "yaml_sha256": "1ed0cdb73ccabf705bbb0adb071f579ce8e2b1b70b9520ab400d207be542fc72",
- "registered_on": "2026-12-29"
+ "registered_on": "2026-12-29",
+ "update_tx": "0xb57983ad1018b198f6fa51fc8be50b5c6e5a6cca71e522966d7ace3aa98ec8ab"
 }
