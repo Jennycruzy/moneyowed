@@ -1,8 +1,8 @@
-# The sixteen Part 2 miners
+# The seventeen Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs sixteen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, whether the software in use has known flaws, whether an address in the logs is a known attacker, and whether a link is a phishing trap. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs seventeen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, whether the software in use has known flaws, whether an address in the logs is a known attacker, whether a link is a phishing trap, and whether the supplier's invoice ties out. Each miner answers one of them.
 
-All sixteen are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+All seventeen are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
 
 | Miner | Answers | Telegraph intent | Endpoint | Registration |
 |---|---|---|---|---|
@@ -22,6 +22,7 @@ All sixteen are plain code over public records or the figures in the question. N
 | 7775 `moneyowed-security-review` | whether the software in use has known flaws, leaked keys or unsafe settings | `SECURITY_REVIEW_GENERAL` | `/miner/security-review` | [yaml](../miner/moneyowed-security-review.yaml), [record](../miner/registration-security-review.json) |
 | 7776 `moneyowed-ip-reputation` | whether an IP address is known for attacks | `THREAT_IP_REPUTATION_GENERAL` | `/miner/ip-reputation` | [yaml](../miner/moneyowed-ip-reputation.yaml), [record](../miner/registration-ip-reputation.json) |
 | 7777 `moneyowed-link-check` | whether a link is listed for phishing or malware | `URL_SAFE_GENERAL` | `/miner/link-check` | [yaml](../miner/moneyowed-link-check.yaml), [record](../miner/registration-link-check.json) |
+| 7778 `moneyowed-invoice-match` | whether an invoice ties out with its order, receipt, ledger or payment | `INVOICE_LEDGER_RECONCILE_GENERAL` | `/miner/invoice-match` | [yaml](../miner/moneyowed-invoice-match.yaml), [record](../miner/registration-invoice-match.json) |
 
 Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. [Entry tests](#entry-tests) lists which have passed.
 
@@ -216,6 +217,26 @@ curl -sG $B/link-check --data-urlencode "question=Is github.com on Quad9's block
 
 Code: [src/linkcheck.js](../src/linkcheck.js). Tests: [test/linkcheck.test.js](../test/linkcheck.test.js).
 
+## Does the invoice tie out?
+
+Before a supplier is paid, or a credit is claimed, the figures have to agree. `/miner/invoice-match` compares the invoice with the purchase order, goods receipt, ledger entry, supplier statement or payment given in the question.
+
+```bash
+curl -sG $B/invoice-match --data-urlencode 'question=Invoice: 100 units at $12.50. PO: 100 units at $12.00. Receipt: 95 units. Do they match?'
+curl -sG $B/invoice-match --data-urlencode 'question=Invoices INV-101 $500, INV-102 $750. Ledger: INV-101 $500, INV-102 $570. Reconcile.'
+```
+
+- **Its own arithmetic first:** quantity times price, lines against subtotal, tax at the stated rate, and the total.
+- **Then the other documents:** quantity billed against ordered and received (less what was refused), unit price against the order, and totals.
+- **Lists** of entries are matched by number: missing on one side, a different amount, there twice.
+- A difference that equals a stated tax, freight, fee, credit note or early-payment discount is named as that. A difference with the same digits in another order is marked as a probable typing slip.
+- `discrepancy` is the amount in question. The answer also gives the amount that the order and receipt support.
+- A stated tolerance is used, and named. Two currencies are compared only when the question gives the rate.
+- Figures can be given in words, as a table or as JSON.
+- Limits: the documents are private, so they are never looked up. When figures are missing, the answer says which to send.
+
+Code: [src/invoicematch.js](../src/invoicematch.js). Tests: [test/invoicematch.test.js](../test/invoicematch.test.js).
+
 ## One incident, step by step
 
 Take the Woolworths cyber incidents of December 2026.
@@ -398,8 +419,9 @@ The definition is the file registered with Telegraph, served word for word at th
 | 7775 | [secreview.js](../src/secreview.js) | [secreview](../test/secreview.test.js) | `/miner-security.yaml` |
 | 7776 | [ipcheck.js](../src/ipcheck.js) | [ipcheck](../test/ipcheck.test.js) | `/miner-ip.yaml` |
 | 7777 | [linkcheck.js](../src/linkcheck.js) | [linkcheck](../test/linkcheck.test.js) | `/miner-link.yaml` |
+| 7778 | [invoicematch.js](../src/invoicematch.js) | [invoicematch](../test/invoicematch.test.js) | `/miner-invoice.yaml` |
 
-The web routes of all of them are in [src/server.js](../src/server.js), and [test/server-post.test.js](../test/server-post.test.js) sends the eight newest one question each through the real server, by GET and by POST. Every other file is described in the [code map](code-map.md).
+The web routes of all of them are in [src/server.js](../src/server.js), and [test/server-post.test.js](../test/server-post.test.js) sends the nine newest one question each through the real server, by GET and by POST. Every other file is described in the [code map](code-map.md).
 
 ## Where each miner reads its facts
 
@@ -420,9 +442,10 @@ The web routes of all of them are in [src/server.js](../src/server.js), and [tes
 | 7775 | OSV, public files on GitHub, the site itself | live |
 | 7776 | Spamhaus, abuse.ch, Emerging Threats, blocklist.de, CINS, Tor Project, RIPEstat | lists kept 1 to 12 hours; owner live |
 | 7777 | OpenPhish, PhishTank, CERT Polska, Phishing.Database, MetaMask, Cloudflare security DNS, Quad9, the registry's RDAP service, and the address lists of 7776 | lists kept 6 or 12 hours; the rest live |
+| 7778 | the figures in the question | nothing is fetched |
 
 A source that does not answer is named in the reply. It is never read as "no" or "clear".
 
 ## Entry tests
 
-Telegraph asks a new miner up to five questions and needs three good answers. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765, 7770 and 7775 have passed. 7764 passed on its second try and 7776 is waiting for its second: after a miss, the answers are corrected and the same registration is updated (`update_tx` in its record). 7723, 7763, 7771 and 7777 are waiting for their first. 7115 was let in without being graded.
+Telegraph asks a new miner up to five questions and needs three good answers. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765, 7770, 7775 and 7777 have passed. 7764 passed on its second try and 7776 is waiting for its third: after a miss, the answers are corrected and the same registration is updated (`update_tx` in its record). 7723, 7763, 7771 and 7778 are waiting for their first. 7115 was let in without being graded.

@@ -1,0 +1,94 @@
+version: "1"
+kind: miner
+id: 2612272
+slug: moneyowed-invoice-match
+protocol: generic
+name: MONEY OWED Invoice Match (order, receipt, ledger, payment)
+description: >-
+  Says whether an invoice ties out with its purchase order, goods receipt, ledger entry or payment. Every line, tax
+  and total in the question is worked out again; quantities are held against what was ordered and received, prices
+  against the order, and lists of entries are matched by number. Names each point that does not agree, with its amount
+  and what it is supported at. Figures that are not given are asked for, never guessed. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /invoice-match
+    external_path: /miner/invoice-match
+    method: GET
+    description: >-
+      Whether the invoice, order, receipt, ledger or payment figures in the question agree. Returns reconciled, discrepancy, mismatches and one answer.
+    intents: [INVOICE_LEDGER_RECONCILE_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word, with every document, item, quantity, price, tax and total in it. Example: "Invoice: 100 units at $12.50. PO: 100 units at $12.00. Receipt: 95 units. Do they match?"
+        optional:
+          - name: invoice
+            type: string
+            intents: ["*"]
+            description: "The invoice number, or its figures."
+          - name: ledger
+            type: string
+            intents: ["*"]
+            description: "The ledger or account to compare with, or its figures."
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    invoice: { type: string, description: "The invoice number, or its figures." }
+    ledger: { type: string, description: "The ledger or account to compare with, or its figures." }
+
+output_schema:
+  type: object
+  required: [reconciled, discrepancy, currency, mismatches, matched, status, explanation, checked_at, answer]
+  properties:
+    reconciled: { type: [boolean, "null"], description: "true when everything given agrees, false when a point does not, null when there is nothing to compare" }
+    discrepancy: { type: [number, "null"], description: "The amount in question, in the invoice's currency" }
+    currency: { type: [string, "null"], description: "Currency of the amounts" }
+    mismatches: { type: array, description: "Each point that does not tie out" }
+    matched: { type: array, description: "Each point that agrees" }
+    status: { type: string, description: "reconciled, mismatch, figures_missing, currency_differs or explained" }
+    explanation: { type: string, description: "The result in words" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  INVOICE_LEDGER_RECONCILE_GENERAL:
+    endpoint: /invoice-match
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      invoice:
+        from: invoice
+      ledger:
+        from: ledger
+    output:
+      reconciled: { path: reconciled }
+      discrepancy: { path: discrepancy }
+      explanation: { path: explanation }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - INVOICE_LEDGER_RECONCILE_GENERAL

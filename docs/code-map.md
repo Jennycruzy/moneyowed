@@ -100,6 +100,7 @@ What every file does, and every web address the server answers. For the question
 | [secreview.js](../src/secreview.js) | 7775: packages, keys, settings, headers |
 | [ipcheck.js](../src/ipcheck.js) | 7776: IP reputation |
 | [linkcheck.js](../src/linkcheck.js) | 7777: links listed for phishing or malware |
+| [invoicematch.js](../src/invoicematch.js) | 7778: invoice against order, receipt, ledger or payment |
 
 ## Scripts
 
@@ -155,6 +156,7 @@ What every file does, and every web address the server answers. For the question
 | `/miner/security-review` | 7775 |
 | `/miner/ip-reputation` | 7776 |
 | `/miner/link-check` | 7777 |
+| `/miner/invoice-match` | 7778 |
 | `/miner.yaml` and one `/miner-….yaml` for each Part 2 miner | the registered definitions ([list](part-2-miners.md#code-tests-and-definitions)) |
 
 ## Miner files
@@ -182,6 +184,7 @@ What every file does, and every web address the server answers. For the question
 | [extension](../test/extension.test.js) | the browser extension |
 | [filings](../test/filings.test.js) | SEC filings |
 | [ipcheck](../test/ipcheck.test.js) | IP reputation |
+| [invoicematch](../test/invoicematch.test.js) | the invoice match |
 | [links](../test/links.test.js) | supplier links |
 | [linkcheck](../test/linkcheck.test.js) | the link check |
 | [miner](../test/miner.test.js) | SLA questions |

@@ -59,3 +59,5 @@ test('a company with no LEI is looked up in its own country\'s register', async 
   const c = await answerVendor({ question: 'Validate the VAT number', vendor: 'Other Firm SARL', vat_number: 'FR55812604999' }, { fetcher: off, sanctions: LISTS, register: uk, now }); assert.match(c.answer, /belongs to YES GRAPHISME.*not Other Firm SARL/);
   const d = await answerVendor({ question: 'Assess Aurora Wholesale Limited', vendor: 'Aurora Wholesale Limited', vat_number: 'GB195225354' }, { fetcher, sanctions: LISTS, register: async () => { throw new Error('off'); }, now }); assert.equal(of(d, 'registration'), 'not_checked');
 });
+
+test('a VAT number near the word bank is still a VAT number', () => { const v = readVendor({ question: 'Are the tax and bank identifiers valid?', vendor: 'Aurora Wholesale Limited', vat_number: 'GB195225354' }); assert.equal(v.iban, null); assert.equal(v.vat.land, 'GB'); });

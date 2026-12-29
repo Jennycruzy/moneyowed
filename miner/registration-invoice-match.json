@@ -1,0 +1,12 @@
+{
+ "intent": "INVOICE_LEDGER_RECONCILE_GENERAL",
+ "slug": "moneyowed-invoice-match",
+ "registration_id": "7778",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0xcfa7abd0a33d2d0a66771cf998afeba8ada53cc743e20dafb65e821a80665aa7",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-invoice.yaml",
+ "yaml_sha256": "276601c3d60e70da391acc80551e97f0770ea1ac4b0104f4eb346d141cb3763f",
+ "registered_on": "2026-12-29"
+}

@@ -35,10 +35,11 @@ import { answerDns, answerCert } from './dnscert.js';
 import { answerReview } from './secreview.js';
 import { answerIp } from './ipcheck.js';
 import { answerLink } from './linkcheck.js';
+import { answerInvoice } from './invoicematch.js';
 
 // miners that take a question and return one answer: route, short name for the log, function, and the fields that may stand for a question
-const SIMPLE = { '/miner/cve': ['CVE lookup', answerCve, ['cve_id', 'cve']], '/miner/email-security': ['email security', answerMail, ['domain']], '/miner/registry': ['company registry', answerRegistry, ['company', 'company_name']], '/miner/dns': ['DNS lookup', answerDns, ['name', 'domain']], '/miner/certificate': ['certificate check', answerCert, ['host', 'domain', 'url']], '/miner/security-review': ['security review', answerReview, ['target']], '/miner/ip-reputation': ['IP reputation', answerIp, ['ip']], '/miner/link-check': ['link check', answerLink, ['url']] };
-const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.yaml': 'moneyowed-email-spoof-check.yaml', '/miner-registry.yaml': 'moneyowed-company-register.yaml', '/miner-dns.yaml': 'moneyowed-dns-record.yaml', '/miner-certificate.yaml': 'moneyowed-certificate-check.yaml', '/miner-security.yaml': 'moneyowed-security-review.yaml', '/miner-ip.yaml': 'moneyowed-ip-reputation.yaml', '/miner-link.yaml': 'moneyowed-link-check.yaml' };
+const SIMPLE = { '/miner/cve': ['CVE lookup', answerCve, ['cve_id', 'cve']], '/miner/email-security': ['email security', answerMail, ['domain']], '/miner/registry': ['company registry', answerRegistry, ['company', 'company_name']], '/miner/dns': ['DNS lookup', answerDns, ['name', 'domain']], '/miner/certificate': ['certificate check', answerCert, ['host', 'domain', 'url']], '/miner/security-review': ['security review', answerReview, ['target']], '/miner/ip-reputation': ['IP reputation', answerIp, ['ip']], '/miner/link-check': ['link check', answerLink, ['url']], '/miner/invoice-match': ['invoice match', answerInvoice, ['invoice']] };
+const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.yaml': 'moneyowed-email-spoof-check.yaml', '/miner-registry.yaml': 'moneyowed-company-register.yaml', '/miner-dns.yaml': 'moneyowed-dns-record.yaml', '/miner-certificate.yaml': 'moneyowed-certificate-check.yaml', '/miner-security.yaml': 'moneyowed-security-review.yaml', '/miner-ip.yaml': 'moneyowed-ip-reputation.yaml', '/miner-link.yaml': 'moneyowed-link-check.yaml', '/miner-invoice.yaml': 'moneyowed-invoice-match.yaml' };
 import { answerStated } from './statedcheck.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
