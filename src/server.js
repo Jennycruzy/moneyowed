@@ -26,6 +26,7 @@ import { register as linksRegister, answerLinks, linksView } from './links.js';
 import { recordAt, recordView, outageHistory, historyView, wantsProbe, pastNote, unknownPast } from './provider.js';
 import { answerFiling } from './filings.js';
 import { answerVendor, warmLists } from './vendor.js';
+import { answerScreen, load as loadScreen } from './sanctions.js';
 import { answerStated } from './statedcheck.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
@@ -476,6 +477,24 @@ const server = http.createServer(async (req, res) => {
         return json(res, 500, { error: { code: 'ERROR', message: 'internal error' } });
       }
     }
+    // Is this name, wallet or ship on the US, EU, UN or UK sanctions lists, each read from its own publisher once a day.
+    if ((p === '/miner/sanctions' || p === '/sanctions-check') && (req.method === 'GET' || req.method === 'POST')) {
+      const t0 = Date.now();
+      let q = Object.fromEntries(url.searchParams);
+      if (req.method === 'POST') q = { ...q, ...(await minerBody(req, 'question')) };
+      const fromTelegraph = /telegraph|anjoman|go-http-client/i.test(req.headers['user-agent'] || '');
+      if (!String(q.question || q.query || q.prompt || q.name || '').trim()) return json(res, 400, { error: { code: 'MISSING_QUESTION', message: 'send the question, or a name' } });
+      try {
+        const a = await answerScreen(q);
+        // the log keeps no name, birth date or wallet
+        db.minerCall({ service: 'sanctions screening', period: null, status: 200, code: a.status.toUpperCase(), from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }); return res.end(JSON.stringify(a, null, 2));
+      } catch (e) {
+        console.error('sanctions:', e.message);
+        db.minerCall({ service: 'sanctions screening', period: null, status: 500, code: 'ERROR', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        return json(res, 500, { error: { code: 'ERROR', message: 'internal error' } });
+      }
+    }
     // Has a company filed it, when was it accepted, and what did it report: read live from the SEC's own open data.
     if ((p === '/miner/filings' || p === '/filings') && (req.method === 'GET' || req.method === 'POST')) {
       const t0 = Date.now();
@@ -594,6 +613,12 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'content-type': 'text/yaml; charset=utf-8', 'access-control-allow-origin': '*' });
       return res.end(fs.readFileSync(f));
     }
+    if (req.method === 'GET' && p === '/miner-sanctions.yaml') {
+      const f = path.join(ROOT, 'miner', 'moneyowed-sanctions-check.yaml');
+      if (!fs.existsSync(f)) return html(res, 404, pages.notFound());
+      res.writeHead(200, { 'content-type': 'text/yaml; charset=utf-8', 'access-control-allow-origin': '*' });
+      return res.end(fs.readFileSync(f));
+    }
     if (req.method === 'GET' && p === '/miner-filings.yaml') {
       const f = path.join(ROOT, 'miner', 'moneyowed-filing-record.yaml');
       if (!fs.existsSync(f)) return html(res, 404, pages.notFound());
@@ -641,6 +666,6 @@ const server = http.createServer(async (req, res) => {
 const PORT = Number(process.env.PORT || 8787);
 if (process.env.MONEYOWED_VENUE_PROBES !== 'off' && !process.env.NODE_TEST_CONTEXT) startVenueProbes();
 // the sanctions lists are read shortly after start and kept fresh, so a question never waits for them
-setTimeout(() => { warmLists(); setInterval(warmLists, 6 * 36e5).unref(); }, 15000).unref();
+setTimeout(() => { try { loadScreen(); } catch (e) { console.error('sanctions lists:', e.message); } warmLists(); setInterval(warmLists, 6 * 36e5).unref(); }, 15000).unref();
 server.listen(PORT, process.env.HOST || '127.0.0.1', () => console.log(`MONEY OWED on http://${process.env.HOST || '127.0.0.1'}:${PORT} (telegraph ${tg ? 'on' : 'off'})`));
 export default server;

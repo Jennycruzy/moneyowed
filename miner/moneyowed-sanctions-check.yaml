@@ -1,0 +1,106 @@
+version: "1"
+kind: miner
+id: 2612262
+slug: moneyowed-sanctions-check
+protocol: generic
+name: MONEY OWED Sanctions Check (US OFAC, EU, UN and UK lists read from their publishers)
+description: >-
+  Screens a person, company, ship or crypto wallet against four official sanctions lists, each read daily
+  from its own publisher: US OFAC (the SDN list and, reported apart, the non-SDN list), the EU
+  consolidated list, the UN Security Council list and the UK Sanctions List. Names are compared across
+  word order, spelling, transliteration and Cyrillic script, with listed aliases. A birth date or country
+  in the question is held against the entry, so a shared name with another birth date is reported as a
+  likely false positive. Wallet addresses, IMO ship numbers and document numbers are matched exactly. A
+  party found on one list is followed to the others under the names the entry itself lists. The answer
+  names each entry with its number, programme and score, the lists where nothing was found, and the date
+  each list was read. Shares held by blocked owners are added up under the US 50 percent rule when the
+  question gives them. A name match is reported for review, never as proof of identity. PEP lists, adverse
+  media and the lists of other countries are not covered. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /sanctions-check
+    external_path: /miner/sanctions
+    method: GET
+    description: >-
+      Whether a name, ship or wallet is on the US OFAC, EU, UN or UK sanctions lists, near matches included.
+      Send the complete question as question and the person or entity as name. Returns name, matched,
+      matches, lists, match_score and one answer with the entries, what agrees or differs, and the lists
+      where nothing was found.
+    intents: [SANCTIONS_SCREENING_MATCH_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word, with any birth date,
+              nationality, wallet address, ship number and the lists to check. Example: "Screen 'Ivan
+              Petrov, DOB 1974, Cyprus' against the OFAC SDN and EU consolidated lists."
+        optional:
+          - name: name
+            type: string
+            intents: ["*"]
+            description: >-
+              The person, company, ship or wallet to screen, exactly as given. Several names are separated
+              with semicolons.
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question:
+      type: string
+      description: The complete question word for word.
+    name:
+      type: string
+      description: The person or entity as given.
+
+output_schema:
+  type: object
+  required: [name, matched, matches, lists, match_score, status, answer]
+  properties:
+    name: { type: [string, "null"], description: The person or entity screened }
+    matched: { type: [boolean, "null"], description: "True when a list entry fits the name or identifier, false when none does or the birth date rules it out, null when nothing could be screened" }
+    matches: { type: array, items: { type: string }, description: "List entries that fit, with list, entry number and programme" }
+    lists: { type: array, items: { type: string }, description: Lists checked and the date each was read }
+    match_score: { type: [number, "null"], description: "Best name score from 0 to 1; 1 for an exact name or identifier" }
+    status: { type: string, description: "match, possible_match, likely_false_positive, no_match, blocked_by_ownership, not_blocked_by_ownership or name_missing" }
+    checked_at: { type: string, description: Time of this check in UTC }
+    answer: { type: string, description: The result with the entries and reasons }
+
+intent_mapping:
+  SANCTIONS_SCREENING_MATCH_GENERAL:
+    endpoint: /sanctions-check
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word, including birth date, nationality, wallet address, ship number and the lists named."
+      name:
+        from: name
+    output:
+      name: { path: name }
+      matched: { path: matched }
+      matches: { path: matches }
+      lists: { path: lists }
+      match_score: { path: match_score }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - SANCTIONS_SCREENING_MATCH_GENERAL

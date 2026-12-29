@@ -1,8 +1,8 @@
-# The six Part 2 miners
+# The seven Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs six facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, and whether a replacement supplier is who it says it is. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs seven facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, and whether a party is under sanctions. Each miner answers one of them.
 
-All six are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+All seven are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
 
 | Miner | Answers | Telegraph intent | Endpoint | Registration |
 |---|---|---|---|---|
@@ -12,8 +12,9 @@ All six are plain code over public records or the figures in the question. No la
 | 7115 `moneyowed-sla-terms` | whether an SLA was met, from the figures in the question | `SLA_COMPLIANCE_GENERAL` | `/miner/sla-terms` | [yaml](../miner/moneyowed-sla-terms.yaml), [record](../miner/registration-terms.json) |
 | 7716 `moneyowed-filing-record` | whether a company has filed it with the SEC, when it was accepted, and the figures it reported | `REGULATORY_FILING_MONITOR_GENERAL` | `/miner/filings` | [yaml](../miner/moneyowed-filing-record.yaml), [record](../miner/registration-filing-record.json) |
 | 7723 `moneyowed-vendor-check` | whether a supplier is who it says it is: tax number, registration, bank account, sanctions | `VENDOR_VERIFY_GENERAL` | `/miner/vendor` | [yaml](../miner/moneyowed-vendor-check.yaml), [record](../miner/registration-vendor-check.json) |
+| 7761 `moneyowed-sanctions-check` | whether a person, company, ship or wallet is on the US, EU, UN or UK sanctions lists | `SANCTIONS_SCREENING_MATCH_GENERAL` | `/miner/sanctions` | [yaml](../miner/moneyowed-sanctions-check.yaml), [record](../miner/registration-sanctions-check.json) |
 
-Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141 and 7142 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
+Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142 and 7716 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
 
 Every endpoint takes a plain-English `question`, by GET or POST, and needs no key or wallet when called directly.
 
@@ -33,6 +34,22 @@ curl -sG $B/filings --data-urlencode "question=Has Tesla filed its latest 10-Q, 
 - "No" means EDGAR lists no such filing at the time shown, and the latest one that is listed is given. If the SEC does not answer, the reply is an error, never a "no".
 - An incident reported under item 8.01 instead of 1.05 is not counted, and the answer says so. The text of a filing is not read; the link is given.
 - A filing with another regulator (ASX, Companies House and others) is outside this record, and the answer says so.
+
+## Is this party under sanctions?
+
+Before a ransom, a refund or a new supplier is paid, the name has to be screened. `/miner/sanctions` checks it against four official lists, each read from its own publisher: US OFAC (SDN and non-SDN, reported apart), the EU consolidated list, the UN Security Council list and the UK Sanctions List.
+
+```bash
+curl -sG $B/sanctions --data-urlencode "question=Is Huawei on the OFAC SDN list?" --data-urlencode "name=Huawei Technologies Co., Ltd."
+curl -sG $B/sanctions --data-urlencode "question=Screen Sergei Lavrov, DOB 5 May 1991, Latvia"
+curl -sG $B/sanctions --data-urlencode "question=Is wallet 0x098B716B8Aaf21512996dC57EB0615e2383E2f96 sanctioned?"
+```
+
+- The lists are read twice a day by [src/sanctionsbuild.js](../src/sanctionsbuild.js). A file that arrives much shorter than the last one is refused and the last full copy is kept; every answer gives the date read.
+- Names are compared across word order, spelling, transliteration, Cyrillic and listed aliases ([src/sanctions.js](../src/sanctions.js), tests in [test/sanctions.test.js](../test/sanctions.test.js)). Wallets, IMO ship numbers and document numbers must be identical.
+- A birth date or country in the question is held against the entry. The same name with another birth date is a likely false positive, with the reason.
+- When the question gives the shares of blocked owners, they are added up under the US 50 percent rule. Owners are not looked up.
+- A name match is for review, not proof of identity. PEP lists, adverse media and other countries' lists are not covered.
 
 ## Is this supplier who it says it is?
 
