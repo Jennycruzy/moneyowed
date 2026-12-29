@@ -17,7 +17,7 @@ All ten are plain code over public records or the figures in the question. No la
 | 7763 `moneyowed-cve-record` | how severe a CVE is, and which versions it affects | `CVE_LOOKUP_CVSS` | `/miner/cve` | [yaml](../miner/moneyowed-cve-record.yaml), [record](../miner/registration-cve-record.json) |
 | 7764 `moneyowed-email-spoof-check` | whether a domain's email can be faked, and what the headers show | `EMAIL_SECURITY_GENERAL` | `/miner/email-security` | [yaml](../miner/moneyowed-email-spoof-check.yaml), [record](../miner/registration-email-spoof-check.json) |
 
-Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142, 7716 and 7761 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
+Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142, 7716, 7761 and 7762 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
 
 Every endpoint takes a plain-English `question`, by GET or POST, and needs no key or wallet when called directly.
 
