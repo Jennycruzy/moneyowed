@@ -73,3 +73,4 @@ test('a stated period end picks that quarter', async () => { assert.equal((await
 test('several companies are each looked up and put in order', async () => {
   const a = await ask('Order them by who filed the annual report for fiscal 2025 first, with dates.', { entity: 'Tesla (CIK 1318605) and ASML (CIK 937966)' }); assert.match(a.answer, /^Tesla, Inc\. \(TSLA\) filed first/); assert.match(a.answer, /2\. ASML HOLDING NV/); assert.equal(a.filing_count, 2);
 });
+test('"the year to" a date is the twelve months before it', () => { const a = readAsk({ question: 'The list was read on 24 December 2026. 10-K filings in the year to 24 December 2026?' }, new Date('2026-12-29T00:00:00Z')); assert.equal(a.from, '2025-12-24'); assert.equal(a.to, '2026-12-24'); });

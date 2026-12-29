@@ -102,6 +102,7 @@ What every file does, and every web address the server answers. For the question
 | [ipcheck.js](../src/ipcheck.js) | 7776: IP reputation |
 | [linkcheck.js](../src/linkcheck.js) | 7777: links listed for phishing or malware |
 | [invoicematch.js](../src/invoicematch.js) | 7778: invoice against order, receipt, ledger or payment |
+| [invoicecases.js](../src/invoicecases.js) | 7778: duplicate billing, a payment in the wrong currency, cases against pieces, budget transfers, and invoices that lack what an entry needs |
 
 ## Scripts
 
@@ -186,6 +187,7 @@ What every file does, and every web address the server answers. For the question
 | [filings](../test/filings.test.js) | SEC filings |
 | [ipcheck](../test/ipcheck.test.js) | IP reputation |
 | [invoicematch](../test/invoicematch.test.js) | the invoice match |
+| [invoicecases](../test/invoicecases.test.js) | the special invoice questions |
 | [links](../test/links.test.js) | supplier links |
 | [linkcheck](../test/linkcheck.test.js) | the link check |
 | [miner](../test/miner.test.js) | SLA questions |

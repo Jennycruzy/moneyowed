@@ -41,7 +41,7 @@ curl -sG $B/filings --data-urlencode "question=Has Tesla filed its latest 10-Q, 
 
 - Read live from the SEC's open data for each question; the code is [src/filings.js](../src/filings.js), its tests [test/filings.test.js](../test/filings.test.js).
 - Figures come from the tagged data of that one filing, beside the same period a year earlier. A figure that is not tagged is named as missing.
-- "No" means EDGAR lists no such filing at the time shown, and the latest one that is listed is given. If the SEC does not answer, the reply is an error, never a "no".
+- "No" means EDGAR lists no such filing at the time shown, and the latest one that is listed is given. "The year to" a date means the twelve months before it. If the SEC does not answer, the reply is an error, never a "no".
 - An incident reported under item 8.01 instead of 1.05 is not counted, and the answer says so. The text of a filing is not read; the link is given.
 - A filing with another regulator (ASX, Companies House and others) is outside this record, and the answer says so.
 
@@ -74,6 +74,7 @@ curl -sG $B/triage --data-urlencode "question=We can only patch two this week: L
 - Known exploitation and ransomware use come from the CISA KEV catalogue, the chance of exploitation from FIRST EPSS.
 - One fixed rule, in [src/triage.js](../src/triage.js) (tests in [test/triage.test.js](../test/triage.test.js)): known exploitation weighs most, then exposure, asset value, EPSS and CVSS. An order by CVSS or EPSS alone is given when asked for.
 - Where a system sits (internet-facing, internal, not in use) is taken from the question. When it is not stated, the answer says that it would change the order.
+- A scan report that names a package and version but no CVE number is looked up in OSV: the flaws of the kind it describes are ranked, or the answer says that none is listed.
 - A CVE with no record is named and never scored. The miner does not scan systems.
 
 ## How severe is this flaw, and do we run it?
@@ -141,6 +142,7 @@ curl -sG $B/security-review --data-urlencode "question=Scan these dependencies f
 ```
 
 - **Packages** with a version are looked up live in [OSV](https://osv.dev), the open vulnerability database: npm, PyPI, Maven, Go, RubyGems, crates.io, Packagist and NuGet. One flaw listed under several ids counts once. For a range such as `^0.21.0` the lowest allowed version is checked, and the answer says so.
+- **"Is this alert valid?"** for one advisory and one package version gets a yes or no first, with the version that fixes it.
 - **A public GitHub repository** is read from its `package.json`, `requirements.txt`, `go.mod` or `pom.xml`: direct dependencies only, up to 40.
 - Forms that are right (a constant-time comparison, SQL values passed apart from the text, a safe YAML loader) are named as right.
 - A version published with harmful code in it is to be removed, not updated, and the answer says that.
@@ -169,7 +171,7 @@ curl -sG $B/ip-reputation --data-urlencode "question=Is 185.220.101.1 malicious?
 - The score is the heaviest list plus 6 for each further one, at most 100. From 65 the risk is `high`, from 40 `medium`.
 - Each list is fetched from its publisher and kept for 1 to 12 hours. One that cannot be read is named in the answer.
 - `malicious` is `true` when an address is listed for attacks, `false` when every list was read and none carries it, and null when a list could not be read or the only listing is a shared Tor exit. `false` is not proof that an address is safe, and the answer says so.
-- A list named in the question is answered first. A Spamhaus reply code such as 127.0.0.2 is explained. A past date gets today's lists, and the answer says that.
+- A list named in the question is answered first. A Spamhaus reply code such as 127.0.0.2 is explained. A past date gets today's lists, and the answer says that; for Feodo Tracker it also gives the latest date found in the list.
 - Counts in the question (failed logins, abuse reports) raise the risk, and are marked as the asker's own.
 - The network, its owner and its abuse contact come from RIPEstat. A domain is followed to its present addresses.
 
@@ -233,9 +235,14 @@ curl -sG $B/invoice-match --data-urlencode 'question=Invoices INV-101 $500, INV-
 - `discrepancy` is the amount in question. The answer also gives the amount that the order and receipt support.
 - A stated tolerance is used, and named. Two currencies are compared only when the question gives the rate.
 - Figures can be given in words, as a table or as JSON.
+- **A second invoice for goods already billed** is a duplicate, even when its lines equal the order.
+- **Cases and pieces** are brought to pieces before price and quantity are compared, so a case price charged for each piece is found. Dates out of order are pointed out.
+- **A payment in the wrong currency** is valued at the stated rate, with the amount still owed.
+- **A transfer between budget lines** is added up on both sides, and its offset checked.
+- **"Can this be paid automatically?"** is answered no while the currency, tax number, order or another needed detail is missing.
 - Limits: the documents are private, so they are never looked up. When figures are missing, the answer says which to send.
 
-Code: [src/invoicematch.js](../src/invoicematch.js). Tests: [test/invoicematch.test.js](../test/invoicematch.test.js).
+Code: [src/invoicematch.js](../src/invoicematch.js) and [src/invoicecases.js](../src/invoicecases.js). Tests: [test/invoicematch.test.js](../test/invoicematch.test.js) and [test/invoicecases.test.js](../test/invoicecases.test.js).
 
 ## One incident, step by step
 
@@ -339,7 +346,7 @@ It fails if a quote is no longer on its page. A page that refuses the request is
 - **It reports the provider's claim.** "No incident published" is never turned into "the service was up".
 - **A region is never borrowed.** An incident that names no region is reported apart.
 - **Outside the record's dates** the answer is "not known".
-- **A question with only a web address** gets a live check of that address, with the time it was made.
+- **A question with only a web address** gets a live check of that address, with the time it was made. When asked for, the answer adds the remote IP address and the times for the name lookup, connection and TLS handshake.
 
 ## 7142: outage history
 
@@ -419,7 +426,7 @@ The definition is the file registered with Telegraph, served word for word at th
 | 7775 | [secreview.js](../src/secreview.js) | [secreview](../test/secreview.test.js) | `/miner-security.yaml` |
 | 7776 | [ipcheck.js](../src/ipcheck.js) | [ipcheck](../test/ipcheck.test.js) | `/miner-ip.yaml` |
 | 7777 | [linkcheck.js](../src/linkcheck.js) | [linkcheck](../test/linkcheck.test.js) | `/miner-link.yaml` |
-| 7778 | [invoicematch.js](../src/invoicematch.js) | [invoicematch](../test/invoicematch.test.js) | `/miner-invoice.yaml` |
+| 7778 | [invoicematch.js](../src/invoicematch.js), [invoicecases.js](../src/invoicecases.js) | [invoicematch](../test/invoicematch.test.js), [invoicecases](../test/invoicecases.test.js) | `/miner-invoice.yaml` |
 
 The web routes of all of them are in [src/server.js](../src/server.js), and [test/server-post.test.js](../test/server-post.test.js) sends the nine newest one question each through the real server, by GET and by POST. Every other file is described in the [code map](code-map.md).
 
@@ -448,4 +455,4 @@ A source that does not answer is named in the reply. It is never read as "no" or
 
 ## Entry tests
 
-Telegraph asks a new miner up to five questions and needs three good answers. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765, 7770, 7775 and 7777 have passed. 7764 passed on its second try and 7776 is waiting for its third: after a miss, the answers are corrected and the same registration is updated (`update_tx` in its record). 7723, 7763, 7771 and 7778 are waiting for their first. 7115 was let in without being graded.
+Telegraph asks a new miner up to five questions and needs three good answers. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765, 7770, 7775 and 7777 have passed. 7764 passed on its second try and 7776 has not passed yet: after a miss, the answers are corrected and the same registration is updated (`update_tx` in its record). 7723, 7763, 7771 and 7778 are waiting for their first. 7115 was let in without being graded.

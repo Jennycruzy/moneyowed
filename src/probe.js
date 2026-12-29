@@ -60,7 +60,7 @@ export function plainError(e) {
 }
 
 // ---------- one request, redirects followed by hand so each hop is checked
-function once(url, { method = 'GET', headers = {} } = {}) {
+function once(url, { method = 'GET', headers = {}, timing = false } = {}) {
   return new Promise((resolve) => {
     let u;
     try { u = new URL(url); } catch { return resolve({ error: 'not a valid URL' }); }
@@ -68,13 +68,15 @@ function once(url, { method = 'GET', headers = {} } = {}) {
     if (net.isIP(u.hostname.replace(/^\[|\]$/g, '')) && isPrivateAddress(u.hostname.replace(/^\[|\]$/g, ''))) return resolve({ error: 'refused: private or internal address', refused: true });
     const t0 = process.hrtime.bigint();
     const lib = u.protocol === 'https:' ? https : http;
-    const req = lib.request(u, { method, headers: { 'user-agent': 'moneyowed-uptime/1 (+https://moneyowed.38-49-216-59.sslip.io)', accept: '*/*', ...headers }, lookup: safeLookup, timeout: TIMEOUT_MS }, (res) => {
+    const req = lib.request(u, { method, headers: { 'user-agent': 'moneyowed-uptime/1 (+https://moneyowed.38-49-216-59.sslip.io)', accept: '*/*', ...headers }, lookup: safeLookup, timeout: TIMEOUT_MS, ...(timing ? { agent: false } : {}) }, (res) => {
       const ttfb = Number(process.hrtime.bigint() - t0) / 1e6;
+      if (timing) at.ip = res.socket?.remoteAddress || null;
       const chunks = []; let size = 0, total = 0;
       res.on('data', (c) => { total += c.length; if (size < MAX_BODY) { chunks.push(c); size += c.length; } });
-      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, ttfb_ms: Math.round(ttfb), latency_ms: Math.round(Number(process.hrtime.bigint() - t0) / 1e6), body: Buffer.concat(chunks).subarray(0, MAX_BODY).toString('utf8'), bytes: total, truncated: total > MAX_BODY }));
+      res.on('end', () => resolve({ status: res.statusCode, headers: res.headers, ttfb_ms: Math.round(ttfb), latency_ms: Math.round(Number(process.hrtime.bigint() - t0) / 1e6), body: Buffer.concat(chunks).subarray(0, MAX_BODY).toString('utf8'), bytes: total, truncated: total > MAX_BODY, ...(timing ? { timing: at } : {}) }));
       res.on('error', (e) => resolve({ error: e.message }));
     });
+    const at = {}, since = () => Number(process.hrtime.bigint() - t0) / 1e6; if (timing) req.on('socket', (s) => { s.once('lookup', () => { at.dns = since(); }); s.once('connect', () => { at.tcp = since(); }); s.once('secureConnect', () => { at.tls = since(); }); });
     req.on('timeout', () => { req.destroy(); resolve({ error: `no response within ${TIMEOUT_MS / 1000} s`, timeout: true }); });
     req.on('error', (e) => resolve({ error: e.code === 'PRIVATE_ADDRESS' ? e.message : (e.code === 'ENOTFOUND' ? 'the host name does not resolve' : plainError(e)), refused: e.code === 'PRIVATE_ADDRESS', dns: e.code === 'ENOTFOUND' }));
     req.end();
@@ -182,7 +184,7 @@ function notChecked(kind, q, why) {
 export async function answerUptime(q, { now = new Date() } = {}) {
   const { url, text } = targetFrom(q);
   if (!url) return notChecked('UPTIME', q, 'no address was given to check');
-  const a = await probe(url);
+  const timing = /\b(?:handshake|remote\s+(?:IP|address)|IP\s+address|TLS\s+time|connect(?:ion)?\s+time)\b/i.test(`${q.question || q.query || ''}`), a = await probe(url, { timing });
   if (a.refused) return notChecked('UPTIME', { url }, 'the address is private or internal');
   const b = a.error && !a.dns ? await probe(url) : null;
   const probes = [a, b].filter(Boolean);
@@ -204,6 +206,7 @@ export async function answerUptime(q, { now = new Date() } = {}) {
     service: vs ? vs.vendor : new URL(url).hostname, url, is_up: isUp, status_code: best.status ?? null, latency_ms: best.latency_ms ?? null,
     ...(vs && vs.last_30_days ? { uptime_pct: vs.last_30_days.uptime_pct, uptime_period: 'last 30 days (vendor status history)', sla_target_pct: vs.last_30_days.sla_target_pct } : {}),
     answer: `${url} answered ${line} at ${best.checked_at}${probes.length > 1 ? ` (second probe: ${b.error || `HTTP ${b.status} in ${b.latency_ms} ms`})` : ''}.${vs ? ` ${vs.vendor} status page: ${vs.open_incidents.length ? vs.open_incidents.map((i) => i.name).join('; ') : 'no open incidents'}.` : ''}${hist}`,
+    ...(best.timing ? { timing: best.timing } : {}), checked_at: best.checked_at,
     final_url: best.final_url, redirects: best.redirects,
     ...(vs ? { vendor_status: { status_page: vs.status_page, open_incidents: vs.open_incidents.slice(0, 5) } } : {}),
     status: 'checked', data_source: vs ? 'live HTTP probe plus the vendor\'s own public status page history' : 'live HTTP probe from one location',
@@ -333,6 +336,7 @@ export function uptimeAnswer(a) {
   let s = a.is_up
     ? `Yes, ${a.url} is up right now. It answered HTTP ${a.status_code} in ${a.latency_ms} ms to a live request from one location.${slow ? ` That is slow (over ${SLOW_MS} ms).` : ''}`
     : `No, ${a.url} is down right now: ${a.check.reasons[0]}.${dnsLine(a)}`;
+  const g = a.timing, ms = (x) => `${x.toFixed(1)} ms`; if (a.is_up && g?.ip) s = `SNAPSHOT of ${a.url} at ${a.checked_at.slice(0, 19)}Z: HTTP ${a.status_code}; remote IP ${g.ip}${g.tls != null && g.tcp != null ? `; TLS handshake ${ms(g.tls - g.tcp)}` : ''}${g.tcp != null ? `; TCP connection ${ms(g.tcp - (g.dns ?? 0))}` : ''}${g.dns != null ? `; name lookup ${ms(g.dns)}` : ''}; whole answer ${a.latency_ms} ms. It is up. Measured from one location; the address can differ elsewhere.`;
   s += incidentsLine(a);
   s += a.uptime_pct != null
     ? ` ${a.service}'s own status history gives ${a.uptime_pct}% uptime over the last 30 days${a.uptime_pct >= a.sla_target_pct ? ', at or above' : ', below'} the ${a.sla_target_pct}% target in its SLA. The live check is a single point in time.`
