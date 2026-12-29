@@ -26,9 +26,11 @@ export async function loadKev() {
   })().finally(() => { kevBusy = null; });
   return kevBusy;
 }
+// who gave a score: NVD names them by address or by a code
+export const scorer = (by) => (by === 'NVD' ? 'NVD' : by === '134c704f-9b21-4f2e-91b3-4a467353bcc0' ? 'CISA' : !by || /@|^[0-9a-f-]{30,}$/.test(by) ? 'its vendor' : by);
 export function readNvd(c) {
   const m = c.metrics || {}, all = [...(m.cvssMetricV31 || []), ...(m.cvssMetricV30 || [])], own = all.find((x) => x.source === 'nvd@nist.gov') || all.find((x) => x.type === 'Primary') || all[0] || (m.cvssMetricV40 || [])[0] || (m.cvssMetricV2 || [])[0], text = (c.descriptions || []).find((d) => d.lang === 'en')?.value || '';
-  return { id: c.id, state: /reject/i.test(c.vulnStatus || '') ? 'rejected' : 'published', cvss: own ? own.cvssData.baseScore : null, version: own ? own.cvssData.version : null, vector: own ? own.cvssData.vectorString : null, by: !own ? null : own.source === 'nvd@nist.gov' ? 'NVD' : own.source, other: all.filter((x) => x !== own && x.cvssData.baseScore !== own?.cvssData.baseScore).map((x) => ({ by: x.source, cvss: x.cvssData.baseScore }))[0] || null, text: text.replace(/\s+/g, ' ').trim(), published: String(c.published || '').slice(0, 10) };
+  return { id: c.id, state: /reject/i.test(c.vulnStatus || '') ? 'rejected' : 'published', cvss: own ? own.cvssData.baseScore : null, version: own ? own.cvssData.version : null, vector: own ? own.cvssData.vectorString : null, by: !own ? null : own.source === 'nvd@nist.gov' ? 'NVD' : own.source, v2: (c.metrics?.cvssMetricV2 || []).map((x) => ({ cvss: x.cvssData.baseScore, vector: x.cvssData.vectorString }))[0] || null, v4: (c.metrics?.cvssMetricV40 || []).map((x) => ({ cvss: x.cvssData.baseScore, vector: x.cvssData.vectorString, by: x.source === 'nvd@nist.gov' ? 'NVD' : x.source }))[0] || null, other: all.filter((x) => x !== own && x.cvssData.baseScore !== own?.cvssData.baseScore).map((x) => ({ by: x.source, cvss: x.cvssData.baseScore }))[0] || null, text: text.replace(/\s+/g, ' ').trim(), published: String(c.published || '').slice(0, 10) };
 }
 export function readOrg(d) {
   const c = d.containers?.cna || {}, ms = [c, ...(d.containers?.adp || [])].flatMap((x) => x.metrics || []).map((x) => x.cvssV3_1 || x.cvssV3_0 || x.cvssV4_0).filter(Boolean), m = ms[0];
@@ -36,6 +38,7 @@ export function readOrg(d) {
 }
 // NVD allows a few requests a minute: its records are kept, used for a day, and used for a week when NVD does not answer
 const nvdKept = new Map(), fromNvd = (rows) => { for (const x of rows) { nvdKept.delete(x.id); nvdKept.set(x.id, x); } while (nvdKept.size > 6000) nvdKept.delete(nvdKept.keys().next().value); };
+export const nvdOne = async (id) => { const d = await getJson(NVD + id, 9000); return d.vulnerabilities?.[0] ? readNvd(d.vulnerabilities[0].cve) : null; };
 const askNvd = async (ids, ms) => { const d = await getJson(NVD + ids.join(','), ms); const at = Date.now(), rows = (d.vulnerabilities || []).map((v) => ({ ...readNvd(v.cve), at })); fromNvd(rows); return rows; };
 export async function records(ids, { ask = askNvd, json = getJson } = {}) {
   const out = new Map(), miss = [], now = Date.now(), have = new Map(), old = (i, d) => { const k = nvdKept.get(i); return k && now - k.at < d * DAY ? k : null; };
@@ -135,7 +138,7 @@ export function weigh(f) {
 const when = (f) => { const u = f.kev || f.used === true; if (f.score >= 0.5 || u && f.exposed !== false && f.vital !== false && !f.shut) return 'fix now'; if ((f.cvss ?? 0) >= 9 && f.exposed === true && !f.shut) return 'fix now';
   if (u || f.score >= 0.28 || !f.shut && ((f.cvss ?? 0) >= 9 && f.exposed !== false || (f.cvss ?? 0) >= 7 && f.exposed === true)) return 'fix this week'; return f.score >= 0.14 || (f.cvss ?? 0) >= 9 ? 'next patch cycle' : 'scheduled backlog'; };
 const why = (f) => [
-  f.cvss != null ? `CVSS ${f.version && f.version !== '3.1' ? `v${f.version} ` : ''}${f.cvss.toFixed(1)} ${band(f.cvss)}${f.by === 'NVD' ? ' (NVD)' : f.by ? ` (${/@|^[0-9a-f-]{30,}$/.test(f.by) ? 'scored by its vendor, not NVD' : f.by})` : ' as stated'}${f.said != null && f.said !== f.cvss ? `, not the ${f.said} in the question` : ''}` : 'no CVSS score published',
+  f.cvss != null ? `CVSS ${f.version && f.version !== '3.1' ? `v${f.version} ` : ''}${f.cvss.toFixed(1)} ${band(f.cvss)}${f.by === 'NVD' ? ' (NVD)' : f.by ? ` (${/@|^[0-9a-f-]{30,}$/.test(f.by) ? `scored by ${scorer(f.by)}, not NVD` : f.by})` : ' as stated'}${f.said != null && f.said !== f.cvss ? `, not the ${f.said} in the question` : ''}` : 'no CVSS score published',
   f.kev ? `exploited in the wild: in CISA KEV since ${f.kev.added}${f.kev.ransom ? ', used by ransomware' : ''}` : f.used === true ? 'actively exploited as stated' : f.id && f.kevRead ? 'not in CISA KEV' : f.used === false ? 'no known exploitation as stated' : null,
   f.epss != null ? `EPSS ${pct(f.epss)}${f.id ? '' : ' as stated'}` : null, f.poc && !f.kev ? 'exploit code public as stated' : null,
   f.shut ? 'stated as not reachable or not in use' : f.exposed === true ? 'internet-facing' : f.exposed === false ? 'internal only' : null, f.vital === true ? 'critical asset' : f.vital === false ? 'lower-value asset' : null,

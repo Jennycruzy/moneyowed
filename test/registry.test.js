@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { answerRegistry, readAsk, sift, legal, core, readUkPage } from '../src/registry.js';
+
+const G = (o) => ({ status: 'active', active: true, leiState: 'ISSUED', other: [], former: [], src: 'LEI register (GLEIF)', ...o });
+const uk = [{ name: 'ACME TOOLS LIMITED', id: '01234567', active: true, status: 'Active', born: '1990-02-03', address: '1 High Street, Leeds', former: ['OLD TOOLS LTD (until 2001-01-01)'], land: 'GB', src: 'Companies House (UK)' }, { name: 'ACME TOOLS HOLDINGS LIMITED', id: '07654321', active: true, status: 'Active', land: 'GB', src: 'Companies House (UK)' }];
+const sources = (over = {}) => ({ lands: { GB: { id: /^\d{8}$/, register: 'Companies House (UK)', byId: async (n) => uk.find((x) => x.id === n) || null, byName: async () => uk, people: async () => ({ officers: [{ name: 'DOE, Jane', role: 'Director' }] }) } }, lei: { byLei: async () => null, byNo: async () => [], byName: async () => [], parent: async () => null }, sec: async () => null, ...over });
+const ask = (question, s, more = {}) => answerRegistry({ question, ...more }, { sources: s || sources() });
+
+test('a UK company by number and by name, with directors only when asked', async () => {
+  const a = await ask('What is the incorporation status and registered agent for UK company number 1234567?'); assert.equal(a.legal_name, 'ACME TOOLS LIMITED'); assert.equal(a.active, true); assert.equal(a.incorporated, '1990-02-03'); assert.match(a.answer, /not a registered agent/); assert.equal(a.officers, null);
+  const b = await ask('Who are the directors of Acme Tools Ltd in the UK?'); assert.equal(b.registration_id, '01234567'); assert.match(b.answer, /DOE, Jane \(Director\)/);
+});
+test('a number that belongs to someone else is a mismatch, an unknown company is not guessed', async () => {
+  const a = await ask('Does company number 01234567 belong to Borealis Foods Ltd?'); assert.equal(a.status, 'mismatch'); assert.match(a.answer, /^MISMATCH: number 01234567 belongs to ACME TOOLS LIMITED, not Borealis Foods Ltd/);
+  const b = await ask('UK register record of Borealis Foods Ltd'); assert.equal(b.status, 'not_found'); assert.equal(b.legal_name, null); assert.match(b.answer, /No details are guessed/);
+  assert.equal((await ask('What is a company register?')).status, 'company_missing');
+});
+test('the ending and words such as Holdings make a different company', () => {
+  const rows = [{ name: 'TESLA HOLDINGS, LLC' }, { name: 'TESLA LLC' }]; assert.equal(sift(rows, 'Tesla, Inc.').hit.length, 0); assert.equal(sift(rows, 'Tesla').hit.length, 1);
+  assert.equal(legal('Siemens Aktiengesellschaft'), legal('Siemens AG')); assert.equal(core('ESET, spol. s r.o.'), 'eset'); assert.equal(core('Aktiebolaget Volvo'), core('Volvo AB')); assert.equal(legal('Acme Limited'), legal('ACME LTD.'));
+});
+test('several companies with one name are listed and none is picked', async () => {
+  const two = [G({ name: 'NOVA GMBH', id: 'HRB 1', land: 'DE', place: 'DE', lei: 'A' }), G({ name: 'Nova GmbH', id: 'FN 2', land: 'AT', place: 'AT', lei: 'B' })], s = sources(); s.lei.byName = async () => two;
+  const a = await ask('Registry record for Nova GmbH', s); assert.equal(a.status, 'several_found'); assert.equal(a.legal_name, null); assert.match(a.answer, /HRB 1.*FN 2/);
+});
+test('a lapsed LEI entry alone does not show that a company is active', async () => {
+  const s = sources(); s.lei.byName = async () => [G({ name: 'Gonebust AG', id: 'HRB 9', land: 'DE', place: 'DE', lei: 'X', leiState: 'LAPSED' })];
+  const a = await ask('Is Gonebust AG in Germany active?', s); assert.equal(a.active, null); assert.match(a.answer, /STATUS NOT CONFIRMED/);
+});
+test('a former name is recognised, and a register that is down is said', async () => {
+  const s = sources(); s.lands.GB.byName = async () => [{ ...uk[0], was: 'OLD TOOLS LTD' }]; s.lei.byNo = async () => { throw new Error('down'); };
+  const a = await ask('UK registry status of Old Tools Ltd', s); assert.equal(a.legal_name, 'ACME TOOLS LIMITED'); assert.match(a.answer, /name asked about is one it used before/); assert.match(a.answer, /Not read just now: the LEI register/);
+});
+test('the question is read for name, number and country', () => {
+  const r = (question, more) => { const { name, no, land } = readAsk({ question, ...more }); return [name, no, land]; };
+  assert.deepEqual(r('What is the official registration of Apple Inc. in California?'), ['Apple Inc.', null, 'US-CA']); assert.deepEqual(r('company 552 032 534 France'), ['', '552 032 534', 'FR']);
+  assert.deepEqual(r('Check status', { company: '00445790', jurisdiction: 'United Kingdom' }), ['', '00445790', 'GB']); assert.deepEqual(r('Is Danone registered in France?'), ['Danone', null, 'FR']); assert.deepEqual(r('Look it up', { company: 'Tesco PLC (00445790)', jurisdiction: 'UK' }).slice(0, 1), ['Tesco PLC']);
+});
+test('the Companies House page is read for a company that is no longer live', () => {
+  const x = readUkPage('<p class="heading-xlarge">OLD CO LTD</p><dt>Registered office address</dt> <dd class="t">1 Road, York</dd><dd id="company-status">Dissolved</dd><dd id="cessation-date">4 May 2020</dd><dd id="company-creation-date">1 March 2010</dd>', '01111111'); assert.equal(x.active, false); assert.equal(x.ended, '2020-05-04'); assert.equal(x.address, '1 Road, York');
+});

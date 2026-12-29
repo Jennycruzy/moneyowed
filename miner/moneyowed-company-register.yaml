@@ -1,0 +1,106 @@
+version: "1"
+kind: miner
+id: 2612266
+slug: moneyowed-company-register
+protocol: generic
+name: MONEY OWED Company Register (official record of a company, from its own country's register)
+description: >-
+  Gives a company's official register record: exact legal name, registration number, status, registered
+  address, date of incorporation, former names, and directors, owners or registered agent where the
+  register opens them. Reads the national registers of the UK, Ireland, Norway, France, Finland, the Czech
+  Republic, Slovakia, Poland, Estonia, Latvia, Switzerland, Singapore, Canada and Brazil and five US states,
+  and the LEI register (GLEIF) for every other country. A similar name is never taken for the company:
+  when several fit, they are listed; when none does, that is said. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /company-register
+    external_path: /miner/registry
+    method: GET
+    description: >-
+      The official register record of the company in the question. Returns legal_name, registration_id,
+      active, jurisdiction, registered_address, incorporated and one answer with the source.
+    intents: [CORPORATE_REGISTRY_LOOKUP_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word, with the company name,
+              number and country. Example: "What is the status and registered address of UK company number
+              00445790?"
+        optional:
+          - name: company
+            type: string
+            intents: ["*"]
+            description: "The company name or register number, as written in the question."
+          - name: jurisdiction
+            type: string
+            intents: ["*"]
+            description: "Country or US state of registration, only when the question gives one."
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    company: { type: string, description: "The company name or register number." }
+    jurisdiction: { type: string, description: "Country or US state of registration." }
+
+output_schema:
+  type: object
+  required: [legal_name, registration_id, active, jurisdiction, registered_address, incorporated, company_status, officers, registered_agent, lei, status, checked_at, answer]
+  properties:
+    legal_name: { type: [string, "null"], description: "Registered legal name" }
+    registration_id: { type: [string, "null"], description: "Number in the national register" }
+    active: { type: [boolean, "null"], description: "Whether the register shows it as active; null when not confirmed" }
+    jurisdiction: { type: [string, "null"], description: "Country or state of registration" }
+    registered_address: { type: [string, "null"], description: "Registered address" }
+    incorporated: { type: [string, "null"], description: "Date of incorporation or registration, YYYY-MM-DD" }
+    company_status: { type: [string, "null"], description: "Status as the register words it" }
+    officers: { type: [array, "null"], description: "Directors and officers with their roles, where the register opens them and they are asked for" }
+    registered_agent: { type: [string, "null"], description: "Registered agent, for US entities where given" }
+    lei: { type: [string, "null"], description: "Legal Entity Identifier" }
+    status: { type: string, description: "found, partly_found, mismatch, several_found, not_found or company_missing" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The record in words, with its source" }
+
+intent_mapping:
+  CORPORATE_REGISTRY_LOOKUP_GENERAL:
+    endpoint: /company-register
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      company:
+        from: company
+      jurisdiction:
+        from: jurisdiction
+    output:
+      legal_name: { path: legal_name }
+      registration_id: { path: registration_id }
+      active: { path: active }
+      jurisdiction: { path: jurisdiction }
+      registered_address: { path: registered_address }
+      incorporated: { path: incorporated }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - CORPORATE_REGISTRY_LOOKUP_GENERAL

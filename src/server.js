@@ -30,10 +30,11 @@ import { answerScreen, load as loadScreen } from './sanctions.js';
 import { answerTriage, warmTriage } from './triage.js';
 import { answerCve } from './cve.js';
 import { answerMail } from './mailsec.js';
+import { answerRegistry } from './registry.js';
 
 // miners that take a question and return one answer: route, short name for the log, function, and the fields that may stand for a question
-const SIMPLE = { '/miner/cve': ['CVE lookup', answerCve, ['cve_id', 'cve']], '/miner/email-security': ['email security', answerMail, ['domain']] };
-const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.yaml': 'moneyowed-email-spoof-check.yaml' };
+const SIMPLE = { '/miner/cve': ['CVE lookup', answerCve, ['cve_id', 'cve']], '/miner/email-security': ['email security', answerMail, ['domain']], '/miner/registry': ['company registry', answerRegistry, ['company', 'company_name']] };
+const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.yaml': 'moneyowed-email-spoof-check.yaml', '/miner-registry.yaml': 'moneyowed-company-register.yaml' };
 import { answerStated } from './statedcheck.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
@@ -520,7 +521,7 @@ const server = http.createServer(async (req, res) => {
         return json(res, 500, { error: { code: 'ERROR', message: 'internal error' } });
       }
     }
-    // How severe a CVE is, and whether a domain's mail can be faked. The log keeps no question.
+    // How severe a CVE is, whether a domain's mail can be faked, and a company's register record. The log keeps no question.
     if (SIMPLE[p] && (req.method === 'GET' || req.method === 'POST')) {
       const t0 = Date.now(), [service, run, stand] = SIMPLE[p]; let q = Object.fromEntries(url.searchParams);
       if (req.method === 'POST') q = { ...q, ...(await minerBody(req, 'question')) };
