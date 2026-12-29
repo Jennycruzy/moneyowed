@@ -45,3 +45,9 @@ test('sanctions: names and aliases, for review and never as proof; no list, no c
 test('LEI of another company, and a company no longer active', async () => { assert.match((await ask('Supplier LEI W38RGI023J3WT1HWRP32 says it is Bosch GmbH. Verify.')).answer, /belongs to Siemens/); assert.equal(of(await ask('Verify vendor Old Firm GmbH'), 'registration'), 'failed'); });
 test('reading names', () => { assert.equal(readVendor({ question: 'Vet Microsoft Corporation (EIN 91-1144442): tax ID' }).vendor, 'Microsoft Corporation'); assert.equal(readVendor({ question: 'Is VAT number DE123456789 valid for Muster GmbH?' }).vendor, 'Muster GmbH'); assert.equal(legal('Acme Limited'), legal('ACME Ltd.')); assert.notEqual(legal('Acme Ltd'), legal('ACME Co., Ltd.')); });
 test('nothing to check is said', async () => assert.equal((await ask('Verify vendor')).status, 'details_missing'));
+test('register entries pasted into the question: different LEIs are different companies', async () => {
+  const a = await ask('Vendor query "Nordic", hits found: RS Nordic AB (SE, 6367002O..., ACTIVE/LAPSED); Chipperfield Holdings AB (SE, 54930065..., ACTIVE/ISSUED). Single counterparty or distinct legal entities?');
+  assert.equal(a.status, 'distinct_entities'); assert.match(a.answer, /2 different LEIs/); assert.match(a.answer, /lapsed for RS Nordic AB/);
+  const b = await ask('Are these one company or two? Acme Ltd (GB, 54930065AB..., ACTIVE/ISSUED); Acme Limited (GB, 54930065AB..., ACTIVE/ISSUED).'); assert.equal(b.status, 'one_entity');
+});
+test('a LEI question gets the LEI, jurisdiction and city back', async () => { const a = await ask('Is Siemens Aktiengesellschaft, LEI W38RGI023J3WT1HWRP32, a registered entity? Return jurisdiction and city.'); assert.match(a.answer, /LEI W38RGI023J3WT1HWRP32.*jurisdiction DE, city Town/); });

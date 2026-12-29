@@ -64,3 +64,12 @@ test('reading the question', () => {
 });
 test('fiscal quarters, 52-week years included', () => { assert.deepEqual(fiscalOf('2026-10-31', '0131'), { q: 3, y: 2027 }); assert.deepEqual(fiscalOf('2026-10-02', '1231'), { q: 3, y: 2026 }); assert.deepEqual(fiscalOf('2026-06-27', '0925'), { q: 3, y: 2026 }); assert.deepEqual(fiscalOf('2026-11-22', '0830'), { q: 1, y: 2027 }); });
 test('a balance is set beside the most recent earlier balance in the same filing', async () => { const a = await ask('What total assets did Tesla report in its latest 10-Q?'); assert.match(a.answer, /total assets USD 1\.20 trillion against USD 100\.0 billion at 31 December 2025/); });
+test('the accession number is given when asked for', async () => { const a = await ask('Tesla latest 10-Q: filing date and accession number?'); assert.match(a.answer, /Accession number Q3\./); assert.equal(a.accession_number, 'Q3'); });
+test('a quarter beside a form that covers no period means the filing dates', async () => {
+  const a = await ask('Did Tesla file an 8-K in the third quarter of 2026 (1 July to 30 September 2026)?', { entity: 'Tesla' }); assert.equal(a.filed, false); assert.match(a.answer, /between 1 July 2026 and 30 September 2026/); assert.doesNotMatch(a.answer, /fiscal/);
+  assert.equal((await ask('How many 8-Ks did Tesla file in Q4 2026?', { entity: 'Tesla' })).filing_count, 2);
+});
+test('a stated period end picks that quarter', async () => { assert.equal((await ask('Did Tesla file a 10-Q for the quarter ended June 30, 2026?', { entity: 'Tesla' })).filed, false); assert.equal((await ask('Did Tesla file a 10-Q for the quarter ended September 30, 2026?', { entity: 'Tesla' })).filed, true); });
+test('several companies are each looked up and put in order', async () => {
+  const a = await ask('Order them by who filed the annual report for fiscal 2025 first, with dates.', { entity: 'Tesla (CIK 1318605) and ASML (CIK 937966)' }); assert.match(a.answer, /^Tesla, Inc\. \(TSLA\) filed first/); assert.match(a.answer, /2\. ASML HOLDING NV/); assert.equal(a.filing_count, 2);
+});

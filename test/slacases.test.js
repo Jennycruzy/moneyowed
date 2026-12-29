@@ -9,8 +9,8 @@ test('clock times of one incident are timed, past midnight too', () => {
   const ok = ask(q('22:50', '01:10')); assert.equal(ok.compliant, true); assert.match(ok.lead, /response took 10 minutes.*restore took 2 h 30 min/);
   const late = ask(q('23:00', '02:00')); assert.equal(late.compliant, false); assert.match(late.lead, /missed by 5 minutes/); assert.match(late.lead, /missed by 20 minutes/);
 });
-test('clock times on two dates or in business hours are not guessed', () => {
-  assert.equal(slaCase('Opened 09:10 on 3 March 2026, restored 10:00 on 5 March 2026. Restore within 4 hours.'), null);
+test('clock times on two dates are timed across them; business hours are not guessed', () => {
+  assert.equal(slaCase('Opened 09:10 on 3 March 2026, restored 10:00 on 5 March 2026. Restore within 4 hours.').checks[0].actual_minutes, 2930);
   assert.equal(slaCase('Opened 16:50, restored 09:30. Restore within 4 business hours.'), null);
 });
 test('a target for every day is judged on the day, not the month', () => {
@@ -32,4 +32,22 @@ test('planned minutes counted "of them" come off, and a restated period is not a
   assert.equal(a.uptime_pct, 99.5833); assert.equal(a.compliant, true);
   const b = ask('Contract review for Sync Relay: 30-day month (43,200 min), promises 99.9% availability plus 4h P1 resolution. Recorded 20 min unplanned downtime; 2 P1 incidents resolved in 1.5h, 3.5h. Pass?');
   assert.equal(b.compliant, true); assert.doesNotMatch(b.lead, /720/);
+});
+test('dated start and finish: the waits that do not count come off, business hours are not guessed', () => {
+  const q = (end) => `Kestrel Backup must resolve P2 tickets within 24 hours of creation. Weekends and nights count, but time spent waiting for the customer does not. A ticket was created on 9 September 2026 at 21:15 UTC and resolved on 11 September 2026 at ${end} UTC. It was waiting for the customer from 08:00 to 12:30 UTC on 10 September. Met?`;
+  const late = ask(q('02:40')); assert.equal(late.compliant, false); assert.match(late.lead, /24 h 55 min/); assert.match(late.lead, /55 minutes over/);
+  assert.equal(ask(q('01:30')).compliant, true);
+  assert.equal(ask('P1 raised at 23:10 UTC on 30 June 2026 and restored at 03:25 UTC on 1 July 2026. Restore within 4 hours.').compliant, false);
+  assert.equal(slaCase('Opened on 4 May 2026 at 16:00 and resolved on 5 May 2026 at 11:00. Resolution within 8 business hours.'), null);
+  assert.equal(slaCase('Opened on 4 May 2026 at 16:00 and resolved on 5 May 2026 at 11:00. It waited for parts. Resolution within 8 hours.'), null);
+});
+test('two servers sharing the load are down only together; two that are both needed are down with either', () => {
+  const a = ask('Two servers share the traffic. Over 24 hours server A was offline 76 minutes, server B 109 minutes, and both at once for 10 of those minutes. The service is down only while both are offline. The target is 99.5%.');
+  assert.equal(a.compliant, false); assert.equal(a.uptime_pct, 99.3056); assert.equal(a.checks[0].downtime_minutes, 10);
+  assert.equal(ask('Our service needs both nodes. Over 24 hours node A was down 20 minutes, node B 15 minutes, both together for 5 minutes. Target 98%.').uptime_pct, 97.9167);
+});
+test('the downtime a target allows is not an outage, and pre-announced maintenance is not counted', () => {
+  const a = ask('Target 99.95% monthly (31-day month = 44,640 minutes -> max 22.32 min unscheduled downtime). Recorded incidents: 14 min unscheduled outage + 45 min pre-announced maintenance inside contract maintenance window.');
+  assert.equal(a.compliant, true); assert.equal(a.uptime_pct, 99.9686);
+  assert.equal(ask('Contract allows 43.2 minutes of downtime a month (99.9%). In a 30-day month the portal was down 51 minutes.').uptime_pct, 99.8819);
 });

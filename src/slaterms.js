@@ -147,7 +147,9 @@ export function readQuestion(question, hints = {}, now = new Date()) {
       if (/\b(?:max(?:imum)?|up to|capped at)\s*(?:of\s+)?$/i.test(before) && CUE.maint.test(s) && !CUE.down.test(after.slice(0, 25))) { facts.maintMax = d.minutes; continue; }   // the maintenance allowance
       const mine = s.slice(Math.max(0, d.at - 45, prevEnd), d.at); prevEnd = d.end;
       const unplanned = /^\s*(?:of\s+)?(?:\w+\s+){0,2}(?:unplanned|unscheduled|outage|downtime)\b/i.test(after) && !/^\s*(?:of\s+)?(?:\w+\s+){0,2}(?:scheduled|planned)\b/i.test(after);
-      const maint = !unplanned && (CUE.maint.test(mine) || /^\s*of (?:them|those|these|which|that)\b[^.;,]{0,25}\b(?:planned|scheduled|maintenance)\b/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:\w+\s+){0,3}(?:scheduled|planned)?\s*maintenance/i.test(after));
+      // "max 22.32 min of downtime", "allows 43.2 minutes": what the target leaves room for, not an outage
+      if (/(?:\bmax(?:imum)?(?:\s+(?:of|is|allowed|permitted))?|\b(?:allows?|permits?|allowance|budget)(?:\s+(?:of|is|for|only|about|up to|at most))?)\s*[:=]?\s*$/i.test(before) && !CUE.maint.test(before.slice(-30))) continue;
+      const maint = !unplanned && (CUE.maint.test(mine) || /^\s*of (?:them|those|these|which|that)\b[^.;,]{0,25}\b(?:planned|scheduled|maintenance)\b/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:[\w-]+\s+){0,3}(?:scheduled|planned)?\s*maintenance/i.test(after));
       if (maint) { facts.maint.push({ ...d, excluded: CUE.excluded.test(s), inside: /\b(of which|including|included|includes)\b/i.test(before) || /^\s*of (?:them|those|these|which|that|it)\b/i.test(after) }); continue; }
       if (isTime && !d.clock && !(/\b(down|downtime|outages?|unavailab\w*|offline)\b/i.test(before.slice(-35)) || /^\s*(?:of\s+)?(?:unplanned\s+|unscheduled\s+|total\s+)?(?:downtime|outage)/i.test(after))) {
         const named = /^\s*-?\s*(?:\w+\s+){0,3}(sla|slo|target|limit|commitment|window|guarantee)\b/i.test(after);
@@ -203,7 +205,7 @@ function readMetrics(text) {
 // the service a question opens with ("Webhook Gateway had ...", "The payments API has ..."), or null
 function nameIn(question) {
   const m = /^(?:(?:[Tt]he|[Oo]ur|[Mm]y|[Aa]n?)\s+)?((?:[A-Z][\w&.'-]*|[a-z]+)(?:\s+(?:[A-Z][\w&.'-]*|[a-z]+)){0,3}?)\s*(?:\s(?:had|has|have|recorded|reported|promises|guarantees|experienced|delivered|logged|suffered|achieved|was|were|is)\b|:)/.exec(question);
-  if (!m || !/[A-Za-z]{3}/.test(m[1]) || /\b(sla|slo|contract|agreement|terms)$|^service$|^(?:site|store|route|region|team|depot|warehouse|location)\s+\w{1,3}$/i.test(m[1]) || /^(target|sla|slo|support sla|question|note|did|does|is|was|what|how|if|when|during|in|last)\b/i.test(m[1])) return null;
+  if (!m || !/[A-Za-z]{3}/.test(m[1]) || /\b(sla|slo|contract|agreement|terms)$|^service$|^(?:site|store|route|region|team|depot|warehouse|location)\s+\w{1,3}$/i.test(m[1]) || /^(two|both|case|ticket|target|sla|slo|support sla|question|note|did|does|is|was|what|how|if|when|during|in|last)\b/i.test(m[1])) return null;
   return m[1].trim();
 }
 

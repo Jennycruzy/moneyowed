@@ -73,9 +73,21 @@ const addr = (a) => [...(a?.addressLines || []), a?.postalCode, a?.city, a?.coun
 const same = (a, b) => { const x = core(a), y = core(b); return !!x && !!y && (x === y || flat(a) === flat(b)); };
 const like = (a, b) => { const x = core(a), y = core(b); return same(a, b) || (x.length > 3 && y.length > 3 && (` ${y} `.includes(` ${x} `) || ` ${x} `.includes(` ${y} `))); };
 
+// register entries already pasted into the question: one company or several? A LEI belongs to one legal entity only
+export function pastedEntries(text) {
+  if (!/\b(?:same|single|one|distinct|different|separate|duplicates?)\b/i.test(text)) return null;
+  const rows = [...text.matchAll(/([\p{Lu}\d][^;:|()\u2014]{1,80}?)\s*\(\s*([A-Z]{2})\s*,\s*(?:LEI\s*)?([A-Z0-9]{8,20})(?:\.{2,3}|…)?\s*(?:,\s*([A-Z]+)(?:\s*\/\s*([A-Z]+))?)?\s*\)/gu)].map((m) => ({ name: m[1].replace(/^.*[?!]\s+/, '').replace(/^(?:and|or)\s+/i, '').trim(), land: m[2], lei: m[3], status: m[4] || null, reg: m[5] || null }));
+  return rows.length > 1 ? rows : null;
+}
+
 export async function answerVendor(q = {}, { fetcher, sanctions, supplier, now = new Date() } = {}) {
   const v = readVendor(q), checks = [], add = (check, result, say, more = {}) => checks.push({ check, result, say, ...more }); let abnName = null, regName = null, regAddr = null, regId = null, taxValid = null;
   const named = v.vendor, down = (e) => `did not answer (${/abort|timeout/i.test(e.message) ? 'timed out' : e.message})`;
+  const pasted = pastedEntries(v.text); if (pasted) {
+    const cut = Math.min(...pasted.map((x) => x.lei.length)), ids = new Set(pasted.map((x) => x.lei.slice(0, cut))), one = ids.size === 1, word = named && pasted.filter((x) => ` ${flat(x.name)} `.includes(` ${core(named)} `)), old = pasted.filter((x) => x.reg === 'LAPSED');
+    return { vendor: named || null, vat_number: null, valid: null, registered_name: null, registered_address: null, status: one ? 'one_entity' : 'distinct_entities', checks: [{ check: 'registration', result: 'not_checked', detail: 'judged from the register entries quoted in the question' }], checked_at: `${now.toISOString().slice(0, 19)}Z`,
+      answer: `${one ? `SINGLE ENTITY: the ${pasted.length} entries carry the same LEI` : `DISTINCT LEGAL ENTITIES: the ${pasted.length} entries carry ${ids.size} different LEIs, and a LEI belongs to one legal entity only, so they are not a single counterparty`} (${pasted.map((x) => `${x.name}, ${x.land}`).join('; ')}).${one ? '' : ` Whether they share an owner is not shown by these entries.${named ? ` ${word.length ? `Only ${word.map((x) => x.name).join(' and ')} ${word.length === 1 ? 'has' : 'have'} "${named}" in the name, but` : `None has "${named}" in the name, and`} a search word does not show which is your vendor: ask for its full legal name, company number or LEI before using any of them.` : ''}`}${old.length ? ` LEI renewal has lapsed for ${old.map((x) => x.name).join(' and ')}, so ${old.length === 1 ? 'that entry' : 'those entries'} may be out of date.` : ''}` };
+  }
   if (!named && !v.vat && !v.lei && !v.abn && !v.ein && !v.iban) return { vendor: null, vat_number: null, valid: null, registered_name: null, registered_address: null, status: 'details_missing', checks: [], checked_at: now.toISOString().slice(0, 19) + 'Z', answer: 'The question names no vendor and gives no tax number, company identifier or bank account, so there was nothing to check.' };
 
   await Promise.all([
@@ -105,7 +117,7 @@ export async function answerVendor(q = {}, { fetcher, sanctions, supplier, now =
       if (v.lei && !leiOk(v.lei)) return add('registration', 'failed', `LEI ${v.lei} fails its own check digits`);
       if (!v.lei && !named) return add('registration', 'not_checked', 'no company name is given to look up');
       try {
-        const u = v.lei ? `https://api.gleif.org/api/v1/lei-records/${v.lei}` : `https://api.gleif.org/api/v1/lei-records?filter%5Bentity.legalName%5D=${encodeURIComponent(named)}&page%5Bsize%5D=20`, r = await get(u, fetcher), rows = [].concat(r?.data || []).map((d) => ({ lei: d.attributes.lei, name: d.attributes.entity.legalName.name, status: d.attributes.entity.status, reg: d.attributes.registration?.status, no: d.attributes.entity.registeredAs, land: d.attributes.entity.legalAddress?.country, address: addr(d.attributes.entity.legalAddress) }));
+        const u = v.lei ? `https://api.gleif.org/api/v1/lei-records/${v.lei}` : `https://api.gleif.org/api/v1/lei-records?filter%5Bentity.legalName%5D=${encodeURIComponent(named)}&page%5Bsize%5D=20`, r = await get(u, fetcher), rows = [].concat(r?.data || []).map((d) => ({ lei: d.attributes.lei, name: d.attributes.entity.legalName.name, status: d.attributes.entity.status, reg: d.attributes.registration?.status, law: d.attributes.entity.jurisdiction, city: d.attributes.entity.legalAddress?.city, ended: d.attributes.entity.expiration?.date, why: d.attributes.entity.expiration?.reason, gone: (d.attributes.entity.eventGroups || []).flatMap((g) => g.events || []).find((e) => e.type === 'DISSOLUTION' && e.effectiveDate)?.effectiveDate, no: d.attributes.entity.registeredAs, land: d.attributes.entity.legalAddress?.country, address: addr(d.attributes.entity.legalAddress) }));
         if (v.lei && !rows.length) return add('registration', 'failed', `LEI ${v.lei} is not in the LEI register`);
         let hit = rows; if (!v.lei) {
           const near = rows.filter((x) => same(x.name, named)), full = rows.filter((x) => legal(x.name) === legal(named)); hit = full; if (v.land && hit.some((x) => x.land === v.land)) hit = hit.filter((x) => x.land === v.land); const live = hit.filter((x) => x.status === 'ACTIVE'); if (live.length) hit = live;
@@ -119,8 +131,8 @@ export async function answerVendor(q = {}, { fetcher, sanctions, supplier, now =
         const x = hit[0];
         if (v.lei && named && !like(x.name, named)) return add('registration', 'failed', `LEI ${v.lei} belongs to ${x.name}, not ${named}`, { kind: 'mismatch' });
         if (v.land && x.land && x.land !== v.land && !v.lei) return add('registration', 'not_checked', `the LEI register holds ${x.name} in ${x.land}, not in ${v.land} as the question suggests`);
-        regId = x.lei; regName ||= x.name; regAddr ||= x.address; if (x.status !== 'ACTIVE') return add('registration', 'failed', `${x.name} is recorded as ${String(x.status).toLowerCase()} in the LEI register (${x.lei})`);
-        add('registration', 'passed', `${x.name} is an active legal entity in the LEI register (${x.lei}${x.no ? `, company number ${x.no}` : ''}), ${x.address}${x.reg === 'LAPSED' ? '; its LEI renewal has lapsed, so the entry may be out of date' : ''}`);
+        regId = x.lei; regName ||= x.name; regAddr ||= x.address; if (x.status !== 'ACTIVE') return add('registration', 'failed', `${x.name} is a real entry in the LEI register but not a current one: it is recorded as ${String(x.status || 'without a status').toLowerCase()}${x.ended ? ` since ${x.ended.slice(0, 10)}` : ''}${x.why ? ` (${String(x.why).toLowerCase().replace(/_/g, ' ')})` : ''}${x.gone ? `, dissolved in ${new Date(x.gone).toLocaleString('en-GB', { month: 'long', year: 'numeric', timeZone: 'UTC' })}` : ''}. LEI ${x.lei}${x.no ? `, company number ${x.no}` : ''}, jurisdiction ${x.law || x.land}, city ${x.city}`);
+        add('registration', 'passed', `${x.name} is an active legal entity in the LEI register (LEI ${x.lei}${x.no ? `, company number ${x.no}` : ''}), ${v.lei || /jurisdiction|\bcity\b/i.test(v.text) ? `jurisdiction ${x.law || x.land}, city ${x.city}, ` : ''}${x.address}${x.reg === 'LAPSED' ? '; its LEI renewal has lapsed, so the entry may be out of date' : ''}`);
       } catch (e) { add('registration', 'not_checked', `the LEI register ${down(e)}`); }
     })(),
     (async () => { // ---- sanctions

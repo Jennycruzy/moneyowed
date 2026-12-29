@@ -831,7 +831,8 @@ export function pastNote(q, { now = new Date() } = {}) {
   let w = given ? readParam(given, { now }) : readWhen(addressesIn(text).rest, { now });
   if (w.kind === 'unclear' && given) w = readWhen(addressesIn(text).rest, { now });
   if (w.kind === 'unclear' || w.kind === 'now' || +w.start > +now - NEAR_MS) return null;
-  const figure = /\b(p\d{2}|percentile|mean|average|median|how available|availability|uptime (?:percent\w*|report)|over the last)\b/i.test(text);
+  const once = /\b(?:single|one|one-off|live|spot)\s+(?:availability\s+|uptime\s+|health\s+)?(?:measurement|check|probe|test|request)\b/i.test(text);
+  const figure = !once && /\b(p\d{2}|percentile|mean|average|median|how available|availability|uptime (?:percent\w*|report)|over the last)\b/i.test(text);
   if (!figure && +w.end >= +now - NEAR_MS) return null;      // "today": the live check is inside the time asked
   return { figure, text: `This check was made now (${fmtUtc(now)}), not at the time asked: no earlier measurement of this address is held${figure ? ', so the figure asked for cannot be given' : ''}.` };
 }

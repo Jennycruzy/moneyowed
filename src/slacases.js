@@ -1,6 +1,8 @@
 // SLA questions whose measure is not a month's downtime: clock times of one incident, a target that holds for every
 // single day, a ticket clock that pauses, and several limits at once (packet loss, latency, on-time share).
 // Every figure is copied from the question or worked out here from figures that are. Anything else returns null.
+import { readPeriod } from './slaterms.js';
+
 const n = (s) => Number(String(s).replace(/,/g, ''));
 const r4 = (x) => Math.round(x * 1e4) / 1e4;
 const WORD = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
@@ -162,8 +164,47 @@ export function creditTier(question, uptime) {
   return uptime >= Math.max(...tiers.map((x) => x.hi)) ? { credit_pct: 0, say: 'No credit applies.' } : null;
 }
 
+// two dated clock readings: "created on 9 September 2026 at 21:15 UTC and resolved on 11 September 2026 at 02:40 UTC", with
+// the waits that do not count given as clock ranges or as a length of time
+export function elapsedCase(t) {
+  if (/\b(?:business|working|office|support)[- ](?:hours?|days?)\b|\bweekdays?\b|\bweekends?\b[^.;]{0,30}\b(?:not count|excluded|do not|don't|off)\b|\bnext (?:business )?day\b/i.test(t)) return null;
+  const M = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' '), MO = `(?:${M.join('|')})[a-z]*\\.?`, DAY = `\\d{4}-\\d{2}-\\d{2}|\\d{1,2}(?:st|nd|rd|th)?\\s+${MO}(?:,?\\s+\\d{4})?|${MO}\\s+\\d{1,2}(?:st|nd|rd|th)?(?:,?\\s+\\d{4})?`, Z = '(?:\\s*(UTC|GMT|Z|[A-Z]{3,4})\\b)?';
+  const year = (/\b(20\d{2})\b/.exec(t) || [])[1];
+  const date = (s) => { let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s); if (m) return Date.UTC(+m[1], +m[2] - 1, +m[3]); const y = (/\b(20\d{2})\b/.exec(s) || [])[1] || year, d = /\b(\d{1,2})(?!\d)/.exec(s), mo = M.indexOf((new RegExp(`\\b(${M.join('|')})`, 'i').exec(s) || [])[1]?.toLowerCase()); return y && d && mo >= 0 ? Date.UTC(+y, mo, +d[1]) : null; };
+  const zones = new Set(), at = (words) => {
+    const a = new RegExp(`\\b(?:${words})\\b(?:\\s+(?:on|at))?\\s*:?\\s*(${DAY})[\\sT,]*(?:at\\s+)?(\\d{1,2}):(\\d{2})(?::\\d{2})?${Z}`, 'i').exec(t), b = a ? null : new RegExp(`\\b(?:${words})\\b(?:\\s+at)?\\s*:?\\s*(\\d{1,2}):(\\d{2})${Z}\\s+on\\s+(${DAY})`, 'i').exec(t), m = a ? [a[1], a[2], a[3], a[4]] : b ? [b[4], b[1], b[2], b[3]] : null; if (!m) return null;
+    zones.add(/^(?:UTC|GMT|Z)?$/i.test(m[3] || '') ? 'UTC' : m[3]); const d = date(m[0]); return d == null ? null : d + (+m[1] * 60 + +m[2]) * 6e4;
+  };
+  const from = at('created|opened|raised|reported|logged|submitted|started|began'), to = at('resolved|restored|closed|fixed|completed'); if (from == null || to == null || to <= from || zones.size > 1) return null;
+  const lims = [...new Set([...t.matchAll(new RegExp(`\\b(?:within|in under|under|no more than|at most|limit (?:is|of)|target (?:is|of))\\s+(\\d+(?:\\.\\d+)?)\\s*-?\\s*${UNIT}\\b`, 'gi'))].map((m) => toMin(m[1], m[2])))]; if (lims.length !== 1) return null;
+  const WAIT = /\b(?:wait\w*|paus\w*|on hold|pending|stopp\w*)\b/i, talks = WAIT.test(t); let off = 0; const parts = [];
+  if (talks) {
+    const free = /\b(?:does not|do not|doesn't|don't|not)\s+count|\bexclud\w*|\bstops? the clock|\bclock (?:is |was )?(?:stops?|stopped|paus\w*)|\bexcept\b|\bnot counted\b|\bwait\w*\b[^.;]{0,30}\b(?:does|do) not\b/i.test(t), counts = /\bwait\w*\b[^.;]{0,40}\b(?:counts?|included)\b/i.test(t) && !free; if (!free && !counts) return null;
+    if (free) {
+      for (const s of t.split(/(?<=[.;?!])\s+(?=[A-Z])/)) { if (!WAIT.test(s)) continue;
+        for (const m of s.matchAll(new RegExp(`(\\d{1,2}):(\\d{2})\\s*(?:UTC|GMT)?\\s*(?:to|until|and|-|–)\\s*(\\d{1,2}):(\\d{2})\\s*(?:UTC|GMT)?(?:\\s*(?:on|,)\\s*(${DAY}))?`, 'gi'))) {
+          let d = m[5] ? date(m[5]) : null; if (d == null) { const one = new Date(from).toISOString().slice(0, 10) === new Date(to).toISOString().slice(0, 10); if (!one) return null; d = Date.parse(new Date(from).toISOString().slice(0, 10)); }
+          const a = d + (+m[1] * 60 + +m[2]) * 6e4; let b = d + (+m[3] * 60 + +m[4]) * 6e4; if (b < a) b += 864e5; const len = (Math.min(b, to) - Math.max(a, from)) / 6e4; if (len > 0) parts.push(len); }
+        if (!parts.length) for (const m of s.matchAll(new RegExp(`\\bfor\\s+(\\d+(?:\\.\\d+)?)\\s*${UNIT}\\b`, 'gi'))) parts.push(toMin(m[1], m[2])); }
+      if (!parts.length) return null; off = parts.reduce((a, b) => a + b, 0);
+    }
+  }
+  const all = (to - from) / 6e4, took = all - off, met = took <= lims[0]; if (took < 0) return null;
+  return done([{ check: 'time', met, actual_minutes: took, limit_minutes: lims[0] }], [`it took ${say(took)}${off ? ` (${say(all)} from start to finish, less ${say(off)} of waiting that does not count)` : ''} against a limit of ${say(lims[0])}, ${met ? `${say(lims[0] - took)} to spare` : `${say(took - lims[0])} over`}`]);
+}
+
+// two servers that share the load: the service is down only while both are, or whenever either is
+export function pairCase(t) {
+  const only = /\b(?:down|offline|unavailable|out|an outage)\s+only\s+(?:while|when|if|during)\b[^.;]{0,40}\b(?:both|all|together|same time)\b|\bonly\b[^.;]{0,40}\bboth\b[^.;]{0,40}\b(?:down|offline|unavailable)\b|\bup\s+(?:while|when|if|as long as)\b[^.;]{0,20}\b(?:either|at least one|any)\b/i.test(t), either = /\b(?:needs?|requires?|depends? on)\s+both\b|\bup\s+only\s+(?:while|when|if)\s+both\b|\bdown\s+(?:while|when|whenever|if)\s+either\b/i.test(t); if (only === either) return null;
+  const both = new RegExp(`\\bboth\\b[^.;\\d]{0,60}(\\d+(?:\\.\\d+)?)\\s*(?:of\\s+(?:those|these|the)\\s+)?${UNIT}\\b`, 'i').exec(t), target = /(\d{2,3}(?:\.\d+)?)\s*%/.exec(t), p = readPeriod(t); if (!both || !target || !p) return null;
+  let down = toMin(both[1], both[2]), how = `both were down together for ${say(down)}, and only that time counts`;
+  if (either) { const own = [...t.replace(both[0], ' ').matchAll(new RegExp(`\\b(?:down|offline|unavailable|out)\\s+(?:for\\s+)?(\\d+(?:\\.\\d+)?)\\s*${UNIT}\\b|\\b(?:server|node|site|link|host)\\s+[A-Z0-9]\\s+(?:for\\s+)?(\\d+(?:\\.\\d+)?)\\s*${UNIT}\\b`, 'gi'))].map((m) => toMin(m[1] ?? m[3], m[2] ?? m[4])); if (own.length !== 2) return null; const lap = down; down = own[0] + own[1] - lap; how = `one or the other was down for ${say(own[0])} + ${say(own[1])} - ${say(lap)} shared = ${say(down)}`; }
+  if (down < 0 || down > p.minutes) return null; const room = p.minutes * (1 - +target[1] / 100), up = r4((p.minutes - down) / p.minutes * 100), met = up >= +target[1];
+  return done([{ check: 'uptime', met, uptime_pct: up, target_pct: +target[1], downtime_minutes: down, allowed_downtime_minutes: Math.round(room * 100) / 100, margin_minutes: Math.round((room - down) * 100) / 100 }], [`${how}, which is ${up}% uptime over ${/^\d+-day/.test(p.label) ? 'a ' : ''}${p.label} against a ${+target[1]}% target (${say(room)} of downtime allowed)`], { uptime_pct: up, sla_target_pct: +target[1], period: p.label });
+}
+
 export function slaCase(question) {
   const t = String(question || '').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim().slice(0, 6000);
-  for (const f of [repeatBreachCase, cutoffCase, listedTimesCase, shareWithinCase, clockCase, dailyCase, pausedCase, limitsCase, countedShareCase]) { const a = f(t); if (a) return a; }
+  for (const f of [repeatBreachCase, cutoffCase, pairCase, elapsedCase, listedTimesCase, shareWithinCase, clockCase, dailyCase, pausedCase, limitsCase, countedShareCase]) { const a = f(t); if (a) return a; }
   return null;
 }
