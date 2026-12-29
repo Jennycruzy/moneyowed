@@ -1,7 +1,7 @@
 // SLA compliance from the figures a question states: the target, the downtime, the period, response and
 // resolution limits. Every number in the answer is either copied from the question or worked out here in
 // code from numbers that are. A fact the question does not give is named as missing, never filled in.
-import { slaCase } from './slacases.js';
+import { slaCase, creditTier } from './slacases.js';
 
 const MONTHS = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
 const UNIT_MIN = { d: 1440, h: 60, m: 1, s: 1 / 60 };
@@ -312,9 +312,10 @@ export function answerTerms(q = {}, { now = new Date() } = {}) {
   // the margin in minutes, when the question asks for it
   const marginSay = up && up.downtime_minutes != null && /\b(margin|by how much|how far|headroom|with what figure|allowed downtime|error budget)\b/i.test(question)
     ? ` ${mins(up.downtime_minutes)} of downtime against ${mins(up.allowed_downtime_minutes)} allowed: ${mins(Math.abs(up.margin_minutes))} ${up.margin_minutes < 0 ? 'over' : 'to spare'} (${Math.abs(round(up.uptime_pct - up.target_pct))} percentage points ${up.met ? 'above' : 'below'} the target).` : '';
+  const tier = up ? creditTier(question, up.uptime_pct) : null, creditSay = tier ? ` ${tier.say}` : '';
   const lead = compliant == null
     ? `SLA NOT ASSESSED: ${subject}${over} cannot be judged because the question does not give ${missing.join('; ') || 'the SLA target and the measured figure'}.`
-    : `${compliant ? 'SLA MET' : 'SLA NOT MET'}: ${subject}${over} ${phrase(first)}${alsoFailed.length ? `${first.met ? ', but' : ' and'} ${alsoFailed.map(phrase).join(' and ')}` : ''}.${marginSay}`;
+    : `${compliant ? 'SLA MET' : 'SLA NOT MET'}: ${subject}${over} ${phrase(first)}${alsoFailed.length ? `${first.met ? ', but' : ' and'} ${alsoFailed.map(phrase).join(' and ')}` : ''}.${marginSay}${creditSay}`;
   return {
     service: service || 'the service', period: period ? period.label : String(q.period || '').slice(0, 100),
     uptime_pct: up ? up.uptime_pct : null, sla_target_pct: up ? up.target_pct : target ? target.pct : null, compliant,

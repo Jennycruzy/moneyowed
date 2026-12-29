@@ -4,6 +4,7 @@
 const API = 'https://api.usaspending.gov/api/v2/search/spending_by_award/';
 import { orderSheet } from './ordersheet.js';
 import { quotedOrder, askedTotal } from './orderrecords.js';
+import { orderExtract } from './orderextract.js';
 export const US_SOURCE = { name: 'USAspending.gov award register', publisher: 'US Department of the Treasury', url: 'https://www.usaspending.gov' };
 const CONTRACTS = ['A', 'B', 'C', 'D'], VEHICLES = ['IDV_A', 'IDV_B', 'IDV_B_A', 'IDV_B_B', 'IDV_B_C', 'IDV_C', 'IDV_D', 'IDV_E'];
 const FIELDS = ['Award ID', 'Recipient Name', 'Award Amount', 'Awarding Agency', 'Awarding Sub Agency', 'Start Date', 'End Date', 'Last Date to Order', 'Description', 'generated_internal_id'];
@@ -90,6 +91,7 @@ export function recordIn(text) {
     if (i + 1 === hits.length) v = v.split(/[.?!](?:\s|$)/)[0];
     v = v.split(/\s*[;(]/)[0].trim().replace(/[\s,.]+$/, '');
     const key = (KEY.find(([, re]) => re.test(h[1])) || [])[0];
+    v = v.replace(/^["'“‘]+|["'”’]+$/g, '').trim();
     if (key && v && rec[key] == null) { rec[key] = v.slice(0, 120); rec.fields++; }
   });
   return rec.fields >= 2 ? rec : null;
@@ -120,6 +122,9 @@ export function statusIn(text, rec = null) {
   if (rec?.status) { const at = t.indexOf(rec.status, rec.at); found.push({ raw: rec.status, at: Math.max(at, 0) }); }
   let m = /\bstatus\s*(?:[:=]|\bis\b|\bwas\b|\bshows\b|\breads\b)\s*["'“]?([A-Za-z][A-Za-z /-]{1,40})/i.exec(t);
   if (m && !/\b(invoice|payment|delivery|shipment|receipt|vendor|supplier)\s*$/i.test(t.slice(Math.max(0, m.index - 12), m.index)) && stated(t, m.index, !/^status\s*[:=]/i.test(m[0]))) found.push({ raw: m[1], at: m.index + m[0].length - m[1].length });
+  // "vendor Acme, $42,000, status APPROVED, ...": a state written as a field, with no colon
+  m = /(,\s*)?\b[Ss]tatus\s+(?:is\s+)?((?:not\s+(?:yet\s+)?)?(?:approved|pending(?:\s+[a-z]+)?|rejected|cancell?ed|on hold|closed|open|expired|draft))\b/i.exec(t);
+  if (m && !found.length && !/\b(invoice|payment|delivery|shipment|receipt)\s*$/i.test(t.slice(Math.max(0, m.index - 12), m.index)) && stated(t, m.index, !(m[2] === m[2].toUpperCase()))) found.push({ raw: m[2], at: m.index + m[0].length - m[2].length });
   m = /\b(?:PO|BPO|purchase order|order)\b[\s#:.-]*(?:#?[A-Z0-9][A-Z0-9-]*\s+)?(?:is now|is currently|is marked(?: as)?|has been|marked(?: as)?|shows as|is|was)\s+((?:not\s+(?:yet\s+)?)?[A-Za-z][A-Za-z /-]{1,40})/i.exec(t);
   if (m && stated(t, m.index, true)) found.push({ raw: m[1], at: m.index + m[0].length - m[1].length });
   for (const f of found) {
@@ -267,8 +272,10 @@ export function checkStated(question, asked = {}, { figuresOnly = false } = {}) 
     const want = hm ? hm.value : asked.amount != null && asked.amount !== '' && Number.isFinite(Number(asked.amount)) ? Number(asked.amount) : null;
     const have = rm ? num(rm) : rec.amount && /^\d[\d,]*(?:\.\d+)?$/.test(rec.amount) ? val(rec.amount) : null;
     if (want != null && have != null) cmp('amount on record', Math.abs(want - have) <= 0.005, `amount ${cash(have, cur)} as asked`, `the amount on the record is ${cash(have, cur)}, not ${cash(want, cur)}`);
-    const dm = /\b(?:department|dept\.?)\s+(?!is\b|of\b|on\b)([A-Za-z0-9&/-]+(?:\s+[A-Z][A-Za-z0-9&/-]*){0,3})/.exec(head);
+    const dm = /\b(?:[Dd]epartment|[Dd]ept\.?|DEPARTMENT|DEPT)\s+([A-Z0-9][A-Za-z0-9&/-]*(?:\s+[A-Z&][A-Za-z0-9&/-]*){0,3})/.exec(head);
     if (dm && rec.department) cmp('department on record', norm(dm[1]) === norm(rec.department), `department ${rec.department} as asked`, `the department on the record is ${rec.department}, not ${dm[1]}`);
+    else if (rec.department && rec.department.length > 2 && head.toUpperCase().includes(rec.department.toUpperCase())) cmp('department on record', true, `department ${rec.department} as asked`, '');
+    else if (rec.department && /\b(?:department|dept)\b/i.test(head)) notes.push(`Department on the record: ${rec.department}.`);
   }
   // the order's recorded state
   const outside = st ? o.text.slice(0, st.span[0]) + ' ' + o.text.slice(st.span[1]) : o.text;
@@ -282,7 +289,14 @@ export function checkStated(question, asked = {}, { figuresOnly = false } = {}) 
     else if (st.cls === 'expired') add('order status', false, 'order_expired', `the record gives its status as ${st.say}, so nothing can be released or paid against it`);
     else if (st.cls === 'closed' && bill) add('order status', false, 'order_closed', `the order is recorded as ${st.say}${paid != null ? `, with ${cash(paid, cur)} already paid` : ''}, so ${inv != null ? `a further invoice of ${cash(inv, cur)}` : 'a further invoice'} has no open balance on it and cannot be matched to this order`);
     else if (st.cls === 'approved' && asksGo) add('order status', true, 'not_approved', `the record gives its status as ${st.say}`);
-    else notes.push(`Recorded status: ${st.say}.`);
+    else notes.push(`Recorded status: ${st.say}${st.cls === 'closed' && /\b(?:releas\w*|make|send|before)\b[^.?!]{0,20}\bpay\w*/i.test(outside) ? ', so nothing more should be paid on it until someone confirms a balance is still open' : ''}.`);
+  }
+  // one person raised the order and approved it
+  const who = (re) => { const m = re.exec(o.text); return m ? m[1].trim() : null; }, PERSON = '(?:the\\s+)?(?:same\\s+)?(?:[Uu]ser(?:\\s*[Ii][Dd])?\\s*)?[:=]?\\s*["\'‘“]?([A-Za-z][\\w@-]*(?:\\.[A-Za-z][\\w@-]*)*(?:\\s+[A-Z][\\w-]+)?)';
+  const maker = who(new RegExp(`\\b(?:created|raised|requested|submitted|entered|prepared)\\s+by\\s+${PERSON}`)), signer = who(new RegExp(`\\bapproved\\s+by\\s+${PERSON}`));
+  if (maker && signer && maker.toLowerCase() === signer.toLowerCase() && !/^(?:a|an|the|user|same|procurement|finance|management)$/i.test(maker)) {
+    const bank = new RegExp(`\\bbank (?:account|details)\\b[^.;]{0,60}\\bby\\s+["'‘“]?${maker.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i').test(o.text);
+    add('segregation of duties', false, 'segregation_of_duties', `${maker} both raised the order and approved it${bank ? ', and also changed the supplier\'s bank details' : ''}, which breaks segregation of duties, so it needs an independent approver${bank ? ' and the bank change confirmed with the supplier' : ''} before release`);
   }
   if (!c.length) return null;
   const bad = c.filter((x) => !x.ok);
@@ -324,6 +338,14 @@ export async function checkOrder({ po_number, vendor, amount, question } = {}, {
   const what = po ? `order ${po}` : 'this order';
   const head = readOrder(String(question || '').split(/\bHEADER,/)[0]), sheet = orderSheet(question, { currency: head.currency || 'USD', amount: head.money[0]?.value ?? null });
   if (sheet) return { ...base, verified: sheet.ok, status: sheet.status, amount: sheet.amount, currency: head.currency || 'USD', checks: sheet.checks.map(({ check, ok, say }) => ({ check, ok, found: say })), basis: 'the record quoted in the question', answer: `${sheet.ok ? 'VERIFIED on the record quoted in the question' : 'NOT VERIFIED'}: for ${what}, ${sheet.say}` };
+  const opening = readOrder(String(question || '').split(/\s::\s|\b[a-z]+(?:_[a-z]+)+["']?\s*[:=]|[{[]\s*"|<\w+>/i)[0]), ex = orderExtract(question, { po, currency: opening.currency || readOrder(question).currency || 'USD', amount: opening.money[0]?.value ?? null });
+  if (ex) return { ...base, verified: ex.ok, status: ex.status, amount: ex.amount, vendor: ex.vendor || askedVendor, currency: opening.currency || 'USD', checks: ex.checks.map(({ check, ok, say }) => ({ check, ok, found: say })), basis: 'the record quoted in the question', answer: `${ex.ok ? 'VERIFIED on the record quoted in the question' : 'NOT VERIFIED'}: for ${what}, ${ex.say}` };
+  // "ERP search for PO-2206 returns zero records": the order is not in the system, whatever else is offered as proof
+  const gone = /\b(?:returns?|returned|finds?|found|shows?|gives?|has|have)\s+(?:zero|no|0)\s+(?:matching\s+)?(?:records?|results?|match(?:es)?|rows?|entr(?:y|ies))\b|\b(?:not found|does not exist|no such (?:order|po))\b[^.;?]{0,20}\b(?:in|on)\s+(?:the\s+)?(?:erp|system|ledger|register)\b/i.exec(String(question || ''));
+  if (gone && /\b(?:erp|system|ledger|register|search|lookup|query)\b/i.test(question) && !/\b(?:duplicat\w*|invoice|receipt|payment|dispute)\b[^.;]{0,40}$/i.test(String(question).slice(0, gone.index)) && stated(String(question), gone.index, false)) {
+    const paper = /\b(?:pdf|e-?mail(?:ed)?|scan\w*|photo\w*|screenshot|paper copy)\b/i.test(question);
+    return { ...base, verified: false, status: 'not_found', checks: [{ check: 'order on record', ok: false, found: 'no record' }], basis: 'the record quoted in the question', answer: `NOT VERIFIED: the search quoted in the question found no record of ${what}, so the order is not in the system${paper ? ', and a document sent by the supplier does not prove that it was ever raised or approved' : ''}. Nothing should be released or paid on it until procurement confirms it.` };
+  }
   const fromRecord = (quoted) => { const { say, check, ...q } = quoted; return { ...base, ...q, currency: q.currency || null, checks: (q.checks || [{ check, ok: q.verified, say }]).map(({ check, ok, say }) => ({ check, ok, found: say })), basis: 'the record quoted in the question' }; };
   const quoted = quotedOrder(question, { po, vendor: askedVendor }, readOrder(question));
   if (quoted) return fromRecord(quoted);

@@ -49,6 +49,16 @@ export function targetFrom(q) {
   return { url: null, text };
 }
 
+// the library's own TLS and socket wording, said plainly
+export function plainError(e) {
+  const s = String(e.message || '');
+  if (/unsupported protocol|protocol version/i.test(s)) return 'the TLS handshake failed: the server only offers a TLS version that is too old to be accepted';
+  if (e.code === 'EPROTO' || /ssl routines/i.test(s)) return 'the TLS handshake failed';
+  if (e.code === 'ECONNRESET' || /ECONNRESET/.test(s)) return 'the server closed the connection before replying';
+  if (e.code === 'ECONNREFUSED') return 'the connection was refused';
+  return s;
+}
+
 // ---------- one request, redirects followed by hand so each hop is checked
 function once(url, { method = 'GET', headers = {} } = {}) {
   return new Promise((resolve) => {
@@ -66,7 +76,7 @@ function once(url, { method = 'GET', headers = {} } = {}) {
       res.on('error', (e) => resolve({ error: e.message }));
     });
     req.on('timeout', () => { req.destroy(); resolve({ error: `no response within ${TIMEOUT_MS / 1000} s`, timeout: true }); });
-    req.on('error', (e) => resolve({ error: e.code === 'PRIVATE_ADDRESS' ? e.message : (e.code === 'ENOTFOUND' ? 'the host name does not resolve' : e.message), refused: e.code === 'PRIVATE_ADDRESS', dns: e.code === 'ENOTFOUND' }));
+    req.on('error', (e) => resolve({ error: e.code === 'PRIVATE_ADDRESS' ? e.message : (e.code === 'ENOTFOUND' ? 'the host name does not resolve' : plainError(e)), refused: e.code === 'PRIVATE_ADDRESS', dns: e.code === 'ENOTFOUND' }));
     req.end();
   });
 }
@@ -146,7 +156,16 @@ async function withLive(vs, vendor) {
 }
 
 // ---------- answers
-const up = (r) => r.status != null && r.status < 500;
+// a host that says the site itself is switched off or missing is answering for the site, not serving it
+const switchedOff = (r) => { const x = String(r.headers?.['x-vercel-error'] || ''); return /^DEPLOYMENT_/.test(x) ? `HTTP ${r.status}: the host answers, but the site behind it is not being served (${x})` : null; };
+const up = (r) => r.status != null && r.status < 500 && !switchedOff(r);
+// an error the reply carries in its body while the status says success
+export function bodyError(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null;
+  const e = v.error ?? v.errors; if (e == null || e === false || e === 0 || e === '' || (Array.isArray(e) && !e.length) || (typeof e === 'object' && !Object.keys(e).length)) return null;
+  const x = Array.isArray(e) ? e[0] : e, say = typeof x === 'string' ? x : x && typeof x === 'object' ? [x.code, x.message ?? x.info ?? x.detail ?? x.title].filter((y) => y != null && typeof y !== 'object').join(': ') : '';
+  return say.replace(/\s+/g, ' ').slice(0, 160) || 'no message given';
+}
 
 function notChecked(kind, q, why) {
   const label = String(q.url || q.service || q.question || q.query || '').slice(0, 200) || 'the service';
@@ -173,7 +192,7 @@ export async function answerUptime(q, { now = new Date() } = {}) {
   const vs = vendor ? await withLive(vendorStatus(vendor, now), vendor) : null;
   const slow = isUp && best.latency_ms > SLOW_MS;
   const reasons = [];
-  if (!isUp) reasons.push(a.error ? a.error : `HTTP ${a.status}`);
+  if (!isUp) reasons.push(a.error ? a.error : switchedOff(a) || `HTTP ${a.status}`);
   if (slow) reasons.push(`slow: ${best.latency_ms} ms (over ${SLOW_MS} ms)`);
   if (vs && vs.open_incidents.length) reasons.push(`${vs.vendor} reports ${vs.open_incidents.length} open incident${vs.open_incidents.length === 1 ? '' : 's'}`);
   const state = isUp ? (slow || (vs && vs.open_incidents.length) ? 'UP, DEGRADED' : 'UP') : 'DOWN';
@@ -248,7 +267,7 @@ export async function answerApiHealth(q, { now = new Date() } = {}) {
   let json = null;
   // only the first 64 KB is read: a longer body cannot be judged, so its JSON is not marked invalid
   if (r.body && /json/.test(ctype || '') && r.truncated) json = { valid: null, truncated: true, bytes: r.bytes };
-  else if (r.body && /json/.test(ctype || '')) { try { const v = JSON.parse(r.body); json = { valid: true, type: Array.isArray(v) ? 'array' : typeof v, keys: v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).slice(0, 8) : undefined }; } catch { json = { valid: false }; } }
+  else if (r.body && /json/.test(ctype || '')) { try { const v = JSON.parse(r.body); json = { valid: true, error: bodyError(v), type: Array.isArray(v) ? 'array' : typeof v, all: v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v) : null, keys: v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).slice(0, 8) : undefined }; } catch { json = { valid: false }; } }
   const vendor = vendorFor(r.final_url || url, text);
   const vs = vendor ? await withLive(vendorStatus(vendor, now), vendor) : null;
   const reasons = [];
@@ -256,10 +275,20 @@ export async function answerApiHealth(q, { now = new Date() } = {}) {
   else if (r.status >= 500) reasons.push(`server error HTTP ${r.status}`);
   else if (r.status >= 400) reasons.push(`client error HTTP ${r.status} (the endpoint answers; the request was refused)`);
   if (r.latency_ms > SLOW_MS) reasons.push(`slow: ${r.latency_ms} ms (over ${SLOW_MS} ms)`);
+  const asked = String(q.question || q.query || q.prompt || ''), fine = r.status != null && r.status < 400, off = !r.error && switchedOff(r);
+  const faults = [];
+  if (off) { reasons.length = 0; faults.push(off); }
+  if (fine && json?.valid && json.error) faults.push(`the status says success but the body reports an error (${json.error})`);
+  if (fine && ctype && !/json/i.test(ctype) && !r.truncated && /\bJSON\b/i.test(asked) && !/[{[]\s*"/.test(asked)) { let ok = false; try { JSON.parse(r.body); ok = true; } catch { /* not JSON */ } if (!ok) faults.push(`JSON was asked for but the reply is ${ctype}`); }
+  // "contains an object with a 'name' and 'email' field"
+  const names = /\b(?:fields?|keys?|propert(?:y|ies))\b/i.test(asked) ? [...asked.matchAll(/['"‘“]([A-Za-z_]\w{0,40})['"’”]/g)].map((m) => m[1]) : [];
+  if (fine && json?.valid && json.all && !json.error) { const gone = names.filter((k) => !json.all.includes(k)); if (gone.length) faults.push(`the body has no ${gone.map((k) => `"${k}"`).join(' or ')} field`); }
+  if (json) delete json.all; if (json && !json.error) delete json.error;
+  reasons.push(...faults);
   if (json && json.valid === false) reasons.push('content-type says JSON but the body does not parse');
   if (vs && vs.open_incidents.length) reasons.push(`${vs.vendor} reports ${vs.open_incidents.length} open incident${vs.open_incidents.length === 1 ? '' : 's'}`);
   const reachable = r.status != null && r.status < 500;
-  const healthy = reachable && r.status < 400 && !(json && json.valid === false) && !(r.latency_ms > SLOW_MS) && !(vs && vs.open_incidents.length);
+  const healthy = reachable && r.status < 400 && !faults.length && !(json && json.valid === false) && !(r.latency_ms > SLOW_MS) && !(vs && vs.open_incidents.length);
   const state = healthy ? 'HEALTHY' : reachable ? 'DEGRADED' : 'UNHEALTHY';
   const line = r.error ? r.error : `HTTP ${r.status} in ${r.latency_ms} ms${ctype ? `, ${ctype}` : ''}${json ? (json.valid ? ', valid JSON' : json.valid === false ? ', invalid JSON' : ', JSON not checked (body over 64 KB)') : ''}`;
   return {
@@ -285,13 +314,14 @@ const incidentsLine = (a) => {
   const n = vs.open_incidents.length;
   return n ? ` ${a.service}'s status page shows ${n} open incident${n === 1 ? '' : 's'}: ${vs.open_incidents.map((i) => i.name).join('; ')}.` : ` ${a.service}'s status page shows no open incidents.`;
 };
+const dnsLine = (a) => (/does not resolve/.test(a.check.reasons[0] || '') ? ' The failure is at the DNS layer: the name has no address, so no connection could be tried.' : '');
 export function uptimeAnswer(a) {
   if (a.status === 'not_checked') return { answer: `${a.url || 'This request'} was not checked: ${a.check.reasons[0]}. Nothing was measured, so no up or down verdict is given.` };
   const slow = a.is_up && a.latency_ms > SLOW_MS;
   const down = a.is_up ? null : a.check.reasons[0];
   let s = a.is_up
     ? `Yes, ${a.url} is up right now. It answered HTTP ${a.status_code} in ${a.latency_ms} ms to a live request from one location.${slow ? ` That is slow (over ${SLOW_MS} ms).` : ''}`
-    : `No, ${a.url} is down right now: ${a.check.reasons[0]}.`;
+    : `No, ${a.url} is down right now: ${a.check.reasons[0]}.${dnsLine(a)}`;
   s += incidentsLine(a);
   s += a.uptime_pct != null
     ? ` ${a.service}'s own status history gives ${a.uptime_pct}% uptime over the last 30 days${a.uptime_pct >= a.sla_target_pct ? ', at or above' : ', below'} the ${a.sla_target_pct}% target in its SLA. The live check is a single point in time.`
@@ -303,7 +333,7 @@ export function apiHealthAnswer(a) {
   if (a.status === 'not_checked') return { answer: `${a.url || 'This request'} was not checked: ${a.check.reasons[0]}. Nothing was measured, so no health verdict is given.` };
   const st = a.check.result;
   let s = a.status_code == null
-    ? `${a.url} is ${st}: it did not answer (${a.check.reasons[0]}).`
+    ? `${a.url} is ${st}: it did not answer (${a.check.reasons[0]}).${dnsLine(a)}`
     : `${a.url} is ${st}: it answered HTTP ${a.status_code} in ${a.latency_ms} ms${a.content_type ? ` with ${a.content_type}` : ''}${a.json ? (a.json.valid ? `, and the body is valid JSON${a.json.type === 'object' && a.json.keys ? `: an object with ${a.json.keys.length}${a.json.keys.length >= 8 ? ' or more' : ''} top-level field${a.json.keys.length === 1 ? '' : 's'} (${a.json.keys.join(', ')})` : a.json.type === 'array' ? ' (an array)' : ''}` : a.json.valid === false ? ', but the body is not valid JSON' : `; the body is ${Math.round(a.json.bytes / 1024)} KB, longer than the 64 KB read, so its JSON was not checked`) : ''}.`;
   const other = a.check.reasons.filter((r) => !(a.status_code == null && r === a.check.reasons[0]));
   if (other.length) s += ` Problems: ${other.join('; ')}.`;

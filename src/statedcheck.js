@@ -2,6 +2,8 @@
 // Every figure is copied from the question or worked out here from figures that are. Anything else returns null,
 // so the question goes on to the live check or the provider's published record.
 import { answerTerms, termsView } from './slaterms.js';
+import { httpFact } from './httpfacts.js';
+import { bodyError } from './probe.js';
 
 const n = (s) => Number(String(s).replace(/,/g, ''));
 const r = (x, d = 4) => Math.round(x * 10 ** d) / 10 ** d;
@@ -55,6 +57,26 @@ export function capturedReply(t) {
   return { healthy: !bad.length, status_code: code, latency_ms: ms, answer: `${lead}: ${(bad.length ? bad : good).join('; ')}${bad.length && good.length ? ` (${good.join('; ')} passed)` : ''}. Judged on the reply quoted in the question, not on a live check.` };
 }
 
+// "HTTP 200, JSON {...}": the captured body itself is read: does it parse, does it report an error, which fields are empty
+export function capturedBody(t) {
+  const logged = /\b(?:answered|returned|replied|responded)\s+(?:with\s+)?(?:HTTP\s*)?([1-5]\d\d)\s*[,;]?\s*(?:with|and)\s+(?:a\s+|the\s+)?(?:JSON\s+)?(?:body|payload|reply)\s*[:=]?\s*(?=[{[])/i.exec(t);
+  const m = /\bHTTP\s*:?\s*([1-5]\d\d)\s*[,;:]?\s*(?:with\s+|and\s+)?(?:a\s+|valid\s+)?JSON\s*(?:body|payload)?\s*[:=]?\s*(?=[{[])/i.exec(t) || logged; if (!m || !logged && /https?:\/\//i.test(t.slice(0, m.index))) return null;
+  const from = m.index + m[0].length; let depth = 0, end = -1, str = false;
+  for (let i = from; i < t.length; i++) { const c = t[i]; if (str) { if (c === '\\') i++; else if (c === '"') str = false; continue; } if (c === '"') str = true; else if (c === '{' || c === '[') depth++; else if ((c === '}' || c === ']') && --depth === 0) { end = i + 1; break; } }
+  let v; try { v = JSON.parse(t.slice(from, end)); } catch { return null; }
+  const code = +m[1], err = bodyError(v), list = Array.isArray(v), one = list ? v[0] : v; if (!one || typeof one !== 'object') return null;
+  const keys = Object.keys(one), empty = keys.filter((k) => one[k] === null);
+  // "Rule: status must be 200, payload must be JSON holding maxAllowed (number) and count (number)"
+  const rest = t.slice(0, m.index) + ' ' + t.slice(end), rule = /\bstatus\s+(?:must|should|has to)\s+be\s+([1-5]\d\d)\b/i.exec(rest), types = [...rest.matchAll(/["']?\b([A-Za-z_]\w*)\b["']?\s*\((number|string|boolean|array|object|integer)\)/g)];
+  if (/\bmust\b/i.test(rest) && !rule && !types.length) return null;      // a rule that could not be read is not passed over
+  const typeOf = (x) => (Array.isArray(x) ? 'array' : x === null ? 'null' : typeof x), broken = [...(rule && +rule[1] !== code ? [`status ${code} where ${rule[1]} is required`] : []),
+    ...types.filter(([, k, w]) => !(k in one) || (w === 'integer' ? !Number.isInteger(one[k]) : typeOf(one[k]) !== w)).map(([, k, w]) => (k in one ? `${k} is ${typeOf(one[k])}, not ${w}` : `${k} is missing`))];
+  const lat = /\b(?:took|in|latency|response time)\s*(?:of|was|:|=)?\s*(\d[\d,]*(?:\.\d+)?)\s*ms\b/i.exec(rest), lim = /\b(?:limit|threshold|under|within|below|at most|max(?:imum)?)\s*(?:of|is|:|=)?\s*(\d[\d,]*(?:\.\d+)?)\s*ms\b/i.exec(rest);
+  if (lat && lim && n(lat[1]) > n(lim[1])) broken.push(`${lat[1]} ms against a ${lim[1]} ms limit`);
+  const ok = code >= 200 && code < 300 && !err && !broken.length, held = rule || types.length ? (broken.length ? ` Rule broken: ${broken.join('; ')}.` : ` The stated rule is met${types.length ? ` (${types.map(([, k, w]) => `${k} is a ${w}`).join(', ')})` : ''}.`) : broken.length ? ` Over the limit: ${broken.join('; ')}.` : '';
+  return { healthy: ok, status_code: code, answer: `${ok ? 'HEALTHY' : code >= 500 ? 'UNHEALTHY' : 'DEGRADED'}: HTTP ${code} with valid JSON, ${list ? `an array of ${v.length} whose items have` : 'an object with'} ${keys.length} field${keys.length === 1 ? '' : 's'} (${keys.slice(0, 14).map((k) => `${k}: ${one[k] === null ? 'null' : Array.isArray(one[k]) ? 'array' : typeof one[k]}`).join(', ')}${keys.length > 14 ? ', and more' : ''}).${held}${err ? ` The body reports an error (${err}).` : ''} Nullability: ${empty.length ? `${empty.join(', ')} ${empty.length === 1 ? 'is' : 'are'} null here, so a client must handle that` : 'no field is null in this reply; a single reply cannot show which fields may be null or missing in others, so a client should still guard for it'}. Judged on the reply quoted in the question, not on a live check.` };
+}
+
 // A downtime figure set against an uptime commitment in the same question.
 export function downtimeAgainstTarget(q, t, now) {
   const a = answerTerms({ question: t, service: q.service, period: q.period }, { now }), up = a.checks.find((c) => c.check === 'uptime');
@@ -79,6 +101,8 @@ export function answerStated(q, kind, { now = new Date() } = {}) {
   const blank = kind === 'record' ? up : api;
   const p = probeTable(t); if (p) return { ...blank, status: 'calculated', uptime_pct: p.uptime_pct, answer: p.answer, basis };
   const v = oneOfMany(t); if (v) return { ...blank, ...(kind === 'record' ? { is_up: true } : { healthy: true }), status_code: v.status_code, status: 'calculated', answer: v.answer, basis };
+  const j = capturedBody(t); if (j) return { ...blank, ...(kind === 'record' ? { is_up: j.status_code < 500 } : { healthy: j.healthy, content_type: 'application/json' }), status_code: j.status_code, status: 'calculated', answer: j.answer, basis };
+  const h = q.url ? null : httpFact(t); if (h) return { ...blank, status: 'explained', answer: h, basis: 'the HTTP standard; nothing was checked live' };
   const c = q.url ? null : capturedReply(t);
   if (c) return { ...blank, ...(kind === 'record' ? { is_up: c.status_code < 500 } : { healthy: c.healthy }), status_code: c.status_code, latency_ms: c.latency_ms, status: 'calculated', answer: c.answer, basis };
   const d = downtimeAgainstTarget(q, t, now); if (d) return { ...blank, status: 'calculated', uptime_pct: d.uptime_pct, sla_target_pct: d.sla_target_pct, compliant: d.compliant, answer: d.answer, basis };

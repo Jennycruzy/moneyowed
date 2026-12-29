@@ -237,6 +237,15 @@ export function abstainSla(q, err, { now = new Date() } = {}) {
   };
 }
 
+// The question names its own target ("maintain 99.95%"): the measured uptime is held to that one, and the provider's
+// published target is still given. A period that is still running, or the same target, is left as it is.
+export function againstAsked(m, target) {
+  if (target == null || m.uptime_pct == null || m.in_progress || !m.sla_target_pct || target === m.sla_target_pct) return m;
+  const met = m.uptime_pct >= target, allowed = Math.round((100 - target) / 100 * m.period_minutes * 10) / 10;
+  return { ...m, sla_target_pct: target, compliant: met, allowed_downtime_minutes: allowed, vendor_target_pct: m.sla_target_pct,
+    answer: `${m.service}: ${m.uptime_pct}% uptime for ${m.period} against the ${target}% asked about, so it was ${met ? 'met' : 'missed'}. ${m.downtime_minutes} minutes of vendor-marked outage were counted, and ${target}% allows ${allowed}. The provider's own published target is ${m.sla_target_pct}%, which was ${m.compliant ? 'met' : 'missed'}.` };
+}
+
 // The short view Telegraph receives by default: verdict first, the five standard fields, the counted
 // minutes and credit, and where the figure comes from. The full incident list stays at ?detail=full.
 const DATA_SOURCE = "the vendor's own public status page incident history";

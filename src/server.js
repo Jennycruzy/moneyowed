@@ -19,7 +19,8 @@ import { claimLink } from './claimlinks.js';
 import { readCoin, priceFromArgus, applyCoin } from './argus.js';
 import { readUsdcPayment, usdcQuote } from './usdcbill.js';
 import { LinkChecks, linkLabel } from './asklens.js';
-import { answerSla, abstainSla, shortView, ERROR_STATUS } from './miner.js';
+import { answerSla, abstainSla, shortView, againstAsked, ERROR_STATUS } from './miner.js';
+import { answerUpptime } from './upptime.js';
 import { answerTerms, termsView } from './slaterms.js';
 import { register as linksRegister, answerLinks, linksView } from './links.js';
 import { recordAt, recordView, outageHistory, historyView, wantsProbe, pastNote, unknownPast } from './provider.js';
@@ -31,7 +32,7 @@ import { sellSettings, createSeller, txUrl } from './sell.js';
 import { byoCard, SlaReadError } from './byosla.js';
 import { renewalPack } from './renewal.js';
 import { PARTNER_PAGES } from './partners.js';
-import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer, apiHealthAnswer } from './probe.js';
+import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer, apiHealthAnswer, targetFrom } from './probe.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.resolve(process.env.MONEYOWED_DATA || path.join(ROOT, 'data'));
@@ -412,12 +413,17 @@ const server = http.createServer(async (req, res) => {
       const send = (body) => { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(body, null, 2)); };
       const asked = String(q.question || q.query || q.prompt || q.service || '').slice(0, 80);
       try {
+        const published = await answerUpptime(q);   // a question about Upptime's own published summary is read from it
+        if (published) {
+          db.minerCall({ service: `terms: ${asked}`, period: q.period, status: 200, uptime_pct: published.uptime_pct, code: published.compliant == null ? 'NOT_DECIDED' : 'PUBLISHED', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+          return send(published);
+        }
         const a = answerTerms(q);
         if (a.compliant == null) {
           // the question leaves the measurement out: a vendor we hold an incident record for is measured from it
           for (const service of [q.service, q.question || q.query || q.prompt].filter((x) => x && String(x).trim())) {
             try {
-              const m = answerSla({ service: String(service).slice(0, 300), period: q.period || a.period_ask || undefined, plan: q.plan });
+              const m = againstAsked(answerSla({ service: String(service).slice(0, 300), period: q.period || a.period_ask || undefined, plan: q.plan }), a.sla_target_pct);
               db.minerCall({ service: `terms: ${asked}`, period: q.period, status: 200, uptime_pct: m.uptime_pct, code: 'MEASURED', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
               return send(full ? m : shortView(m));
             } catch { /* not a vendor we hold a record for: the answer below names what is missing */ }
@@ -493,6 +499,13 @@ const server = http.createServer(async (req, res) => {
       const fromTelegraph = /telegraph|anjoman|go-http-client/i.test(req.headers['user-agent'] || '');
       const kind = /uptime/.test(p) ? 'uptime' : 'api-health';
       try {
+        // a question put in the address field, with no address in it, is judged on the readings it quotes
+        const words = String(q.url || q.question || ''), given = p.startsWith('/miner/') && /\s/.test(words) && !targetFrom(q).url ? answerStated({ question: words }, kind === 'uptime' ? 'record' : 'history') : null;
+        if (given) {
+          db.minerCall({ service: words.slice(0, 80), period: kind, status: 200, code: 'STATED', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+          res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
+          return res.end(JSON.stringify(given, null, 2));
+        }
         const a = kind === 'uptime' ? await answerUptime(q) : await answerApiHealth(q);
         db.minerCall({ service: a.url || q.url || q.question, period: kind, status: 200, code: a.status === 'not_checked' ? 'NOT_CHECKED' : null, from_telegraph: fromTelegraph, ms: Date.now() - t0 });
         const full = String(q.detail || '').toLowerCase() === 'full';

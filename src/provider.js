@@ -841,11 +841,13 @@ export function pastNote(q, { now = new Date() } = {}) {
 export function unknownPast(q, view, { now = new Date() } = {}) {
   const text = String(q.question || q.query || q.prompt || q.q || ''), up = view.is_up ?? view.healthy;
   if (up !== false || !/does not resolve/.test(`${view.error || ''} ${view.answer || ''}`)) return null;
-  const note = pastNote(q, { now }); if (!note) return null;
-  const host = String(view.url || '').replace(/^https?:\/\//, '').replace(/\/.*$/, ''), reserved = /\.(example|invalid|test)$/i.test(host);
-  const w = readWhen(addressesIn(text).rest, { now }), when = w.start ? ` for ${new Date(+w.start).toISOString().slice(0, 10)}` : '';
+  const host = String(view.url || '').replace(/^https?:\/\//, '').replace(/[/:].*$/, ''), reserved = /\.(example|invalid|test)$/i.test(host);
+  // a figure asked of a reserved name ("the mean handshake time for cdn.x.example") is not known, whatever the time asked
+  const figure = /\b(mean|average|median|p\d{2}|percentile|how (?:many|much|long|available)|handshake|latency|response time|packet loss)\b/i.test(text);
+  if (!pastNote(q, { now }) && !(reserved && figure)) return null;
+  const w = readWhen(addressesIn(text).rest, { now }), when = w.start && w.kind !== 'unclear' && w.kind !== 'now' ? ` for ${new Date(+w.start).toISOString().slice(0, 10)}` : '';
   return { ...view, ...('is_up' in view ? { is_up: null } : {}), ...('healthy' in view ? { healthy: null } : {}), ...('verdict' in view ? { verdict: 'unknown' } : {}), status: 'no_measurement_held', error: null,
-    answer: `Cannot be determined: no measurement of ${host}${when} is held, and the question gives no readings to work it out from. ${reserved ? 'Names with this ending are reserved for examples, so no public record of it exists. ' : 'The host name does not resolve now, which says nothing about that day. '}To get the figure, send the probe results for that day (time, region, passed or failed).` };
+    answer: `Cannot be determined: no measurement of ${host}${when} is held, and the question gives no readings to work it out from. ${reserved ? 'Names with this ending are reserved for examples, so no public record of it exists. ' : 'The host name does not resolve now, which says nothing about that day. '}To get the figure, send the probe results for the time asked (time, region, passed or failed).` };
 }
 
 // Does the request ask for a live check of an address, rather than for a provider's record?

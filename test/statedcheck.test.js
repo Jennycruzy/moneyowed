@@ -21,8 +21,8 @@ test('a quoted reply is held against what the question requires', () => {
   assert.match(api('Probe of billing: HTTP 503, response time 90 ms (limit 300 ms). Status?').answer, /^UNHEALTHY: server error HTTP 503/);
   const over = api('GET /orders must return 200 and at most 1 item. Saved reply: 200, {"items":[{"id":1},{"id":2}]}. Pass?'); assert.equal(over.healthy, false); assert.match(over.answer, /^FAIL/);
 });
-test('a definition, a bare status code, an address and a provider question are left to the other paths', () => {
-  for (const q of ['Per RFC 9110, what does a 405 mean?', 'Schema check: HTTP 200, JSON', 'What is its health status?', 'Does https://example.com return HTTP 200 in under 300 ms?']) assert.equal(api(q), null, q);
+test('a bare status code, an address and a provider question are left to the other paths', () => {
+  for (const q of ['Schema check: HTTP 200, JSON', 'What is its health status?', 'Does https://example.com return HTTP 200 in under 300 ms?']) assert.equal(api(q), null, q);
   for (const q of ['Was AWS reporting an incident in ap-southeast-2 on 12 March 2026 at 04:00 UTC?', 'Was GitHub down for 3 hours last month?', 'Is https://example.com up?']) assert.equal(rec(q), null, q);
 });
 test('downtime against a commitment is judged on the figures even when a cloud region is named', () => {

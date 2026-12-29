@@ -121,8 +121,49 @@ export function cutoffCase(t) {
   return done([{ check: 'deadline', met, due: f(due), done: f(end) }], [`it was due by ${f(due)} and was settled at ${f(end)}, ${met ? `${say((due - end) / 60000)} early` : `${say((end - due) / 60000)} late`}`]);
 }
 
+// "Site A: 230 orders, 43 late. Site B: 950 orders, 7 late. Target 92%", "4, 990 and 6 attempts respectively, with 0, 5 and 0
+// failures", "2400 calls came in, 85 were such quick hang-ups, 174 waited too long": the share is counted, then compared
+const THING = '(?:tickets?|calls?|requests?|orders?|cases?|deliveries|messages?|emails?|jobs?|events?|shipments?|incidents?|enquiries|inquiries|checks?|attempts?|transactions?|parcels?|claims?)';
+const BAD = '(?:late|failed|failures?|missed|breached|overdue|errors?|slow|rejected|unsuccessful|over the limit|(?:arrived|came|were|was|waited|took|ran)\\s+(?:too long|late|over|slow|missed|failed|longer))';
+export function countedShareCase(t) {
+  const pcts = [...new Set((t.match(/\d{1,3}(?:\.\d+)?(?=\s*%)/g) || []).map(Number))]; if (pcts.length !== 1) return null;
+  if (/\b(?:each|every|per|either)\s+(?:site|route|region|team|depot|location|warehouse|store)\b/i.test(t) || /\b(?:partial(?:ly)?|half|weighted|unknown|disputed)\b/i.test(t)) return null;
+  const target = pcts[0], skip = /\b(?:ignor\w*|exclud\w*|not count\w*|don't count|do not count|disregard\w*|leav\w* out|left out)\b/i.test(t);
+  let total = null, bad = null, out = 0, m; const N = '(\\d[\\d,]*)';
+  const groups = [...t.matchAll(new RegExp(`\\b${N}\\s+${THING}\\s*,\\s*(?:of which\\s+|with\\s+)?${N}\\s+${BAD}\\b`, 'gi'))];
+  const list = '(\\d[\\d,]*(?:\\s*,\\s*(?:and\\s+)?\\d+)*(?:\\s*,?\\s+and\\s+\\d+))';
+  if (groups.length && !skip) { total = groups.reduce((a, g) => a + n(g[1]), 0); bad = groups.reduce((a, g) => a + n(g[2]), 0); if (groups.some((g) => n(g[2]) > n(g[1]))) return null; }
+  else if (!skip && (m = new RegExp(`\\b${list}\\s+${THING}(?:\\s+respectively)?\\s*,?\\s+(?:and|with)\\s+${list}\\s+(?:failures?|failed|errors?|late|missed)\\b`, 'i').exec(t))) {
+    const a = m[1].match(/\d+/g).map(Number), b = m[2].match(/\d+/g).map(Number); if (a.length !== b.length || b.some((x, i) => x > a[i])) return null;
+    total = a.reduce((x, y) => x + y, 0); bad = b.reduce((x, y) => x + y, 0);
+  } else {
+    m = new RegExp(`\\b${N}\\s+${THING}\\s+(?:came in|were received|arrived|were handled|were logged|in total|were raised)\\b|\\b(?:received|handled|took|logged|had|processed)\\s+${N}\\s+${THING}\\b`, 'i').exec(t); if (!m) return null;
+    total = n(m[1] ?? m[2]); const rest = t.replace(m[0], ' ');
+    if (skip) { const e = new RegExp(`\\b${N}\\s+(?:${THING}\\s+)?(?:(?:of (?:them|these)\\s+)?were\\s+(?:such\\b|excluded|exempt|abandoned|quick|hang)|(?:such\\s+|quick\\s+)*hang-?ups?|abandoned|excluded|exempt)`, 'i').exec(rest); if (!e) return null; out = n(e[1]); }
+    const b = new RegExp(`\\b${N}\\s+(?:${THING}\\s+|of them\\s+)?${BAD}\\b`, 'i').exec(rest), g = new RegExp(`\\bwithin\\s+\\d+(?:\\.\\d+)?\\s*${UNIT}\\s+(?:on|for)\\s+${N}\\s+(?:of (?:them|the)\\s+)?${THING}\\b|\\b${N}\\s+(?:${THING}\\s+|of them\\s+)?(?:were\\s+)?(?:on time|met (?:it|the (?:limit|target))|succeeded|(?:were\\s+)?(?:answered|resolved|delivered|closed)\\s+(?:within|on time|in time))\\b`, 'i').exec(rest);
+    if (!b && !g) return null;
+    bad = b ? n(b[1]) : total - out - n(g[2] ?? g[3]);
+    if (b && g && n(g[2] ?? g[3]) + bad !== total - out) return null;
+  }
+  const base = total - out; if (!(base > 0) || bad < 0 || bad > base) return null;
+  const share = r4((base - bad) / base * 100), met = share + 1e-9 >= target, up = /\b(?:uptime|availability)\b/i.test(t);
+  return done([{ check: 'share', met, share_pct: share, target_pct: target }], [`${(base - bad).toLocaleString('en-US')} of ${base.toLocaleString('en-US')}${out ? ` counted (${total.toLocaleString('en-US')} less ${out.toLocaleString('en-US')} left out)` : ''} met the standard, which is ${share}% against a ${target}% target`], { uptime_pct: up ? share : null, sla_target_pct: target });
+}
+
+// "a 5% credit from 99.0% up to but not including 99.5%, and a 20% credit below 99.0%": the credit the uptime earns
+export function creditTier(question, uptime) {
+  const t = String(question || '').replace(/[`*]/g, '').replace(/\s+/g, ' '); if (uptime == null || !/\bcredit/i.test(t)) return null;
+  const P = '(\\d{1,3}(?:\\.\\d+)?)\\s*%', tiers = [];
+  for (const m of t.matchAll(new RegExp(`${P}\\s+(?:service\\s+)?credits?\\s+(?:from|between|for|if|when|at)\\s+[^,;%\\d]{0,30}${P}\\s+(?:up\\s+)?(?:to|and|but)\\b[^,;%\\d]{0,40}${P}`, 'gi'))) tiers.push({ credit: +m[1], lo: Math.min(+m[2], +m[3]), hi: Math.max(+m[2], +m[3]) });
+  for (const m of t.matchAll(new RegExp(`${P}\\s+(?:service\\s+)?credits?\\s+[^,;%\\d]{0,30}?\\b(?:below|under|less than)\\s+${P}`, 'gi'))) tiers.push({ credit: +m[1], lo: -1, hi: +m[2] });
+  if (!tiers.length) return null;
+  const hit = tiers.filter((x) => uptime >= x.lo && uptime < x.hi).sort((a, b) => a.hi - b.hi)[0];
+  if (hit) return { credit_pct: hit.credit, say: `The ${hit.credit}% credit applies (uptime ${hit.lo < 0 ? `below ${hit.hi}%` : `from ${hit.lo}% to under ${hit.hi}%`}).` };
+  return uptime >= Math.max(...tiers.map((x) => x.hi)) ? { credit_pct: 0, say: 'No credit applies.' } : null;
+}
+
 export function slaCase(question) {
   const t = String(question || '').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim().slice(0, 6000);
-  for (const f of [repeatBreachCase, cutoffCase, listedTimesCase, shareWithinCase, clockCase, dailyCase, pausedCase, limitsCase]) { const a = f(t); if (a) return a; }
+  for (const f of [repeatBreachCase, cutoffCase, listedTimesCase, shareWithinCase, clockCase, dailyCase, pausedCase, limitsCase, countedShareCase]) { const a = f(t); if (a) return a; }
   return null;
 }
