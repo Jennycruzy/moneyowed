@@ -103,6 +103,8 @@ What every file does, and every web address the server answers. For the question
 | [linkcheck.js](../src/linkcheck.js) | 7777: links listed for phishing or malware |
 | [invoicematch.js](../src/invoicematch.js) | 7778: invoice against order, receipt, ledger or payment |
 | [invoicecases.js](../src/invoicecases.js) | 7778: duplicate billing, a payment in the wrong currency, cases against pieces, budget transfers, and invoices that lack what an entry needs |
+| [paycheck.js](../src/paycheck.js) | 7780: card prefixes, routing numbers, IBANs and SWIFT codes |
+| [paybuild.js](../src/paybuild.js) | 7780: builds the card and routing number lists |
 
 ## Scripts
 
@@ -159,6 +161,7 @@ What every file does, and every web address the server answers. For the question
 | `/miner/ip-reputation` | 7776 |
 | `/miner/link-check` | 7777 |
 | `/miner/invoice-match` | 7778 |
+| `/miner/payment-number` | 7780 |
 | `/miner.yaml` and one `/miner-….yaml` for each Part 2 miner | the registered definitions ([list](part-2-miners.md#code-tests-and-definitions)) |
 
 ## Miner files
@@ -188,6 +191,7 @@ What every file does, and every web address the server answers. For the question
 | [ipcheck](../test/ipcheck.test.js) | IP reputation |
 | [invoicematch](../test/invoicematch.test.js) | the invoice match |
 | [invoicecases](../test/invoicecases.test.js) | the special invoice questions |
+| [paycheck](../test/paycheck.test.js) | the payment number check |
 | [links](../test/links.test.js) | supplier links |
 | [linkcheck](../test/linkcheck.test.js) | the link check |
 | [miner](../test/miner.test.js) | SLA questions |

@@ -1,8 +1,8 @@
-# The seventeen Part 2 miners
+# The eighteen Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs seventeen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, whether the software in use has known flaws, whether an address in the logs is a known attacker, whether a link is a phishing trap, and whether the supplier's invoice ties out. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs eighteen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, whether the software in use has known flaws, whether an address in the logs is a known attacker, whether a link is a phishing trap, and whether the supplier's invoice ties out. Each miner answers one of them.
 
-All seventeen are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+All eighteen are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
 
 | Miner | Answers | Telegraph intent | Endpoint | Registration |
 |---|---|---|---|---|
@@ -23,6 +23,7 @@ All seventeen are plain code over public records or the figures in the question.
 | 7776 `moneyowed-ip-reputation` | whether an IP address is known for attacks | `THREAT_IP_REPUTATION_GENERAL` | `/miner/ip-reputation` | [yaml](../miner/moneyowed-ip-reputation.yaml), [record](../miner/registration-ip-reputation.json) |
 | 7777 `moneyowed-link-check` | whether a link is listed for phishing or malware | `URL_SAFE_GENERAL` | `/miner/link-check` | [yaml](../miner/moneyowed-link-check.yaml), [record](../miner/registration-link-check.json) |
 | 7778 `moneyowed-invoice-match` | whether an invoice ties out with its order, receipt, ledger or payment | `INVOICE_LEDGER_RECONCILE_GENERAL` | `/miner/invoice-match` | [yaml](../miner/moneyowed-invoice-match.yaml), [record](../miner/registration-invoice-match.json) |
+| 7780 `moneyowed-payment-number` | whether a card prefix, routing number, IBAN or SWIFT code is valid, and whose it is | `PAYMENT_METHOD_VERIFY_GENERAL` | `/miner/payment-number` | [yaml](../miner/moneyowed-payment-number.yaml), [record](../miner/registration-payment-number.json) |
 
 Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. [Entry tests](#entry-tests) lists which have passed.
 
@@ -244,6 +245,31 @@ curl -sG $B/invoice-match --data-urlencode 'question=Invoices INV-101 $500, INV-
 
 Code: [src/invoicematch.js](../src/invoicematch.js) and [src/invoicecases.js](../src/invoicecases.js). Tests: [test/invoicematch.test.js](../test/invoicematch.test.js) and [test/invoicecases.test.js](../test/invoicecases.test.js).
 
+## Is this payment number real?
+
+After a breach, or when a supplier sends new bank details, the number itself is the first thing to check. `/miner/payment-number` reads card prefixes (BIN), US routing numbers, IBANs and SWIFT codes, several in one question.
+
+```bash
+curl -sG $B/payment-number --data-urlencode 'question=Is BIN 411111 a valid Visa, and is 021000021 an active ACH routing number?'
+curl -sG $B/payment-number --data-urlencode 'question=Verify IBAN DE89 3704 0044 0532 0130 00 is held at Commerzbank'
+```
+
+| Number | Checked by rule | Bank named from |
+|---|---|---|
+| Card prefix | the ranges of the international networks | an [open card list](https://github.com/venelinkochev/bin-list-data) (CC BY 4.0, February 2025) |
+| Whole card number | range, length and the Luhn digit | the same, by its first digits |
+| US routing number | 9 digits, the 3-7-1 check digit, the Federal Reserve district | an [open copy](https://github.com/moov-io/fed) of the Federal Reserve directory (January 2019 or before) |
+| IBAN | the length for its country and the mod 97 check digits | [OpenIBAN](https://openiban.com): Germany, the Netherlands, Austria, Belgium, Switzerland, Liechtenstein, Luxembourg |
+| SWIFT code | its form and country; test codes are named | [GLEIF](https://www.gleif.org) |
+
+- **A bank named in the question** is held against the list. When they differ the answer says so, and that names change after mergers.
+- **Privacy:** a full card number or IBAN is masked in the answer. For an IBAN only the bank's code is looked up; the account part is replaced by zeros before the request.
+- **Valid is not active.** Check digits show that a number was typed correctly. Whether an account is open, funded or held by the person named only its bank can show, and the answer says so.
+- The age of each list is given beside the bank it names. A published test card prefix is pointed out.
+- Limits: UK sort codes, Australian BSB numbers and payment tokens are not covered, and the answer says where to check them.
+
+Code: [src/paycheck.js](../src/paycheck.js), lists built by [src/paybuild.js](../src/paybuild.js). Tests: [test/paycheck.test.js](../test/paycheck.test.js).
+
 ## One incident, step by step
 
 Take the Woolworths cyber incidents of December 2026.
@@ -376,6 +402,7 @@ node scripts/links-documents.js                      # AWS and Australia Post li
 node scripts/status-build.js --collect               # provider status records
 node src/sanctionsbuild.js data/sanctions            # the four sanctions lists (7761)
 python3 src/ukregister.py data/registry              # UK company register, a large monthly file (7765)
+node src/paybuild.js data/payment                    # card prefixes and US routing numbers (7780)
 ```
 
 The other miners need no preparation: they read their sources live, or fetch and keep a list at the first question. How often each stored set is refreshed on our server is in the [runbook](../RUNBOOK.md#what-runs).
@@ -427,6 +454,7 @@ The definition is the file registered with Telegraph, served word for word at th
 | 7776 | [ipcheck.js](../src/ipcheck.js) | [ipcheck](../test/ipcheck.test.js) | `/miner-ip.yaml` |
 | 7777 | [linkcheck.js](../src/linkcheck.js) | [linkcheck](../test/linkcheck.test.js) | `/miner-link.yaml` |
 | 7778 | [invoicematch.js](../src/invoicematch.js), [invoicecases.js](../src/invoicecases.js) | [invoicematch](../test/invoicematch.test.js), [invoicecases](../test/invoicecases.test.js) | `/miner-invoice.yaml` |
+| 7780 | [paycheck.js](../src/paycheck.js), [paybuild.js](../src/paybuild.js) | [paycheck](../test/paycheck.test.js) | `/miner-payment.yaml` |
 
 The web routes of all of them are in [src/server.js](../src/server.js), and [test/server-post.test.js](../test/server-post.test.js) sends the nine newest one question each through the real server, by GET and by POST. Every other file is described in the [code map](code-map.md).
 
@@ -450,9 +478,10 @@ The web routes of all of them are in [src/server.js](../src/server.js), and [tes
 | 7776 | Spamhaus, abuse.ch, Emerging Threats, blocklist.de, CINS, Tor Project, RIPEstat | lists kept 1 to 12 hours; owner live |
 | 7777 | OpenPhish, PhishTank, CERT Polska, Phishing.Database, MetaMask, Cloudflare security DNS, Quad9, the registry's RDAP service, and the address lists of 7776 | lists kept 6 or 12 hours; the rest live |
 | 7778 | the figures in the question | nothing is fetched |
+| 7780 | an open card list, a copy of the Federal Reserve directory, OpenIBAN, GLEIF | the two lists stored; the rest live |
 
 A source that does not answer is named in the reply. It is never read as "no" or "clear".
 
 ## Entry tests
 
-Telegraph asks a new miner up to five questions and needs three good answers. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765, 7770, 7775 and 7777 have passed. 7764 passed on its second try and 7776 has not passed yet: after a miss, the answers are corrected and the same registration is updated (`update_tx` in its record). 7723, 7763, 7771 and 7778 are waiting for their first. 7115 was let in without being graded.
+Telegraph asks a new miner up to five questions and needs three good answers. 7116, 7141, 7142, 7716, 7761, 7762, 7764, 7765, 7770, 7775 and 7777 have passed. 7764 passed on its second try and 7776 has not passed yet: after a miss, the answers are corrected and the same registration is updated (`update_tx` in its record). 7723, 7763, 7771, 7778 and 7780 are waiting for their first. 7115 was let in without being graded.

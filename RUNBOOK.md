@@ -14,6 +14,7 @@ How to run MONEY OWED, see that it is healthy, and fix the usual problems.
 | Supplier links (miner 7116) | `node scripts/links-austender.js; node scripts/links-documents.js` | once a day |
 | Sanctions lists (miner 7761) | `node src/sanctionsbuild.js data/sanctions` | twice a day |
 | UK company register (miner 7765) | `python3 src/ukregister.py data/registry` | on the 3rd, 6th and 9th of each month |
+| Card and routing number lists (miner 7780) | `node src/paybuild.js data/payment` | once; the sources no longer change |
 | Threat lists (miners 7776, 7777) | none: fetched at a question and kept in `data/ipfeeds` and `data/linkfeeds` | every 1 to 12 hours, by list |
 | Company link quotes (miner 7116) | `node scripts/links-check.js` | by hand, after editing `links/companies.json` |
 
@@ -40,6 +41,7 @@ On our server these run as systemd services (web, bot) and timers (refresh and s
 | An agent's x402 payment is answered with 402 again | The facilitator refused or failed to settle it | The 402 body's `error` says why. `invalid_exact_svm_recipient_ata_missing` means the Solana wallet being paid has no USDC account yet: send it any USDC once. Set `PUBLIC_URL` so offers name the public address. |
 | A miner's answer says a list or register was "not read" | That source did not answer | Nothing: the answer names the gap and claims nothing from it. If it lasts, open the source's address by hand. |
 | `/miner/sanctions` gives an old date | A list arrived much shorter than before and was refused | The last full copy is in use. Run `node src/sanctionsbuild.js data/sanctions` and read its message. |
+| `/miner/payment-number` says a list could not be read | `data/payment` is missing | Run `node src/paybuild.js data/payment`, then restart the web service. |
 | `database is locked` | Two processes wrote at once | Writers wait up to 5 s. Restart the web and the bot one after the other, not together. |
 
 ## Deploy and roll back

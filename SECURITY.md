@@ -24,6 +24,7 @@ These checks fetch a URL that someone else gives. Private and internal addresses
 
 - The certificate, site header and revocation list checks (miners 7771 and 7775) resolve the host first and refuse private and internal addresses, as above.
 - A key or password found in pasted code is never repeated in the answer.
+- A full card number or IBAN is masked in the answer. Only an IBAN's bank code is looked up elsewhere, never the account number.
 - Pasted text is cut at a fixed length and read with patterns of limited reach, so that a crafted question cannot hold up the server. The tests check this.
 - For each miner call the app's database keeps which miner was asked, the outcome and the time it took, not the question. A question sent by GET is part of the web address, which a web server in front may log, so send private text by POST.
 

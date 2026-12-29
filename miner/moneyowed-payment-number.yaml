@@ -1,0 +1,89 @@
+version: "1"
+kind: miner
+id: 2612273
+slug: moneyowed-payment-number
+protocol: generic
+name: MONEY OWED Payment Number (card BIN, routing number, IBAN, SWIFT)
+description: >-
+  Says whether a card prefix, US routing number, IBAN or SWIFT code is valid, and which bank it belongs to. Length,
+  range and check digits are worked out by each number's own rules; the bank comes from an open card list, a copy of
+  the Federal Reserve directory, OpenIBAN or GLEIF, each named with its date or source. Full card and account numbers
+  are never repeated or sent on, and a valid number is never called an active account. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /payment-number
+    external_path: /miner/payment-number
+    method: GET
+    description: >-
+      Whether a card prefix (BIN), US routing number, IBAN or SWIFT code is valid, and whose it is. Returns valid, network, issuing_bank, issuing_country, card_type, each number's own result and one answer.
+    intents: [PAYMENT_METHOD_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word, with every number in it. Never a full card number: the first 6 to 8 digits are enough. Example: "Is BIN 411111 a valid Visa, and is routing number 021000021 valid?"
+        optional:
+          - name: bin
+            type: string
+            intents: ["*"]
+            description: "The first 6 to 8 digits of the card, when the question is about a card."
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    bin: { type: string, description: "The first 6 to 8 digits of the card." }
+
+output_schema:
+  type: object
+  required: [valid, network, issuing_bank, issuing_country, card_type, items, status, checked_at, answer]
+  properties:
+    valid: { type: [boolean, "null"], description: "true when every number given passes its own rules, false when one does not, null when none could be read" }
+    network: { type: [string, "null"], description: "Card network, for a card" }
+    issuing_bank: { type: [string, "null"], description: "The bank, when an open list names it" }
+    issuing_country: { type: [string, "null"], description: "Two-letter country code" }
+    card_type: { type: [string, "null"], description: "debit, credit or prepaid, when listed" }
+    items: { type: array, description: "The result for each number; cards and IBANs are masked" }
+    status: { type: string, description: "valid, invalid, explained, not_public, not_covered or number_missing" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  PAYMENT_METHOD_VERIFY_GENERAL:
+    endpoint: /payment-number
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      bin:
+        from: bin
+    output:
+      network: { path: network }
+      issuing_bank: { path: issuing_bank }
+      issuing_country: { path: issuing_country }
+      valid: { path: valid }
+      card_type: { path: card_type }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - PAYMENT_METHOD_VERIFY_GENERAL
