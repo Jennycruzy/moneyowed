@@ -1,0 +1,92 @@
+version: "1"
+kind: miner
+id: 2612267
+slug: moneyowed-dns-record
+protocol: generic
+name: MONEY OWED DNS Record (live lookup on two public resolvers)
+description: >-
+  Looks up A, AAAA, CNAME, MX, NS, TXT, SOA, CAA, SRV and PTR records live on Google Public DNS and
+  Cloudflare DNS, and gives every value with its TTL, whether the two agree, and whether DNSSEC validated
+  the answer. A name that does not exist, a name without that record and a name server failure are told
+  apart, and an expected value in the question is held against the answer. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /dns-record
+    external_path: /miner/dns
+    method: GET
+    description: >-
+      The DNS records of the name in the question. Returns has_record, records and one answer.
+    intents: [DNS_RECORD_LOOKUP_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word. Example: "What are the MX records of gmail.com?"
+        optional:
+          - name: name
+            type: string
+            intents: ["*"]
+            description: "The domain name or IP address, for example gmail.com."
+          - name: record_type
+            type: string
+            intents: ["*"]
+            description: "The record type asked for, for example MX."
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    name: { type: string, description: "The domain name or IP address, for example gmail.com." }
+    record_type: { type: string, description: "The record type asked for, for example MX." }
+
+output_schema:
+  type: object
+  required: [name, record_type, has_record, records, dns_status, dnssec_validated, status, checked_at, answer]
+  properties:
+    name: { type: [string, "null"], description: "The name looked up" }
+    record_type: { type: [string, "null"], description: "The types looked up" }
+    has_record: { type: [boolean, "null"], description: "Whether the lookup returned at least one record of the type" }
+    records: { type: array, description: "Type, value and TTL of each record" }
+    dns_status: { type: [string, "null"], description: "NOERROR, NXDOMAIN, SERVFAIL or REFUSED" }
+    dnssec_validated: { type: [boolean, "null"], description: "Whether the resolver validated DNSSEC signatures" }
+    status: { type: string, description: "found, no_record, no_such_name, servfail, matches, differs, explained, name_missing or name_invalid" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The records in words" }
+
+intent_mapping:
+  DNS_RECORD_LOOKUP_GENERAL:
+    endpoint: /dns-record
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      name:
+        from: name
+      record_type:
+        from: record_type
+    output:
+      has_record: { path: has_record }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - DNS_RECORD_LOOKUP_GENERAL

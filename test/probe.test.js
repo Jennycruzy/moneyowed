@@ -123,3 +123,9 @@ test('miner answers: the verdict, one plain sentence and the measured facts as f
   const dead = apiHealthAnswer({ status: 'checked', url: 'https://gone.example', status_code: null, latency_ms: null, check: { result: 'unhealthy', reasons: ['DNS lookup failed'] } });
   assert.equal(dead.answer, 'https://gone.example is unhealthy: it did not answer (DNS lookup failed). This is one live request from one location at the time of the check, not a measure of uptime over time.');
 });
+
+test('a latency limit and a place in the question are both answered', async () => {
+  const { askedLimits } = await import('../src/probe.js'), a = { is_up: true, latency_ms: 142 }, q = (question) => askedLimits({ question }, a);
+  assert.match(q('Is https://www.google.com up from our New York edge region, with latency below 500ms?'), /142 ms is within the 500 ms limit.*does not run from New York/); assert.match(q('Is a.com up, under 100 ms?'), /142 ms is over the 100 ms limit/); assert.match(q('response time from your monitoring locations in North America?'), /does not run from North America/);
+  assert.equal(q('Is https://a.com up right now?'), ''); assert.equal(askedLimits({ question: 'up within 500 ms?' }, { is_up: null }), '');
+});

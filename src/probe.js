@@ -318,6 +318,14 @@ const incidentsLine = (a) => {
   return n ? ` ${a.service}'s status page shows ${n} open incident${n === 1 ? '' : 's'}: ${vs.open_incidents.map((i) => i.name).join('; ')}.` : ` ${a.service}'s status page shows no open incidents.`;
 };
 const dnsLine = (a) => (/does not resolve/.test(a.check.reasons[0] || '') ? ' The failure is at the DNS layer: the name has no address, so no connection could be tried.' : '');
+// a latency limit or a place named in the question: the limit is judged, and a place this check does not run from is said
+const FROM = /\b[Ff]rom\s+(?:(?:our|your|the|a|monitoring|locations?|probes?|servers?|in|at)\s+)*((?:[A-Z][a-z]+|US|USA|EU|UK|APAC|EMEA)(?:[ -](?:[A-Z][a-z]+|East|West|[0-9]))*)/;
+export function askedLimits(q, a) {
+  const t = String(q?.question || q?.query || ''), m = /\b(?:below|under|less\s+than|within|at\s+most|no\s+more\s+than|faster\s+than|exceed(?:s|ing)?|over|above|max(?:imum)?(?:\s+of)?)\s*(\d+(?:\.\d+)?)\s*(ms|milliseconds?|s|sec(?:onds?)?)\b/i.exec(t), place = (FROM.exec(t) || [])[1]; let s = '';
+  if (m && a?.is_up && a.latency_ms != null) { const lim = +m[1] * (/^m/i.test(m[2]) ? 1 : 1000); s += ` ${a.latency_ms} ms is ${a.latency_ms <= lim ? 'within' : 'over'} the ${lim} ms limit in the question; it covers the whole request, connection and handshake included.`; }
+  if (place && a?.is_up != null) s += ` This check does not run from ${place}, so the ${a.is_up ? 'time seen' : 'result'} there is not known.`;
+  return s;
+}
 export function uptimeAnswer(a) {
   if (a.status === 'not_checked') return { answer: `${a.url || 'This request'} was not checked: ${a.check.reasons[0]}. Nothing was measured, so no up or down verdict is given.` };
   const slow = a.is_up && a.latency_ms > SLOW_MS;

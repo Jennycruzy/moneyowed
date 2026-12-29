@@ -40,3 +40,8 @@ test('the question is read for name, number and country', () => {
 test('the Companies House page is read for a company that is no longer live', () => {
   const x = readUkPage('<p class="heading-xlarge">OLD CO LTD</p><dt>Registered office address</dt> <dd class="t">1 Road, York</dd><dd id="company-status">Dissolved</dd><dd id="cessation-date">4 May 2020</dd><dd id="company-creation-date">1 March 2010</dd>', '01111111'); assert.equal(x.active, false); assert.equal(x.ended, '2020-05-04'); assert.equal(x.address, '1 Road, York');
 });
+test('the registry outweighs an old copy, and an LEI question gets the LEI standing', async () => {
+  const a = await ask("An aggregator page, updated three years ago, says fictional 'Quantum Basket LLC' is active, but the official registry now says dissolved. Which wins?"); assert.match(a.answer, /^THE OFFICIAL REGISTRY WINS\. Treat Quantum Basket LLC as dissolved/); assert.equal(a.active, false);
+  const s = sources(); s.lei.byName = async () => [G({ name: 'Solid SE', id: 'HRB 5', land: 'DE', place: 'DE', lei: 'L1', renew: '2027-05-01', lou: 'LOU9', address: 'A', hq: 'B' })]; s.lei.issuer = async () => 'Some Issuer';
+  const b = await ask('GLEIF record of Solid SE in Germany: LEI status, headquarters and managing LOU', s); assert.match(b.answer, /registration status ISSUED, next renewal 1 May 2027, managed by Some Issuer \(LOU LOU9\)/); assert.match(b.answer, /Headquarters: B/);
+});

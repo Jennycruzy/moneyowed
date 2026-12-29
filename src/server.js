@@ -31,10 +31,11 @@ import { answerTriage, warmTriage } from './triage.js';
 import { answerCve } from './cve.js';
 import { answerMail } from './mailsec.js';
 import { answerRegistry } from './registry.js';
+import { answerDns, answerCert } from './dnscert.js';
 
 // miners that take a question and return one answer: route, short name for the log, function, and the fields that may stand for a question
-const SIMPLE = { '/miner/cve': ['CVE lookup', answerCve, ['cve_id', 'cve']], '/miner/email-security': ['email security', answerMail, ['domain']], '/miner/registry': ['company registry', answerRegistry, ['company', 'company_name']] };
-const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.yaml': 'moneyowed-email-spoof-check.yaml', '/miner-registry.yaml': 'moneyowed-company-register.yaml' };
+const SIMPLE = { '/miner/cve': ['CVE lookup', answerCve, ['cve_id', 'cve']], '/miner/email-security': ['email security', answerMail, ['domain']], '/miner/registry': ['company registry', answerRegistry, ['company', 'company_name']], '/miner/dns': ['DNS lookup', answerDns, ['name', 'domain']], '/miner/certificate': ['certificate check', answerCert, ['host', 'domain', 'url']] };
+const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.yaml': 'moneyowed-email-spoof-check.yaml', '/miner-registry.yaml': 'moneyowed-company-register.yaml', '/miner-dns.yaml': 'moneyowed-dns-record.yaml', '/miner-certificate.yaml': 'moneyowed-certificate-check.yaml' };
 import { answerStated } from './statedcheck.js';
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
@@ -43,7 +44,7 @@ import { sellSettings, createSeller, txUrl } from './sell.js';
 import { byoCard, SlaReadError } from './byosla.js';
 import { renewalPack } from './renewal.js';
 import { PARTNER_PAGES } from './partners.js';
-import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer, apiHealthAnswer, targetFrom } from './probe.js';
+import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer, askedLimits, apiHealthAnswer, targetFrom } from './probe.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.resolve(process.env.MONEYOWED_DATA || path.join(ROOT, 'data'));
@@ -521,7 +522,7 @@ const server = http.createServer(async (req, res) => {
         return json(res, 500, { error: { code: 'ERROR', message: 'internal error' } });
       }
     }
-    // How severe a CVE is, whether a domain's mail can be faked, and a company's register record. The log keeps no question.
+    // How severe a CVE is, whether a domain's mail can be faked, a company's register record, a domain's DNS and a site's certificate. The log keeps no question.
     if (SIMPLE[p] && (req.method === 'GET' || req.method === 'POST')) {
       const t0 = Date.now(), [service, run, stand] = SIMPLE[p]; let q = Object.fromEntries(url.searchParams);
       if (req.method === 'POST') q = { ...q, ...(await minerBody(req, 'question')) };
@@ -578,6 +579,7 @@ const server = http.createServer(async (req, res) => {
           const view = full ? { ...a } : { ...blank, ...(kind === 'record' ? uptimeAnswer(a) : apiHealthAnswer(a)) }, note = pastNote(q);
           const unknown = full ? null : unknownPast(q, view);
           if (unknown) return send(unknown);
+          if (!full && view.answer) view.answer += askedLimits(q, a);
           if (note && view.answer) view.answer = note.figure ? `${note.text} ${view.answer}` : `${view.answer} ${note.text}`;
           return send(view);
         }

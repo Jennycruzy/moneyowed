@@ -1,0 +1,12 @@
+{
+ "intent": "SSL_VERIFICATION_CERT",
+ "slug": "moneyowed-certificate-check",
+ "registration_id": "7771",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x25b1f6c5b5a731dc18ba4b2cc5347b665d9fd7c3598bf3c9d6f4665d4381fb32",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-certificate.yaml",
+ "yaml_sha256": "4c017c195492b1e0afeec761ff0e7a698ed54be3ac2d6648d8577e57ca9a2159",
+ "registered_on": "2026-12-29"
+}

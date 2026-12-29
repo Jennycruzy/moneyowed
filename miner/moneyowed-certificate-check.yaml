@@ -1,0 +1,88 @@
+version: "1"
+kind: miner
+id: 2612268
+slug: moneyowed-certificate-check
+protocol: generic
+name: MONEY OWED Certificate Check (live TLS handshake and revocation list)
+description: >-
+  Opens a TLS connection to the host now and says whether its certificate is valid and trusted: dates,
+  host name, chain to a trusted root, and whether its issuer has revoked it. Gives the issuer, the expiry
+  date and the days left. An expired, revoked, self-signed or wrong-name certificate and an incomplete
+  chain are each named. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /certificate-check
+    external_path: /miner/certificate
+    method: GET
+    description: >-
+      Whether the certificate of the host in the question is valid now. Returns certificate_valid and one answer.
+    intents: [SSL_VERIFICATION_CERT]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: >-
+              The complete question exactly as it was asked, copied word for word. Example: "Is the SSL certificate for example.com valid?"
+        optional:
+          - name: host
+            type: string
+            intents: ["*"]
+            description: "The host name, for example example.com."
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    host: { type: string, description: "The host name, for example example.com." }
+
+output_schema:
+  type: object
+  required: [host, certificate_valid, issuer, valid_from, valid_to, days_left, names, protocol, revoked, status, checked_at, answer]
+  properties:
+    host: { type: [string, "null"], description: "The host checked" }
+    certificate_valid: { type: [boolean, "null"], description: "Whether the certificate is valid and trusted now" }
+    issuer: { type: [string, "null"], description: "Who issued it" }
+    valid_from: { type: [string, "null"], description: "First day, YYYY-MM-DD" }
+    valid_to: { type: [string, "null"], description: "Last day, YYYY-MM-DD" }
+    days_left: { type: [number, "null"], description: "Days until it runs out, negative when expired" }
+    names: { type: array, description: "Names it covers" }
+    protocol: { type: [string, "null"], description: "TLS version used" }
+    revoked: { type: [boolean, "null"], description: "Whether its issuer has revoked it; null when not read" }
+    status: { type: string, description: "valid, valid_expiring_soon, not_valid, no_certificate, refused or host_missing" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  SSL_VERIFICATION_CERT:
+    endpoint: /certificate-check
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      host:
+        from: host
+    output:
+      certificate_valid: { path: certificate_valid }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - SSL_VERIFICATION_CERT

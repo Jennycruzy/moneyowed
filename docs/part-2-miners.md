@@ -1,8 +1,8 @@
-# The eleven Part 2 miners
+# The thirteen Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs eleven facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, and what the official register says about a company. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs thirteen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, and whether a site's certificate is valid. Each miner answers one of them.
 
-All eleven are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+All thirteen are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
 
 | Miner | Answers | Telegraph intent | Endpoint | Registration |
 |---|---|---|---|---|
@@ -17,8 +17,10 @@ All eleven are plain code over public records or the figures in the question. No
 | 7763 `moneyowed-cve-record` | how severe a CVE is, and which versions it affects | `CVE_LOOKUP_CVSS` | `/miner/cve` | [yaml](../miner/moneyowed-cve-record.yaml), [record](../miner/registration-cve-record.json) |
 | 7764 `moneyowed-email-spoof-check` | whether a domain's email can be faked, and what the headers show | `EMAIL_SECURITY_GENERAL` | `/miner/email-security` | [yaml](../miner/moneyowed-email-spoof-check.yaml), [record](../miner/registration-email-spoof-check.json) |
 | 7765 `moneyowed-company-register` | the official register record of a company | `CORPORATE_REGISTRY_LOOKUP_GENERAL` | `/miner/registry` | [yaml](../miner/moneyowed-company-register.yaml), [record](../miner/registration-company-register.json) |
+| 7770 `moneyowed-dns-record` | what a domain's DNS says now | `DNS_RECORD_LOOKUP_GENERAL` | `/miner/dns` | [yaml](../miner/moneyowed-dns-record.yaml), [record](../miner/registration-dns-record.json) |
+| 7771 `moneyowed-certificate-check` | whether a site's certificate is valid and trusted | `SSL_VERIFICATION_CERT` | `/miner/certificate` | [yaml](../miner/moneyowed-certificate-check.yaml), [record](../miner/registration-certificate-check.json) |
 
-Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142, 7716, 7761 and 7762 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
+Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. 7116, 7141, 7142, 7716, 7761, 7762, 7764 and 7765 passed Telegraph's entry test. 7115 is live and routable, but Telegraph let it in without grading it.
 
 Every endpoint takes a plain-English `question`, by GET or POST, and needs no key or wallet when called directly.
 
@@ -111,6 +113,22 @@ curl -sG $B/registry --data-urlencode "question=Does company number 09740322 bel
 - "Tesla, Inc." is not "Tesla Holdings, LLC": the legal ending and words such as Holdings must agree. Several companies with one name are listed and none is picked.
 - A lapsed LEI entry alone does not show that a company is active, and the answer says so.
 - The code is [src/registry.js](../src/registry.js), its tests [test/registry.test.js](../test/registry.test.js).
+
+## Is the outage a DNS or a certificate fault?
+
+```bash
+curl -sG https://moneyowed.vercel.app/miner/dns --data-urlencode "question=Does www.github.com resolve to 1.2.3.4?"
+curl -sG https://moneyowed.vercel.app/miner/certificate --data-urlencode "question=Is revoked.badssl.com certificate valid?"
+```
+
+- **DNS** is read live from Google Public DNS and Cloudflare. When they differ, both answers are shown: a large site often gives different addresses, while a differing TXT or NS record may be a change still spreading.
+- `NXDOMAIN` (no such name), an empty answer (the name exists without that record) and `SERVFAIL` are kept apart. On `SERVFAIL` the lookup is repeated without validation, which shows whether DNSSEC is the cause.
+- **A certificate** is read by opening a TLS connection to the host. It is valid only when its dates, name and chain hold and its issuer's revocation list does not name it. A revoked certificate can pass the first three.
+- When the revocation list cannot be read, the answer says so. When the server does not answer, `certificate_valid` is null, not false.
+- Records, dates, wildcard names and error texts written in the question are judged as given, with no lookup.
+- Limits: one location, and private addresses are refused. A certificate that covers revocation only by OCSP is reported as not read.
+
+Code: [src/dnscert.js](../src/dnscert.js). Tests: [test/dnscert.test.js](../test/dnscert.test.js).
 
 ## Is this supplier who it says it is?
 
