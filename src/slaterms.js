@@ -203,7 +203,7 @@ function readMetrics(text) {
 // the service a question opens with ("Webhook Gateway had ...", "The payments API has ..."), or null
 function nameIn(question) {
   const m = /^(?:(?:[Tt]he|[Oo]ur|[Mm]y|[Aa]n?)\s+)?((?:[A-Z][\w&.'-]*|[a-z]+)(?:\s+(?:[A-Z][\w&.'-]*|[a-z]+)){0,3}?)\s*(?:\s(?:had|has|have|recorded|reported|promises|guarantees|experienced|delivered|logged|suffered|achieved|was|were|is)\b|:)/.exec(question);
-  if (!m || !/[A-Za-z]{3}/.test(m[1]) || /\b(sla|slo|contract|agreement|terms)$|^service$/i.test(m[1]) || /^(target|sla|slo|support sla|question|note|did|does|is|was|what|how|if|when|during|in|last)\b/i.test(m[1])) return null;
+  if (!m || !/[A-Za-z]{3}/.test(m[1]) || /\b(sla|slo|contract|agreement|terms)$|^service$|^(?:site|store|route|region|team|depot|warehouse|location)\s+\w{1,3}$/i.test(m[1]) || /^(target|sla|slo|support sla|question|note|did|does|is|was|what|how|if|when|during|in|last)\b/i.test(m[1])) return null;
   return m[1].trim();
 }
 

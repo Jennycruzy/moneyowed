@@ -59,6 +59,7 @@ test('shares are counted from groups, lists, exclusions and on-time counts', () 
   const c = sla('Call desk: 92% of calls answered in 20 seconds, ignoring callers who hang up within 5 seconds. 1100 calls came in, 100 were such quick hang-ups, 85 waited too long. Met or missed?'); assert.equal(c.compliant, false); assert.match(c.answer, /915 of 1,000 counted/);
   const d = sla('A desk received 20 tickets. The first answer arrived within 15 minutes on 18 tickets. The SLA requires a response within 15 minutes on at least 90% of tickets.'); assert.equal(d.compliant, true); assert.match(d.answer, /90% against a 90%/);
 });
+test('a pooled figure is not labelled with the first site', () => { assert.match(sla('Site A: 230 orders, 43 late. Site B: 950 orders, 7 late. Target 92% on time over all orders. Met?').answer, /^SLA MET: 1,130 of 1,180/); });
 test('a target for each site is not judged on the pooled figure', () => { assert.notEqual(sla('Site A: 200 orders, 30 late. Site B: 800 orders, 10 late. Each site must reach 95%. Did it comply?').compliant, true); });
 test('the credit band the uptime falls in is named', () => {
   const q = (h) => `Harbour Video pays credits on monthly uptime: no credit at 99.5% or more, a 5% credit from 99.0% up to but not including 99.5%, and a 20% credit below 99.0%. In February 2026 (28 days) it was down for a total of ${h} hours. Did it meet the 99.5% uptime level, and which credit applies?`;

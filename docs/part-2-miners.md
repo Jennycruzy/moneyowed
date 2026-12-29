@@ -149,10 +149,32 @@ node scripts/status-build.js --collect               # provider status records
 
 The pulled records go into `data/`, which is not in the repo. AWS, Google Cloud, Azure and the other SLA vendors also need `npm run collect` first.
 
+## Questions that bring their own record
+
+When a question quotes a record, that record is judged in code and nothing is looked up in its place.
+
+| Quoted in the question | What is checked | Miner |
+|---|---|---|
+| An order extract (YAML, JSON, XML, CSV or `::` rows) | every line, the subtotal, charges and total; supplier, cost centre and amount asked; sign-off limit; budget still free after earlier commitments | 7116 |
+| An approval log | whether one person both raised and approved the order, and whether they changed the supplier's bank details | 7116 |
+| A system search with no result | the order is reported as not found, whatever document the supplier sent | 7116 |
+| Counts (orders and late orders per site, attempts and failures, calls less those the terms leave out) | the share that met the standard, against the target | 7115 |
+| Credit bands | which credit the measured uptime earns | 7115 |
+| A captured reply with its JSON body | the stated rule, empty fields, and an error in the body behind a success status | 7142 |
+
+An extract that shows no approval is never called verified.
+
+7115 also answers questions about [Upptime's published summary](https://github.com/upptime/upptime/blob/master/history/summary.json): it reads the file at the commit time named in the question and gives both figures with the commit. A provider we hold a record for is held to the target the question names, with the provider's own published target beside it.
+
+```bash
+curl -sG https://moneyowed.vercel.app/miner/sla-terms --data-urlencode "question=Site A: 230 orders, 43 late. Site B: 950 orders, 7 late. Target 92% on time over all orders. Met?"
+# SLA MET: 1,130 of 1,180 met the standard, which is 95.7627% against a 92% target.
+```
+
 ## Code and tests
 
 | Miner | Code | Tests |
 |---|---|---|
-| 7116 | [src/links.js](../src/links.js), [src/pocheck.js](../src/pocheck.js), [src/ordersheet.js](../src/ordersheet.js) | [links](../test/links.test.js), [pocheck](../test/pocheck.test.js) |
+| 7116 | [src/links.js](../src/links.js), [src/pocheck.js](../src/pocheck.js), [src/ordersheet.js](../src/ordersheet.js), [src/orderextract.js](../src/orderextract.js) | [links](../test/links.test.js), [pocheck](../test/pocheck.test.js), [quoted records](../test/quoted-extracts.test.js) |
 | 7141, 7142 | [src/provider.js](../src/provider.js), [src/statusstore.js](../src/statusstore.js), [src/statedcheck.js](../src/statedcheck.js) | [provider](../test/provider.test.js), [routes](../test/provider-routes.test.js), [status build](../test/status-build.test.js), [stated readings](../test/statedcheck.test.js) |
-| 7115 | [src/slaterms.js](../src/slaterms.js), [src/slacases.js](../src/slacases.js) | [terms](../test/slaterms.test.js), [cases](../test/slacases.test.js) |
+| 7115 | [src/slaterms.js](../src/slaterms.js), [src/slacases.js](../src/slacases.js), [src/upptime.js](../src/upptime.js) | [terms](../test/slaterms.test.js), [cases](../test/slacases.test.js) |
