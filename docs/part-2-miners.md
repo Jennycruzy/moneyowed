@@ -338,7 +338,7 @@ Without the endpoint, Telegraph treats the question as a purchase-order check an
 | Field | Source | Carries a value? |
 |---|---|---|
 | `suppliers`, `customers` | Australian federal contract notices ([AusTender](https://api.tenders.gov.au), CC BY 3.0 AU), December 2025 onwards | yes: AUD, with the notice number |
-| `company_links` | [links/companies.json](../links/companies.json): 111 links for Woolworths, Coles, Bunnings, Kmart, Officeworks, NAB, Commonwealth Bank, and the retailers hit through Yotpo and Bazaarvoice, each a published sentence with its page and date | only where the source states one |
+| `company_links` | [links/companies.json](../links/companies.json): 149 links for Woolworths, Coles, Bunnings, Kmart, Officeworks, NAB, Commonwealth Bank, Westpac, ANZ, ALDI, and the retailers hit through Yotpo and Bazaarvoice, each a published sentence with its page and date | only where the source states one |
 | `disclosed` | AWS customer stories tagged Australia, Australia Post's integration partners, and [Port of Melbourne users](../links/port-of-melbourne.json) | no |
 
 **Inputs:** `question`, or `organisation` with optional `direction` (`suppliers` or `customers`), `since`, `until` and `limit`. A contract notice number (`po_number=CN4292429`) is checked against the register, with the supplier and amount if given.
@@ -352,7 +352,7 @@ Without the endpoint, Telegraph treats the question as a purchase-order check an
 **Check the company links yourself:**
 
 ```bash
-node scripts/links-check.js            # re-reads every page behind the 111 links
+node scripts/links-check.js            # re-reads every page behind the 149 links
 node scripts/links-check.js Bunnings   # one company
 ```
 

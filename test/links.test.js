@@ -143,7 +143,7 @@ test('published lists add named links without values, in both directions', async
   assert.equal(port.disclosed.relies_on_it[0].list[0].page, 16);
   const dp = linksFor(withDocs, 'DP World Melbourne');
   assert.match(dp.answer, /DP World Melbourne Ltd is a tenant, licensee or user at the Port of Melbourne \(as at 2024-08-31\)/);
-  assert.equal(linksFor(withDocs, 'Aldi').found, false);
+  assert.equal(linksFor(withDocs, 'Lidl').found, false);
   assert.equal(linksFor(reg, 'AWS Sydney').found, false);
   fs.rmSync(dir, { recursive: true });
 });
@@ -192,7 +192,14 @@ test('links between companies answer from either side, each with its quote, page
   assert.equal(linksFor(held, 'Woolworths', { direction: 'suppliers' }).company_links.customers.length, 0);
   // a link whose page has no date is left out of a dated question
   assert.ok(linksFor(held, 'Bunnings', { since: '2026-01-01' }).company_links.suppliers.every((x) => x.published >= '2026-01-01'));
-  assert.deepEqual(linksFor(held, 'TCS').company_links.customers.map((x) => x.counterpart).sort(), ['Bunnings', 'Woolworths Group']);
+  assert.deepEqual(linksFor(held, 'TCS').company_links.customers.map((x) => x.counterpart).sort(), ['ALDI Australia', 'Bunnings', 'Woolworths Group']);
+  // the three companies added on 30 December 2026, and a name that ends where the question moves on to an incident
+  assert.ok(linksFor(held, 'Westpac').company_links.suppliers.some((x) => x.counterpart === 'Snowflake'));
+  assert.ok(linksFor(held, 'ANZ').company_links.suppliers.some((x) => x.counterpart === 'Salesforce'));
+  assert.ok(linksFor(held, 'Aldi').company_links.suppliers.some((x) => x.counterpart === 'DoorDash'));
+  assert.ok(!linksFor(held, 'New Zealand').company_links);
+  assert.equal(organisationIn('Who is tied to ALDI after the security incident?'), 'ALDI');
+  assert.equal(organisationIn('Who supplies Westpac following the outage?'), 'Westpac');
   assert.ok(linksFor(held, 'NAB').company_links.suppliers.some((x) => x.counterpart === 'Databricks'));
   assert.ok(linksFor(held, 'Yotpo').company_links.customers.some((x) => x.counterpart === 'David Jones'));
   // a word shared by several names is not a match

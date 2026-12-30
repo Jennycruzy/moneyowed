@@ -18,7 +18,7 @@ export const aud = (n) => `AUD ${Number(n).toLocaleString('en-AU', { minimumFrac
 // Everyday names for the register's legal names.
 const ALIASES = {
   'australia post': 'australian postal corporation', auspost: 'australian postal corporation',
-  nab: 'national australia bank', aws: 'amazon web services', 'amazon web services aws': 'amazon web services',
+  nab: 'national australia bank', anz: 'australia new zealand banking', 'anz bank': 'australia new zealand banking', 'anz banking group': 'australia new zealand banking', 'anz group': 'australia new zealand banking', aws: 'amazon web services', 'amazon web services aws': 'amazon web services',
   'home affairs': 'department of home affairs', ato: 'australian taxation office', defence: 'department of defence',
   dfat: 'department of foreign affairs and trade', asic: 'australian securities and investments commission',
   csiro: 'commonwealth scientific and industrial research organisation', abs: 'australian bureau of statistics',
@@ -279,13 +279,13 @@ export const noticeView = (v) => ({ po_number: v.po_number, verified: v.verified
 export function organisationIn(question) {
   const t = String(question || '').replace(/\s+/g, ' ').trim();
   const pats = [
-    /\b(?:who|which|what)\b[^?.]{0,60}?\b(?:uses?|rel(?:y|ies)\s+on|depends?\s+on|runs?\s+on|hosts?\s+(?:on|with)|ships?\s+through|operates?\s+(?:at|from))\s+(?:the\s+)?(.+?)(?:\s+(?:and\b|in\s+(?:\d{4}|australia)|since|over|during|by\s+value)|[?.,;]|$)/i,
+    /\b(?:who|which|what)\b[^?.]{0,60}?\b(?:uses?|rel(?:y|ies)\s+on|depends?\s+on|runs?\s+on|hosts?\s+(?:on|with)|ships?\s+through|operates?\s+(?:at|from))\s+(?:the\s+)?(.+?)(?:\s+(?:and\b|in\s+(?:\d{4}|australia)|since|over|during|after|following|amid|by\s+value)|[?.,;]|$)/i,
     /\b(?:who|which|what)\s+(?:are|is)\s+(?:the\s+)?(.+?)['’]s?\s+(?:\w+\s+){0,2}(?:suppliers?|vendors?|contractors?|customers?|partners?|tenants?|users?|clients?|buyers?)\b/i,
-    /\b(?:partners?|tenants?|users?)\s+(?:of|at)\s+(?:the\s+)?(.+?)(?:\s+(?:and\b|in\s+\d{4}|since)|[?.,;]|$)/i,
-    /\b(?:suppliers?|vendors?|contractors?|customers?|buyers?|clients?|contracts?)\s+(?:of|to|for|with|does|do|did)\s+(?:the\s+)?(.+?)(?:\s+(?:have|has|had|hold|depend|rely|use|buy|pay|and\b|in\s+\d{4}|since|over|during|by\s+value|worth)|[?.,;]|$)/i,
-    /\bwho\s+(?:supplies|sells\s+to|buys\s+from|contracts\s+with|pays|is\s+paid\s+by|provides\s+services\s+to)\s+(?:the\s+)?(.+?)(?:\s+(?:and\b|in\s+\d{4}|since|over|during|by\s+value)|[?.,;]|$)/i,
+    /\b(?:partners?|tenants?|users?)\s+(?:of|at)\s+(?:the\s+)?(.+?)(?:\s+(?:and\b|in\s+\d{4}|since|after|following|amid|during)|[?.,;]|$)/i,
+    /\b(?:suppliers?|vendors?|contractors?|customers?|buyers?|clients?|contracts?)\s+(?:of|to|for|with|does|do|did)\s+(?:the\s+)?(.+?)(?:\s+(?:have|has|had|hold|depend|rely|use|buy|pay|and\b|in\s+\d{4}|since|over|during|after|following|amid|by\s+value|worth)|[?.,;]|$)/i,
+    /\bwho\s+(?:supplies|sells\s+to|buys\s+from|contracts\s+with|pays|is\s+paid\s+by|provides\s+services\s+to)\s+(?:the\s+)?(.+?)(?:\s+(?:and\b|in\s+\d{4}|since|over|during|after|following|amid|by\s+value)|[?.,;]|$)/i,
     /\b(?:does|do|did|is|are)\s+(?:the\s+)?(.+?)\s+(?:depend|rely|buy|supply|sell|contract)\b/i,
-    /\b(?:tied|linked|connected)\s+to\s+(?:the\s+)?(.+?)(?:\s+(?:and\b|in\s+\d{4}|since|for\s+how)|[?.,;]|$)/i,
+    /\b(?:tied|linked|connected)\s+to\s+(?:the\s+)?(.+?)(?:\s+(?:and\b|in\s+\d{4}|since|after|following|amid|during|for\s+how)|[?.,;]|$)/i,
   ];
   for (const re of pats) { const m = re.exec(t); if (m && m[1].trim().length > 1) return m[1].trim().replace(/['’]s$/, ''); }
   return null;

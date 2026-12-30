@@ -12,7 +12,7 @@ const plain = (s) => String(s).replace(/&#(\d+);/g, (_, n) => String.fromCodePoi
   .replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/[–—]/g, '-').replace(/[\u200b\u00ad\ufeff]/g, '').replace(/\s+/g, ' ').replace(/ ([.,;:)'])/g, '$1').toLowerCase().trim();
 
 async function read(url) {
-  const r = await fetch(url, { headers: { 'user-agent': 'moneyowed-links/1.0' }, signal: AbortSignal.timeout(25000) });
+  const r = await fetch(url, { headers: { 'user-agent': 'Mozilla/5.0 (compatible; linkcheck/1.0)' }, signal: AbortSignal.timeout(25000) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const b = Buffer.from(await r.arrayBuffer());
   if (b.subarray(0, 5).toString() !== '%PDF-') return plain(b.toString('utf8').replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' '));

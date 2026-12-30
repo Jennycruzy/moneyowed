@@ -1,7 +1,7 @@
 {
  "kind": "company_links",
  "title": "What companies and the press have published about who supplies whom",
- "retrieved_at": "2026-12-26",
+ "retrieved_at": "2026-12-30",
  "note": "Each link is a sentence published by one side, its owner or a news outlet, quoted with its page and date. A link shows what was true when published; it may have changed since. The list is not complete.",
  "names": {
   "Woolworths Group": [
@@ -110,6 +110,51 @@
   ],
   "Strandbags": [
    "strand"
+  ],
+  "Westpac": [
+   "westpac banking corporation",
+   "westpac group",
+   "westpac bank",
+   "westpac australia"
+  ],
+  "ANZ": [
+   "anz bank",
+   "anz banking group",
+   "anz group"
+  ],
+  "ALDI Australia": [
+   "aldi",
+   "aldi stores",
+   "aldi supermarkets",
+   "aldi stores australia"
+  ],
+  "Amp Frontier": [
+   "amp frontier corporation"
+  ],
+  "Nvidia": [
+   "nvidia corporation"
+  ],
+  "Rich Data Co": [
+   "rdc",
+   "rich data corporation"
+  ],
+  "CMC Markets": [
+   "cmc markets stockbroking"
+  ],
+  "Pact Group": [
+   "pact group holdings"
+  ],
+  "MEDION Australia": [
+   "medion"
+  ],
+  "Tilt Renewables": [
+   "tilt"
+  ],
+  "RATCH-Australia": [
+   "ratch"
+  ],
+  "Ron Finemore Transport": [
+   "ron finemore"
   ]
  },
  "links": [
@@ -1327,6 +1372,351 @@
     "text": "Volcom told customers their data was exposed",
     "quote": "have told customers their data was exposed by the Yotpo cyber attack now includes"
    }
+  },
+  {
+   "buyer": "Westpac",
+   "supplier": "Microsoft",
+   "what": "Azure cloud for its main data platform (Adapt)",
+   "published": "2026-09-15",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/westpac-builds-azure-based-enterprise-data-platform-628927",
+   "quote": "Westpac has revealed a new enterprise data platform that runs on Azure and acts as a foundation for its customer intelligence activity and AI work."
+  },
+  {
+   "buyer": "Westpac",
+   "supplier": "Snowflake",
+   "what": "customer view and AI models on its data (Westpac Intelligence Layer)",
+   "published": "2026-09-15",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/westpac-builds-azure-based-enterprise-data-platform-628927",
+   "quote": "The Westpac Intelligence Layer, built with Snowflake, creates a single customer view across products and channels by running AI models on data at rest without moving it."
+  },
+  {
+   "buyer": "Westpac",
+   "supplier": "Nvidia",
+   "what": "technology behind its in-house AI factory",
+   "published": "2026-09-15",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/westpac-builds-azure-based-enterprise-data-platform-628927",
+   "quote": "Nvidia technology powers our AI factory, allowing us to run advanced AI workloads much closer to our data with security, control and performance as required"
+  },
+  {
+   "buyer": "Westpac",
+   "supplier": "Google Cloud",
+   "what": "cloud used alongside Azure and AWS",
+   "published": "2026-09-15",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/westpac-builds-azure-based-enterprise-data-platform-628927",
+   "quote": "Our main data platform is on Azure but we also do things with Google Cloud and with AWS"
+  },
+  {
+   "buyer": "Westpac",
+   "supplier": "Amp Frontier",
+   "what": "AI engineers and coding agents working with its technology teams",
+   "published": "2026-08-07",
+   "publisher": "Westpac",
+   "source_url": "https://www.westpac.com.au/about-westpac/media/media-releases/2026/7-august/",
+   "quote": "Westpac has announced a strategic partnership with Amp Frontier Corporation (Amp), an AI frontier research lab"
+  },
+  {
+   "buyer": "Westpac",
+   "supplier": "ServiceNow",
+   "what": "IT support tickets",
+   "published": "2026-06-23",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/westpac-brings-automation-and-aiops-to-life-chasing-cpu-and-memory-alerts-626510",
+   "quote": "Westpac is progressing its adoption of event-driven automation and AIOps in the IT infrastructure space, using it to add data and context to support tickets raised in ServiceNow."
+  },
+  {
+   "buyer": "Westpac",
+   "supplier": "Cisco",
+   "what": "branch network routers",
+   "published": "2025-11-12",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/westpac-factors-post-quantum-cryptography-prep-into-secure-router-rollout-621708",
+   "quote": "the bank is upgrading from Cisco 4000 series integrated services routers (ISRs) to 8200 series \"secure routers\""
+  },
+  {
+   "buyer": "Westpac",
+   "supplier": "CMC Markets",
+   "what": "share trading platforms for Westpac Share Trading and St.George Directshares",
+   "published": "2025-09-29",
+   "publisher": "CMC Markets",
+   "source_url": "https://www.cmcmarkets.com/group/press-releases/cmc-markets-and-westpac-extend-strategic-relationship-in-australia",
+   "quote": "CMC Markets Stockbroking has been selected as the preferred vendor, extending its strategic long-term technology and platform relationship with Westpac Banking Corporation"
+  },
+  {
+   "buyer": "Westpac",
+   "supplier": "Red Hat",
+   "what": "infrastructure automation (Ansible Automation Platform)",
+   "published": "2025-08-11",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/westpac-turns-to-aiops-and-event-driven-automation-619369",
+   "quote": "It has since transitioned to the enterprise-supported version of this - Red Hat Ansible Automation Platform or AAP."
+  },
+  {
+   "buyer": "Westpac",
+   "supplier": "Amazon Web Services",
+   "what": "cloud, five years from February 2023",
+   "published": "2023-02-27",
+   "publisher": "Westpac",
+   "source_url": "https://www.westpac.com.au/about-westpac/media/media-releases/2023/27-february/",
+   "quote": "Westpac has expanded its collaboration with Amazon Web Services (AWS) through a new five-year agreement"
+  },
+  {
+   "buyer": "Westpac",
+   "supplier": "Rich Data Co",
+   "what": "AI for business lending decisions",
+   "published": "2023-01-18",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/westpac-partners-with-ai-company-rich-data-co-589865",
+   "quote": "Westpac has entered a partnership with AI company Rich Data Co (RDC)"
+  },
+  {
+   "buyer": "Westpac",
+   "supplier": "10x Banking",
+   "what": "core technology for its banking-as-a-service offering",
+   "published": "2022-05-17",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/westpac-taps-10x-banking-to-power-new-institutional-platform-580084",
+   "quote": "Westpac already uses 10x Banking's technology to underpin its banking-as-a-service offering."
+  },
+  {
+   "buyer": "ANZ",
+   "supplier": "Amazon Web Services",
+   "what": "cloud for one of its largest data platforms",
+   "published": "2026-11-17",
+   "publisher": "ANZ",
+   "source_url": "https://www.anz.com.au/newsroom/media/2026/november/anz-completes-major-cloud-data-transformation-strengthening-data-foundations-to-improve-customer-experiences/",
+   "quote": "ANZ has completed the migration of one of its largest data platforms to Amazon Web Services (AWS)"
+  },
+  {
+   "buyer": "ANZ",
+   "supplier": "Knosys",
+   "what": "staff knowledge management (KnowledgeIQ), two-year extension",
+   "published": "2026-05-28",
+   "publisher": "Information & Data Manager",
+   "source_url": "https://idm.net.au/node/15609",
+   "quote": "ANZ has signed a $A3.8 million two-year contract extension with Melbourne SaaS provider Knosys for its enterprise knowledge management platform.",
+   "stated_value": "AUD 3.8 million over two years",
+   "value_quote": "$A3.8 million two-year contract extension"
+  },
+  {
+   "buyer": "ANZ",
+   "supplier": "Salesforce",
+   "what": "customer management system for business bankers, with Agentforce",
+   "published": "2026-02-05",
+   "publisher": "ANZ",
+   "source_url": "https://www.anz.com.au/newsroom/media/2026/february/anz-launches-agentic-ai-powered-crm-to-transform-business-banking",
+   "quote": "ANZ is investing in its business banking experience by deploying Salesforce's Agentforce 360 platform within its new Customer Relationship Management (CRM) tool"
+  },
+  {
+   "buyer": "ANZ",
+   "supplier": "Google Cloud",
+   "what": "data service for institutional customers (Economic Pulse Plus)",
+   "published": "2025-08-08",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/anz-redefines-institutional-data-service-with-gemini-ai-619279",
+   "quote": "Economic Pulse Plus is built on Google Cloud Platform and uses BigQuery and Cloud Composer"
+  },
+  {
+   "buyer": "ANZ",
+   "supplier": "ServiceNow",
+   "what": "operational and supplier risk management",
+   "published": "2025-06-16",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/anz-consolidates-operational-risk-into-servicenow-617858",
+   "quote": "ANZ Banking Group is migrating its entire non-financial risk portfolio to ServiceNow"
+  },
+  {
+   "buyer": "ANZ",
+   "supplier": "SAP",
+   "what": "supplier contract records (Ariba)",
+   "published": "2025-06-16",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/anz-consolidates-operational-risk-into-servicenow-617858",
+   "quote": "This need led to the adoption of ServiceNow's TPRM module in March, integrated with Orbis for company reference data and SAP Ariba for contract alignment."
+  },
+  {
+   "buyer": "ANZ",
+   "supplier": "Microsoft",
+   "what": "Copilot for Microsoft 365, 3,000 licences",
+   "published": "2024-08-13",
+   "publisher": "ANZ",
+   "source_url": "https://www.anz.com.au/newsroom/media/2024/august/anz-launches-first-of-its-kind-ai-immersion-centre-in-partnershi/",
+   "quote": "ANZ has purchased 3,000 Copilot for Microsoft 365 licences."
+  },
+  {
+   "buyer": "ANZ",
+   "supplier": "IBM",
+   "what": "software and core banking systems, four years from December 2023",
+   "published": "2023-12-06",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/anz-signs-fresh-four-year-ibm-agreement-603184",
+   "quote": "ANZ Banking Group has signed a four-year technology agreement with IBM to support its digital transformation and core system modernisation."
+  },
+  {
+   "buyer": "ANZ",
+   "supplier": "GitHub",
+   "what": "coding assistant (GitHub Copilot) for its engineers",
+   "published": "2023-10-17",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/anz-targets-3000-engineers-to-use-github-copilot-601195",
+   "quote": "So far ANZ has 1000 engineers using GitHub Copilot."
+  },
+  {
+   "buyer": "ANZ",
+   "supplier": "Twilio",
+   "what": "partner in building the ANZ Plus platform",
+   "published": "2022-03-23",
+   "publisher": "iTnews",
+   "source_url": "https://www.itnews.com.au/news/anz-plus-goes-live-577680",
+   "quote": "ANZ partnered with companies including Salesforce, Atlassian and Twilio \"to build a platform for the future.\""
+  },
+  {
+   "buyer": "ANZ",
+   "supplier": "Atlassian",
+   "what": "Jira, Confluence, Bitbucket and Bamboo software",
+   "published": "2018-09-05",
+   "publisher": "ANZ",
+   "source_url": "https://media.anz.com/posts/2018/09/anz-and-atlassian-form-strategic-partnership-to-drive-agile-tran",
+   "quote": "The partnership consists of an Enterprise Licence Agreement (ELA) for ANZ to use Atlassian's range of software products"
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "Richard Crookes Constructions",
+   "what": "builder of its automated distribution centre at Bradfield, Western Sydney",
+   "published": "2026-10-05",
+   "publisher": "The Urban Developer",
+   "source_url": "https://www.theurbandeveloper.com/articles/build-starts-on-aldi-western-sydney-airport-automated-warehouse-aerotropolis-land-grabs",
+   "quote": "Builder Richard Crookes Constructions has commenced construction on Aldi's $1-billion automated distribution centre"
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "Zenith",
+   "what": "media agency",
+   "published": "2026-06-22",
+   "publisher": "B&T",
+   "source_url": "https://www.bandt.com.au/aldi-reminds-aussies-of-its-always-low-prices-in-latest-aldi-prices-iteration-via-bmf/",
+   "quote": "Client: ALDI Australia Creative Agency: BMF Media Agency: Zenith PR Agency: Ogilvy PR Digital agency: Digitas"
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "Digitas",
+   "what": "digital agency",
+   "published": "2026-06-22",
+   "publisher": "B&T",
+   "source_url": "https://www.bandt.com.au/aldi-reminds-aussies-of-its-always-low-prices-in-latest-aldi-prices-iteration-via-bmf/",
+   "quote": "Client: ALDI Australia Creative Agency: BMF Media Agency: Zenith PR Agency: Ogilvy PR Digital agency: Digitas"
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "Ogilvy PR",
+   "what": "public relations agency",
+   "published": "2026-06-22",
+   "publisher": "B&T",
+   "source_url": "https://www.bandt.com.au/aldi-reminds-aussies-of-its-always-low-prices-in-latest-aldi-prices-iteration-via-bmf/",
+   "quote": "Client: ALDI Australia Creative Agency: BMF Media Agency: Zenith PR Agency: Ogilvy PR Digital agency: Digitas"
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "RP Infrastructure",
+   "what": "project management for its Western Sydney automated distribution centre",
+   "published": "2026-03-10",
+   "publisher": "Food & Drink Business",
+   "source_url": "https://www.foodanddrinkbusiness.com.au/news/aldi-adcs-on-the-way",
+   "quote": "RP Infrastructure (RPI) is providing project management services for Aldi"
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "Charter Hall",
+   "what": "landlord of its Tarneit distribution centre in Victoria, 20-year lease agreed before building",
+   "published": "2026-02-23",
+   "publisher": "FBTech",
+   "source_url": "https://www.fbtech.co.nz/2026/02/23/charter-hall-deepens-aldi-partnership/",
+   "quote": "At Tarneit Logistics Hub, owned by Charter Hall's flagship AUD 14 billion industrial & logistics fund CPIF, ALDI has committed to a 20-year pre-lease agreement"
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "Tata Consultancy Services",
+   "what": "IT infrastructure and cloud operations, through its parent group ALDI SOUTH",
+   "published": "2025-11-26",
+   "publisher": "Retail Times",
+   "source_url": "https://retailtimes.co.uk/aldi-taps-tcs-for-global-ai-enabled-cloud-transformation/",
+   "quote": "The partnership encompasses ALDI SOUTH's operations across Germany, Austria, Switzerland, Slovenia, Hungary, Italy, the United Kingdom and Ireland, the United States and Australia.",
+   "named_as": "Aldi taps TCS for global AI-enabled cloud transformation"
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "DoorDash",
+   "what": "grocery delivery from most stores",
+   "published": "2025-09-16",
+   "publisher": "Concrete Playground",
+   "source_url": "https://concreteplayground.com/sydney/?p=1024794",
+   "quote": "New South Wales became the final state to welcome the grocer onto its DoorDash systems, following WA, SA and QLD, making delivery now available from most ALDI locations nationwide."
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "Genpact",
+   "what": "business services using data, technology and AI, through its parent group ALDI SÜD",
+   "published": "2024-07-10",
+   "publisher": "Retail Insight Network",
+   "source_url": "https://www.retail-insight-network.com/news/aldi-sud-genpact-digital/",
+   "quote": "ALDI SÜD has announced a strategic partnership with Genpact to expedite digital transformation in its retail operations across the US and Australia."
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "Pact Group",
+   "what": "recycled plastic packaging for its own-brand products",
+   "published": "2023-06-30",
+   "publisher": "Packaging Gateway",
+   "source_url": "https://www.packaging-gateway.com/news/pact-recycled-packaging-aldi/",
+   "quote": "Pact Group has entered into a strategic partnership with supermarket chain ALDI Australia to supply recycled plastic packaging."
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "Tilt Renewables",
+   "what": "wind power from Dundonnell Wind Farm, 10-year agreement",
+   "published": "2021-06-16",
+   "publisher": "Sustainability Matters",
+   "source_url": "https://www.sustainabilitymatters.net.au/content/sustainability/news/aldi-hits-100-renewable-energy-target-ahead-of-schedule-159544552",
+   "quote": "10-year power purchase agreements with Tilt Renewables' Dundonnell Wind Farm, based in western Victoria, and RATCH-Australia's newest wind farm - Collector Wind Farm"
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "RATCH-Australia",
+   "what": "wind power from Collector Wind Farm, 10-year agreement",
+   "published": "2021-06-16",
+   "publisher": "Sustainability Matters",
+   "source_url": "https://www.sustainabilitymatters.net.au/content/sustainability/news/aldi-hits-100-renewable-energy-target-ahead-of-schedule-159544552",
+   "quote": "10-year power purchase agreements with Tilt Renewables' Dundonnell Wind Farm, based in western Victoria, and RATCH-Australia's newest wind farm - Collector Wind Farm"
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "Ron Finemore Transport",
+   "what": "deliveries to stores in and around Canberra",
+   "published": "2020-09-03",
+   "publisher": "Ron Finemore Transport",
+   "source_url": "https://ronfinemoretransport.com.au/news/ron-finemore-transport-wins-aldi-contract/",
+   "quote": "The account will see Ron Finemore Transport fulfilling deliveries for the Aldi supermarket chain in and around Canberra."
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "SAP",
+   "what": "purchase orders and payment for goods and services it does not resell (Ariba)",
+   "published": null,
+   "publisher": "ALDI Australia",
+   "source_url": "https://www.aldi.com.au/corporate-suppliers/suppliers/non-merchandise-suppliers",
+   "quote": "ALDI Australia is switching to an electronic purchase order system, SAP Ariba, for the procurement and payment of our non-merchandise goods and services."
+  },
+  {
+   "buyer": "ALDI Australia",
+   "supplier": "MEDION Australia",
+   "what": "runs the ALDI Mobile phone service",
+   "published": null,
+   "publisher": "ALDI Mobile",
+   "source_url": "https://www.aldimobile.com.au/pages/coverage",
+   "quote": "All products and services offered under the brand \"ALDI Mobile\" are provided by MEDION Australia Pty Limited and not ALDI Stores."
   }
  ]
 }
