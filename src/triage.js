@@ -164,7 +164,7 @@ export async function answerTriage(q, { fetchRecords = records, fetchKev = loadK
     const [{ out, miss: m }, k] = await Promise.all([fetchRecords(ids), fetchKev().catch(() => null)]); miss = m; kevDay = k?.day || null;
     if (!out.size && miss.some((x) => x.why !== 'no such record')) throw new Error('no vulnerability source answered');
     let u = t; for (const [n, i] of nick) if (named.includes(i)) u = u.replace(new RegExp(`\\b${n}\\b`, 'i'), i);
-    const { own, shared } = around(u, ids), all = facts(shared.replace(/\b(?:by|using|on|considering|based on|given)\b[^.?:]*\b(?:exploit\w*|CVSS|EPSS|KEV|critical\w*|exposure)\b[^.?:]*/gi, ' '));
+    const { own, shared } = around(u, ids), all = facts(shared.replace(/\b(?:by|using|considering|based on|given)\b[^.?:]*\b(?:exploit\w*|CVSS|EPSS|KEV|critical\w*|exposure)\b[^.?:]*/gi, ' '));
     const noKev = /\b(?:no(?:ne| item| CVE| finding)?|neither)\b[^.;]{0,40}\b(?:in|on|listed)\b[^.;]{0,20}\bKEV\b/i.test(shared);
     for (const i of ids) {
       const r = out.get(i); if (!r) continue; const f = own.has(i) ? facts(own.get(i)) : NONE;
