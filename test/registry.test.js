@@ -45,3 +45,6 @@ test('the registry outweighs an old copy, and an LEI question gets the LEI stand
   const s = sources(); s.lei.byName = async () => [G({ name: 'Solid SE', id: 'HRB 5', land: 'DE', place: 'DE', lei: 'L1', renew: '2027-05-01', lou: 'LOU9', address: 'A', hq: 'B' })]; s.lei.issuer = async () => 'Some Issuer';
   const b = await ask('GLEIF record of Solid SE in Germany: LEI status, headquarters and managing LOU', s); assert.match(b.answer, /registration status ISSUED, next renewal 1 May 2027, managed by Some Issuer \(LOU LOU9\)/); assert.match(b.answer, /Headquarters: B/);
 });
+test('a company whose address is abroad is found by the law it is under', async () => {
+  const { inLand } = await import('../src/registry.js'), rec = (j) => ({ attributes: { lei: 'X', registration: {}, entity: { legalName: { name: 'F N.V.' }, jurisdiction: j, legalAddress: { country: 'IT' }, status: 'ACTIVE' } } }), read = async (u) => (/legalAddress/.test(u) ? { data: [] } : { data: [rec('NL'), rec('US-DE')] }); const a = await inLand('x?y=1', 'NL', 5, read); assert.equal(a.length, 1); assert.equal(a[0].name, 'F N.V.');
+});

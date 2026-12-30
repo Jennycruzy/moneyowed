@@ -93,6 +93,20 @@ export function oneOfMany(t) {
   return { status_code: code ? +code[1] : null, answer: `The service is up: ${many[1] || many[2]} other places reach it${code ? ` with HTTP ${code[1]}` : ''}. The failure is local to the one that cannot, so check that monitor and its network path; it is not an outage of the service. Judged on the readings in the question, not on a live check.` };
 }
 
+// "checked each minute for 24 hours from three regions ... in 90 minutes only one region failed, in 23 minutes two or more failed ... down only if at least two regions fail"
+const COUNT = { one: 1, single: 1, two: 2, three: 3, four: 4, five: 5, six: 6 }, NUMW = '(one|single|two|three|four|five|six|\\d)', cnt = (x) => COUNT[x.toLowerCase()] || +x;
+export function quorumMinutes(t) {
+  const span = /\b(?:each|every|once (?:a|per))\s+minute\b[^.;]{0,40}?\bfor\s+(?:the\s+)?(?:(\d+|a|one)\s+)?(?:(full)\s+)?(hour|day|week)s?\b/i.exec(t), need = new RegExp(`\\b(?:down|outage|unavailable|failed)\\b[^.;]{0,30}\\b(?:only\\s+)?(?:if|when)\\s+(?:(?:at\\s+least|a\\s+minimum\\s+of)\\s+)?${NUMW}(?:\\s+or\\s+more)?\\s+(?:regions?|locations?|places|probes?|monitors?)\\s+(?:fail|are\\s+down)`, 'i').exec(t); if (!span || !need) return null;
+  const total = (/^\d+$/.test(span[1] || '') ? +span[1] : 1) * { hour: 60, day: 1440, week: 10080 }[span[3].toLowerCase()], min = cnt(need[1]), rows = [...t.matchAll(new RegExp(`\\b(?:in|for)\\s+(\\d[\\d,]*)\\s+(?:other\\s+)?minutes?,?\\s+(?:only\\s+|at\\s+least\\s+|exactly\\s+|just\\s+|all\\s+)?${NUMW}(\\s+or\\s+more)?\\b`, 'gi'))].map((m) => ({ min: n(m[1]), k: cnt(m[2]) })); if (!rows.length) return null;
+  const down = rows.filter((x) => x.k >= min).reduce((a, x) => a + x.min, 0), other = rows.filter((x) => x.k < min).reduce((a, x) => a + x.min, 0); if (down > total) return null; const pct = r((total - down) / total * 100), g = /\b(?:goal|target|objective|SLA|SLO)\b[^.;%]{0,40}?(\d{2,3}(?:\.\d+)?)\s?%/i.exec(t), goal = g ? +g[1] : null, exact = (total - down) / total * 100, met = goal == null ? null : exact >= goal, allow = goal == null ? null : r(total * (100 - goal) / 100);
+  return { uptime_pct: pct, goal, met, answer: `Uptime was ${pct}%${goal == null ? '' : `, which ${met ? 'meets' : 'MISSES'} the ${goal}% goal`}: ${down} of ${total.toLocaleString('en-US')} minutes count as down, because at least ${min} region${min > 1 ? 's' : ''} failed in them.${other ? ` The ${other} minutes with fewer failing regions count as up by the stated rule.` : ''}${goal == null ? '' : ` The goal allows ${allow} minutes of downtime${met ? '' : `, so it was passed by ${r(down - total * (100 - goal) / 100)} minutes`}.`} Worked out from the figures in the question, not from a live check.` };
+}
+// "GET /health -> HTTP 502 Bad Gateway": one probe result, with nothing else to judge it by
+export function probeResult(t) {
+  if (/https?:\/\//i.test(t)) return null; const m = [...t.matchAll(/(?:->|→|=>|\bresult:?|\breturned|\bgot)\s*(?:HTTP\s*(?:\/\d(?:\.\d)?\s*)?)(\d{3})\b/gi)]; if (m.length !== 1) return null; const c = +m[0][1]; if (c < 200 || c > 599) return null; const path = (/\b(?:GET|HEAD|POST)\s+(\/[\w./-]*)/.exec(t) || [])[1], bad = c >= 500, why = { 500: 'the application failed on the request', 502: 'a gateway or proxy answered, but the server behind it gave no valid reply', 503: 'the service is overloaded, stopped or in maintenance', 504: 'a gateway answered, but the server behind it was too slow' }[c];
+  return { status_code: c, up: !bad, healthy: c < 300 ? true : bad ? false : null, answer: `${bad ? 'UNHEALTHY' : c < 300 ? 'HEALTHY on this one result' : 'NOT CONFIRMED'}: ${path ? `${path} ` : 'the check '}returned HTTP ${c}${why ? `, which means ${why}` : c < 300 ? ', a success code' : c < 400 ? ', a redirect, so the check never reached a health reply' : ', so the server is up but refused or did not find the request'}. ${bad ? 'Look at the server behind it first: is it running, and does the gateway reach it? One result can be a passing fault, so repeat it before calling it an outage.' : 'The status code alone does not show that the body or the services behind it are right.'} Judged on the result in the question, not on a live check.` };
+}
+
 // kind: 'record' (uptime answers) or 'history' (API health answers). Null when the question brings no readings.
 export function answerStated(q, kind, { now = new Date() } = {}) {
   const t = textOf(q); if (!t) return null;
@@ -100,11 +114,13 @@ export function answerStated(q, kind, { now = new Date() } = {}) {
   const up = { is_up: null, url: null, status_code: null, latency_ms: null, error: null }, api = { healthy: null, url: null, status_code: null, latency_ms: null, content_type: null };
   const blank = kind === 'record' ? up : api;
   const p = probeTable(t); if (p) return { ...blank, status: 'calculated', uptime_pct: p.uptime_pct, answer: p.answer, basis };
+  const m = quorumMinutes(t); if (m) return { ...blank, status: 'calculated', uptime_pct: m.uptime_pct, sla_target_pct: m.goal, compliant: m.met, answer: m.answer, basis };
   const v = oneOfMany(t); if (v) return { ...blank, ...(kind === 'record' ? { is_up: true } : { healthy: true }), status_code: v.status_code, status: 'calculated', answer: v.answer, basis };
   const j = capturedBody(t); if (j) return { ...blank, ...(kind === 'record' ? { is_up: j.status_code < 500 } : { healthy: j.healthy, content_type: 'application/json' }), status_code: j.status_code, status: 'calculated', answer: j.answer, basis };
   const h = q.url ? null : httpFact(t); if (h) return { ...blank, status: 'explained', answer: h, basis: 'the HTTP standard; nothing was checked live' };
   const c = q.url ? null : capturedReply(t);
   if (c) return { ...blank, ...(kind === 'record' ? { is_up: c.status_code < 500 } : { healthy: c.healthy }), status_code: c.status_code, latency_ms: c.latency_ms, status: 'calculated', answer: c.answer, basis };
+  const one = q.url ? null : probeResult(t); if (one) return { ...blank, ...(kind === 'record' ? { is_up: one.up } : { healthy: one.healthy }), status_code: one.status_code, status: 'calculated', answer: one.answer, basis };
   const d = downtimeAgainstTarget(q, t, now); if (d) return { ...blank, status: 'calculated', uptime_pct: d.uptime_pct, sla_target_pct: d.sla_target_pct, compliant: d.compliant, answer: d.answer, basis };
   return null;
 }

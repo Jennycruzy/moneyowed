@@ -42,7 +42,7 @@ curl -sG $B/filings --data-urlencode "question=Has Tesla filed its latest 10-Q, 
 
 - Read live from the SEC's open data for each question; the code is [src/filings.js](../src/filings.js), its tests [test/filings.test.js](../test/filings.test.js).
 - Figures come from the tagged data of that one filing, beside the same period a year earlier. A figure that is not tagged is named as missing.
-- "No" means EDGAR lists no such filing at the time shown, and the latest one that is listed is given. "The year to" a date means the twelve months before it. If the SEC does not answer, the reply is an error, never a "no".
+- "No" means EDGAR lists no such filing at the time shown, and the latest one that is listed is given. "The year to" a date means the twelve months before it. "Since" a month starts on its first day. If the SEC does not answer, the reply is an error, never a "no".
 - An incident reported under item 8.01 instead of 1.05 is not counted, and the answer says so. The text of a filing is not read; the link is given.
 - A filing with another regulator (ASX, Companies House and others) is outside this record, and the answer says so.
 
@@ -115,6 +115,7 @@ curl -sG $B/registry --data-urlencode "question=Look up Equinor ASA in Norway: s
 curl -sG $B/registry --data-urlencode "question=Does company number 09740322 belong to Acme Widgets Ltd?"
 ```
 
+- A company with its address in one country and its law in another (Ferrari N.V.: Italy and the Netherlands) is found by either.
 - National registers: United Kingdom, Ireland, Norway, France, Finland, the Czech Republic, Slovakia, Poland, Estonia, Latvia, Switzerland, Singapore, Canada (federal) and Brazil. US states: New York, Texas, Colorado, Connecticut and Oregon. Every other country is read from the LEI register (GLEIF), which holds only companies that have an LEI.
 - The UK register is the free monthly file of Companies House, loaded by [src/ukregister.py](../src/ukregister.py). Its public page is read for directors, owners and dissolved companies.
 - "Tesla, Inc." is not "Tesla Holdings, LLC": the legal ending and words such as Holdings must agree. Several companies with one name are listed and none is picked.
@@ -145,6 +146,7 @@ curl -sG $B/security-review --data-urlencode "question=Scan these dependencies f
 
 - **Packages** with a version are looked up live in [OSV](https://osv.dev), the open vulnerability database: npm, PyPI, Maven, Go, RubyGems, crates.io, Packagist and NuGet. One flaw listed under several ids counts once. For a range such as `^0.21.0` the lowest allowed version is checked, and the answer says so.
 - **"Is this alert valid?"** for one advisory and one package version gets a yes or no first, with the version that fixes it.
+- A verdict rule stated in the question (for example "5 or more = Insecure") is followed as written, with the id of every advisory.
 - **A public GitHub repository** is read from its `package.json`, `requirements.txt`, `go.mod` or `pom.xml`: direct dependencies only, up to 40.
 - Forms that are right (a constant-time comparison, SQL values passed apart from the text, a safe YAML loader) are named as right.
 - A version published with harmful code in it is to be removed, not updated, and the answer says that.
@@ -362,6 +364,7 @@ It fails if a quote is no longer on its page. A page that refuses the request is
 - Company links are what was found published, not a full supplier list. Some are several years old, and an ended deal may not have been announced. Deals known to have ended are left out (Coles and Palantir). Every date is shown.
 - The federal register covers Australian Government agencies and their suppliers only.
 - A link shows two organisations are connected. It does not show that an incident at one harmed the other.
+- **An order export** in the question, with commas or semicolons, is added up line by line and held against its approval limit and budget. **Supplier quotes** are brought to one unit and compared.
 
 ## 7141: provider record
 
@@ -374,6 +377,7 @@ It fails if a quote is no longer on its page. A page that refuses the request is
 - **A region is never borrowed.** An incident that names no region is reported apart.
 - **Outside the record's dates** the answer is "not known".
 - **A question with only a web address** gets a live check of that address, with the time it was made. When asked for, the answer adds the remote IP address and the times for the name lookup, connection and TLS handshake.
+- **Minutes down in several regions**, given in the question, are counted by the rule stated there and held against the goal.
 
 ## 7142: outage history
 
@@ -382,6 +386,7 @@ It fails if a quote is no longer on its page. A page that refuses the request is
 **Returns** the number of closed incidents, the median, the 90th percentile (only with 10 or more), the longest with its link, and how many ran past 1 hour, 4 hours, 24 hours, 7 days and 30 days.
 
 Open incidents, scheduled maintenance and notices posted later with no length are left out and counted. These are lengths of past incidents, not a forecast.
+- **One probe result** in the question ("GET /health -> HTTP 502") is judged as given: healthy, unhealthy or not confirmed.
 
 ## 7115: SLA terms
 

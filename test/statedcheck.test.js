@@ -74,3 +74,13 @@ test('an order export is added up from its lines', async () => {
   const good = await po(q('100.00', '400.00', '420.00')); assert.equal(good.verified, true); assert.match(good.answer, /stated total: USD 180/);
   const bad = await po(q('80.00', '380.00', '400.00')); assert.equal(bad.verified, false); assert.equal(bad.status, 'arithmetic_error'); assert.match(bad.answer, /Recomputed from the lines, the total is USD 420/);
 });
+
+test('minutes down in several regions are counted by the stated rule', async () => {
+  const { quorumMinutes, probeResult } = await import('../src/statedcheck.js'); const q = (g) => `It was checked each minute for 24 hours from three regions. In 90 minutes only one region failed, and in 23 minutes two or more failed. A minute is down only if at least two regions fail. The goal is at least ${g}%.`, a = quorumMinutes(q(99));
+  assert.equal(a.uptime_pct, 98.4028); assert.equal(a.met, false); assert.match(a.answer, /14\.4 minutes/); assert.equal(quorumMinutes(q(98)).met, true); assert.equal(quorumMinutes('It was checked each minute for 24 hours.'), null);
+  assert.equal(probeResult('GET /health -> HTTP 502 Bad Gateway').healthy, false); assert.equal(probeResult('GET /health -> HTTP 200').healthy, true); assert.equal(probeResult('GET /health -> HTTP 404').healthy, null); assert.equal(probeResult('What does a 502 mean?'), null);
+});
+test('an order export with semicolons is checked line by line, with its limit and budget', async () => {
+  const { orderSheet } = await import('../src/ordersheet.js'); const q = (cap, x = '100.00') => `PO_HDR;ORD-1;Acme;S1;PRJ;sub=300.00;ship=20.00;hndl=5.00;tot=325.00 LN;SKU;ITEM;QTY;RATE;STATED_EXT 1;AB-1;Steel, Bolt;2;50.00;${x} 2;AB-2;Nut;4;50.00;200.00 MATRIX;Approved;Buyer;SIG-1;cap=${cap} BUDGET;PRJ;alloc=1000.00;encumbered=400.00`;
+  const good = orderSheet(q('500.00')); assert.equal(good.ok, true, good.say); const over = orderSheet(q('300.00')); assert.equal(over.ok, false); assert.equal(over.status, 'approval_missing'); assert.match(over.say, /USD 25 over the approver's USD 300 limit.*Passed:/); assert.equal(orderSheet(q('500.00', '110.00')).status, 'arithmetic_error');
+});
