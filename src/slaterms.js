@@ -50,6 +50,7 @@ export function readPeriod(text, now = new Date()) {
     const minutes = (at(m[4], m[5], m[6]) - at(m[1], m[2], m[3])) / 60000 + (whole ? 1440 : 0);
     if (minutes >= 1440) return { minutes, label: `${m[1]} to ${m[4]}`, quote: m[0].trim() };
   }
+  if ((m = /\bweek (?:of|starting|beginning|commencing) (?=\d|[a-z]{3})([^.;:,()]{3,24})/.exec(t)) && /\d/.test(m[1])) return { minutes: 10080, label: `the week of ${m[1].trim().replace(/\b[a-z]/, (x) => x.toUpperCase())}`, quote: m[0].trim() };
   if ((m = /(\d+)[- ]?day\s+(?:calendar\s+|billing\s+)?(month|period|window|cycle|quarter|week|span|term|review|report)/.exec(t))) return { minutes: +m[1] * 1440, label: `${m[1]}-day ${m[2]}`, quote: m[0].trim() };
   if ((m = /\b(?:last|past|previous|prior|trailing|rolling|over|across)\s+(?:the\s+|a\s+)?(?:last\s+|past\s+)?(\d+)[- ]?(day|hour|week|month)s?\b/.exec(t))) {
     const per = { day: 1440, hour: 60, week: 10080, month: 43200 }[m[2]];

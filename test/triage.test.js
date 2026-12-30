@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answerTriage, facts, stated, around, weigh, records, readNvd, readKev, readOrg } from '../src/triage.js';
+import { vectorScore, answerTriage, facts, stated, around, weigh, records, readNvd, readKev, readOrg } from '../src/triage.js';
 import { httpFact } from '../src/httpfacts.js';
 
 const R = { 'CVE-2024-0001': [9.8, 0.02], 'CVE-2024-0002': [7.5, 0.97], 'CVE-2024-0003': [5.4, 0.001], 'CVE-2021-44228': [10, 0.9999] };
@@ -58,3 +58,14 @@ test('a scan that names a package but no CVE number is looked up', async () => {
 test('where the findings sit is kept when the same sentence also gives the ranking words', async () => {
   const a = await answerTriage({ question: 'Rank these findings on our internet-facing storefront by exploitability and business impact, and say why. - CVE-2023-5905: export plugin - CVE-2024-8912: Looker' }, { fetchKev: async () => ({ day: '2026-12-01', of: {} }), fetchRecords: async (ids) => ({ out: new Map(ids.map((i) => [i, { id: i, cvss: 8.1, version: '3.1', by: 'NVD', epss: 0.007, text: 'x' }])), miss: [] }) }); assert.match(a.answer, /internet-facing/); assert.doesNotMatch(a.answer, /backlog/);
 });
+
+test('findings told in sentences are ranked, and CVE numbers they do not name are left out', async () => {
+  const a = await ask('Our core banking application has a deserialization CVE (CVSS 9.8). It is not exposed to the internet, only on the corporate intranet. Meanwhile, our public mobile app backend has a CVE for an authorization bypass (CVSS 7.1). The first has no active exploit, the second is being used in a coordinated attack. Rank them.', 'CVE-2024-0001, CVE-2024-0002');
+  assert.deepEqual(a.order, ['public mobile app backend', 'core banking application']); assert.match(a.answer, /CVE-2024-0001, CVE-2024-0002\) are not named in it, so they were not used/); assert.equal(a.cve_id, null);
+  assert.equal((await ask('Which of these goes first?', 'CVE-2024-0001, CVE-2024-0002')).first, 'CVE-2024-0002');
+});
+test('a CVSS vector is scored by the published formula', async () => {
+  assert.equal(vectorScore('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H'), 9.8); assert.equal(vectorScore('CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H'), 10); assert.equal(vectorScore('CVSS:3.1/AV:N/AC:L/PR:N/UI:R/S:C/C:L/I:L/A:N'), 6.1); assert.equal(vectorScore('CVSS:3.1/AV:L/AC:L/PR:L/UI:N/S:U/C:H/I:H/A:H'), 7.8); assert.equal(vectorScore('CVSS:3.1/AV:N'), null);
+  const a = await ask('Rank these. A: the payments API (internet-facing), CVSS v3.1 vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H, no known exploitation. B: the VPN gateway (internet-facing), CVSS v3.1 vector CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N, listed in the CISA Known Exploited Vulnerabilities catalogue.'); assert.match(a.first, /^B: the VPN gateway/); assert.match(a.answer, /worked out from its vector/);
+});
+test('CVSS multiplied by EPSS is worked out on the figures given', async () => { const a = await ask('Order by CVSS multiplied by EPSS: CVE-2024-0001 (CVSS 6.3, EPSS 0.30%), CVE-2024-0003 (CVSS 7.8, EPSS 0.13%), CVE-2024-0002 (CVSS 4.6, EPSS 0.17%)'); assert.deepEqual(a.order, ['CVE-2024-0001', 'CVE-2024-0003', 'CVE-2024-0002']); assert.match(a.answer, /6\.3 × 0\.3% = 0\.0189/); });

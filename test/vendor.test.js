@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { answerVendor, readVendor, parseLists, abnOk, acnOk, gbVatOk, ibanOk, leiOk, legal } from '../src/vendor.js';
+import { payRisk, answerVendor, readVendor, parseLists, abnOk, acnOk, gbVatOk, ibanOk, leiOk, legal } from '../src/vendor.js';
 
 const LISTS = { ...parseLists({ sdn: '36,"AEROCARIBBEAN AIRLINES",-0- ,"CUBA",-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- ,-0- \n77,"ORION SHIPPING LLC",-0- ,"SDGT] [IFSR",-0- ,-0- ', alt: '77,5,"aka","ORION LINES",-0- ', un: '<L><ENTITY><FIRST_NAME>NORTH TRADE BANK</FIRST_NAME><REFERENCE_NUMBER>KPe.1</REFERENCE_NUMBER><UN_LIST_TYPE>DPRK</UN_LIST_TYPE><ENTITY_ALIAS><ALIAS_NAME>NTB</ALIAS_NAME></ENTITY_ALIAS></ENTITY></L>' }), read: '2026-12-29' };
 const lei = (id, name, country, no, status = 'ACTIVE') => ({ attributes: { lei: id, entity: { legalName: { name }, status, registeredAs: no, legalAddress: { addressLines: ['1 High St'], city: 'Town', postalCode: '1', country } }, registration: { status: 'ISSUED' } } });
@@ -61,3 +61,5 @@ test('a company with no LEI is looked up in its own country\'s register', async 
 });
 
 test('a VAT number near the word bank is still a VAT number', () => { const v = readVendor({ question: 'Are the tax and bank identifiers valid?', vendor: 'Aurora Wholesale Limited', vat_number: 'GB195225354' }); assert.equal(v.iban, null); assert.equal(v.vat.land, 'GB'); });
+
+test('a payee that is not the company on the contract is a high risk', () => { assert.match(payRisk('A vendor requests wire payment to a bank account in the Cayman Islands held under a different beneficiary name than the US Delaware LLC that signed.').answer, /^HIGH RISK: do not pay/); assert.equal(payRisk('Is Acme Ltd a different company from Acme Inc?'), null); assert.equal(payRisk('Check the bank account of Acme Ltd'), null); });

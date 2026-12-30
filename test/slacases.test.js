@@ -51,3 +51,10 @@ test('the downtime a target allows is not an outage, and pre-announced maintenan
   assert.equal(a.compliant, true); assert.equal(a.uptime_pct, 99.9686);
   assert.equal(ask('Contract allows 43.2 minutes of downtime a month (99.9%). In a 30-day month the portal was down 51 minutes.').uptime_pct, 99.8819);
 });
+
+test('a percentile is read from the list, a receipt is not a reply, and unanswered tickets count as missed', () => {
+  const p = slaCase('SLA: 95th-percentile response under 300 ms, nearest-rank method. 20 sampled requests, in ms: 120, 135, 128, 142, 150, 133, 160, 171, 139, 145, 155, 168, 149, 137, 158, 162, 144, 152, 310, 2400.'); assert.equal(p.compliant, false); assert.equal(p.checks[0].actual, 310);
+  assert.equal(slaCase('p90 under 300 ms by linear interpolation. 5 requests, in ms: 100, 120, 130, 140, 900.'), null); assert.equal(slaCase('p95 under 300 ms. 9 requests, in ms: 100, 120, 130, 140, 900.'), null);
+  const h = slaCase('P1 SLA (15-min first response, 24/7): Ticket opened 2026-12-16 02:10Z; automated bot reply sent at 02:10Z; first human engineer triage sent at 02:38Z.'); assert.equal(h.checks[0].actual_minutes, 28); assert.equal(h.compliant, false);
+  const u = slaCase('The team handled 360 tickets in January 2026. First replies came late on 7, and another 13 were closed without any reply. Late and unanswered tickets both miss the one-hour promise. The SLA asks for 98%.'); assert.equal(u.checks[0].share_pct, 94.4444); assert.equal(u.compliant, false);
+});

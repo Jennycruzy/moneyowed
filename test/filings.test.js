@@ -75,3 +75,8 @@ test('several companies are each looked up and put in order', async () => {
 });
 test('"the year to" a date is the twelve months before it', () => { const a = readAsk({ question: 'The list was read on 24 December 2026. 10-K filings in the year to 24 December 2026?' }, new Date('2026-12-29T00:00:00Z')); assert.equal(a.from, '2025-12-24'); assert.equal(a.to, '2026-12-24'); });
 test('"since" a month starts on its first day, "after" it on the next month', () => { const f = (x) => readAsk({ question: `Apple 10-K filings ${x}` }, new Date('2026-12-30T00:00:00Z')); assert.equal(f('since Oct 2025').from, '2025-10-01'); assert.equal(f('since Oct 2025').fiscal, null); assert.equal(f('after December 2025').from, '2026-01-01'); });
+
+test('a newer quarterly report is seen before a company is called behind', async () => {
+  const a = await ask('Tesla (TSLA): annual 10-K filing status?'); assert.match(a.answer, /^CURRENT as of/); assert.doesNotMatch(a.answer, /BEHIND/); assert.match(a.answer, /newest periodic report is the 10-Q/);
+  assert.match((await ask('Quick check before I update the tracker: has the latest 10-K been filed?', { entity: 'Ticker TSLA' })).answer, /Tesla/);
+});

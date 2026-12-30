@@ -196,6 +196,33 @@ export function elapsedCase(t) {
   return done([{ check: 'time', met, actual_minutes: took, limit_minutes: lims[0] }], [`it took ${say(took)}${off ? ` (${say(all)} from start to finish, less ${say(off)} of waiting that does not count)` : ''} against a limit of ${say(lims[0])}, ${met ? `${say(lims[0] - took)} to spare` : `${say(took - lims[0])} over`}`]);
 }
 
+// "95th-percentile response under 300 ms, nearest-rank method. 20 sampled requests, in ms: 120, 135, ..."
+export function percentileCase(t) {
+  const p = /\b(\d{2}(?:\.\d+)?)(?:th|st|nd|rd)?[- ]percentile\b|\bp(\d{2}(?:\.\d+)?)\b/i.exec(t), lim = /\b(under|below|less than|within|at most|no more than|max(?:imum)?(?: of)?|<=?|≤)\s*(\d[\d,]*(?:\.\d+)?)\s*(ms|milliseconds|s|seconds)\b/i.exec(t), list = /\b(?:in\s+|\()(ms|milliseconds|s|seconds)\)?\s*:\s*((?:\d+(?:\.\d+)?\s*,\s*(?:and\s+)?){4,}\d+(?:\.\d+)?)/i.exec(t);
+  if (!p || !lim || !list || /\b(?:interpolat\w*|exclud\w*|ignor\w*|discard\w*|outliers?)\b/i.test(t)) return null;
+  const ms = (v, u) => n(v) * (/^m/i.test(u) ? 1 : 1000), all = list[2].match(/\d+(?:\.\d+)?/g).map((x) => ms(x, list[1])).sort((a, b) => a - b), said = /\b(\d+)\s+(?:[a-z]+\s+){0,2}(?:requests?|samples?|calls?|readings?|measurements?)\b/i.exec(t); if (said && +said[1] !== all.length) return null;
+  const q = +(p[1] ?? p[2]), rank = Math.ceil(q / 100 * all.length - 1e-9), v = all[rank - 1], limit = ms(lim[2], lim[3]), met = /most|more|max|=|≤|within/i.test(lim[1]) ? v <= limit : v < limit, over = all.filter((x) => x > limit).length;
+  return done([{ check: 'latency', met, actual: v, limit, percentile: q }], [`the ${q}th percentile is ${v} ms (nearest rank: number ${rank} of ${all.length} in order) against a limit of ${limit} ms, ${met ? 'met' : `missed by ${r4(v - limit)} ms`}; ${over} of ${all.length} ${over === 1 ? 'was' : 'were'} over the limit`]);
+}
+
+// "handled 360 tickets. First replies came late on 7, and another 13 were closed without any reply. Late and unanswered both miss"
+export function unansweredCase(t) {
+  const total = new RegExp(`\\b(?:handled|received|took|logged|had|processed)\\s+(\\d[\\d,]*)\\s+${THING}\\b`, 'i').exec(t), late = /\blate\s+(?:on|for|in)\s+(\d[\d,]*)\b|\b(\d[\d,]*)\s+(?:\w+\s+)?(?:were|was|came|got a)\s+(?:answered\s+)?late\b/i.exec(t), none = /\b(\d[\d,]*)\s+(?:\w+\s+)?(?:were\s+|was\s+|got\s+|had\s+)?(?:closed\s+|left\s+)?(?:without|with no|no)\s+(?:any\s+|an?\s+)?(?:first\s+)?(?:repl(?:y|ies)|responses?|answers?)\b/i.exec(t);
+  if (!total || !late || !none || !/\bunanswered\b[^.;]{0,40}\b(?:miss|fail|breach|count)\w*\b/i.test(t) || /\bunanswered\b[^.;]{0,30}\b(?:do|does|are|is) not\b/i.test(t)) return null;
+  const pcts = [...new Set((t.match(/\d{1,3}(?:\.\d+)?(?=\s*%)/g) || []).map(Number))]; if (pcts.length !== 1) return null;
+  const all = n(total[1]), a = n(late[1] ?? late[2]), b = n(none[1]), ok = all - a - b; if (ok < 0) return null; const share = r4(ok / all * 100), met = ok / all * 100 + 1e-9 >= pcts[0];
+  return done([{ check: 'share', met, share_pct: share, target_pct: pcts[0] }], [`${ok} of ${all} were answered on time (${all} less ${a} late and ${b} never answered), which is ${share}% against a ${pcts[0]}% target`], { sla_target_pct: pcts[0] });
+}
+
+// a bot's receipt is not a reply: the clock runs from opening to the first person
+export function humanReplyCase(t) {
+  if (!/\b(?:automat(?:ed|ic)|auto-?(?:reply|response)|bot)\b/i.test(t) || /\b(?:automated|automatic|auto-?repl\w*|bot)\b[^.;]{0,50}\bcounts?\b/i.test(t) || /\b(?:business|working) hours?\b/i.test(t)) return null;
+  const T = '(?:(\\d{4}-\\d{2}-\\d{2})[T ])?(\\d{1,2}):(\\d{2})\\s*(?:Z|UTC|GMT)?', at = (w) => new RegExp(`\\b${w}\\b[^.;]{0,50}?${T}`, 'i').exec(t), open = at('(?:opened|raised|created|logged)'), man = at('(?:human|engineer|agent|person)'), lim = new RegExp(`(\\d+)\\s*-?\\s*${UNIT}\\s+(?:first[- ])?(?:response|reply)\\b|\\b(?:first[- ])?(?:response|reply)\\b[^.;\\d]{0,25}(?:within|in|under|of|:)\\s*(\\d+)\\s*-?\\s*${UNIT}\\b`, 'i').exec(t); if (!open || !man || !lim) return null;
+  const m = (x) => (x[1] ? Date.parse(x[1]) / 6e4 : 0) + +x[2] * 60 + +x[3]; let took = m(man) - m(open); if (open[1] && man[1]) { if (took < 0) return null; } else took = (+man[2] * 60 + +man[3] - +open[2] * 60 - +open[3] + 1440) % 1440;
+  const limit = lim[1] ? toMin(lim[1], lim[2]) : toMin(lim[3], lim[4]), met = took <= limit;
+  return done([{ check: 'response', met, actual_minutes: took, limit_minutes: limit }], [`the first reply by a person came after ${say(took)} against a limit of ${say(limit)}, ${met ? 'met' : `missed by ${say(took - limit)}`}. The automated receipt is not counted as a response, because it starts no work; only a contract that says so would count it`]);
+}
+
 // two servers that share the load: the service is down only while both are, or whenever either is
 export function pairCase(t) {
   const only = /\b(?:down|offline|unavailable|out|an outage)\s+only\s+(?:while|when|if|during)\b[^.;]{0,40}\b(?:both|all|together|same time)\b|\bonly\b[^.;]{0,40}\bboth\b[^.;]{0,40}\b(?:down|offline|unavailable)\b|\bup\s+(?:while|when|if|as long as)\b[^.;]{0,20}\b(?:either|at least one|any)\b/i.test(t), either = /\b(?:needs?|requires?|depends? on)\s+both\b|\bup\s+only\s+(?:while|when|if)\s+both\b|\bdown\s+(?:while|when|whenever|if)\s+either\b/i.test(t); if (only === either) return null;
@@ -208,6 +235,6 @@ export function pairCase(t) {
 
 export function slaCase(question) {
   const t = String(question || '').replace(/[`*]/g, '').replace(/\s+/g, ' ').trim().slice(0, 6000);
-  for (const f of [repeatBreachCase, cutoffCase, pairCase, elapsedCase, listedTimesCase, shareWithinCase, clockCase, dailyCase, pausedCase, limitsCase, countedShareCase]) { const a = f(t); if (a) return a; }
+  for (const f of [percentileCase, unansweredCase, humanReplyCase, repeatBreachCase, cutoffCase, pairCase, elapsedCase, listedTimesCase, shareWithinCase, clockCase, dailyCase, pausedCase, limitsCase, countedShareCase]) { const a = f(t); if (a) return a; }
   return null;
 }

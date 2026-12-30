@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { checkOrder, awardIn } from '../src/pocheck.js';
+import { splitOrders, checkOrder, awardIn } from '../src/pocheck.js';
 
 const AWARD = { id: 'W912AB24C0007', supplier: 'HARBOUR LIGHT SYSTEMS, LLC', amount: 412500.5, agency: 'Department of Defense', office: 'Department of the Army', start: '2024-02-01', end: '2025-01-31', desc: 'PIER LIGHTING', url: 'https://www.usaspending.gov/award/x' };
 const lookup = async (id) => (id === AWARD.id ? AWARD : null);
@@ -148,4 +148,9 @@ test('an invoice set beside a quoted record is held to the order amount on it, n
   // the amount can also arrive as a field of the request
   assert.equal((await checkOrder({ ...p, amount: '350', question: 'Verify this order against the record. ' + rec }, none)).status, 'record_mismatch');
   assert.equal((await checkOrder({ po_number: 'PO-5001', vendor: 'Acme Tools Inc.', amount: '300', question: 'Verify this order against the record. ' + rec }, none)).status, 'matches_record');
+});
+
+test('orders split to stay under a limit are judged together', () => {
+  const a = splitOrders('Manager approval limit is $5,000. Three POs ($4,900, $4,900, $4,900) are issued on the same day to the same vendor for sequential parts of one engagement.'); assert.equal(a.verified, false); assert.equal(a.amount, 14700); assert.match(a.answer, /USD 9,700 over it/);
+  assert.equal(splitOrders('Approval limit is $5,000. Two POs ($1,000, $900) to the same vendor on the same day.'), null); assert.equal(splitOrders('Approval limit is $5,000. Two POs ($4,900, $4,800) to different vendors.'), null);
 });

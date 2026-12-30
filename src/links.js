@@ -3,7 +3,7 @@
 // AUD, dates and the notice number, with a link to the record. Nothing is estimated and no language model is used.
 // A notice that was amended counts once, at its latest published value.
 import { compareQuotes } from './quotes.js';
-import { awardIn, checkOrder, checkStated } from './pocheck.js';
+import { awardIn, checkOrder, checkStated, splitOrders } from './pocheck.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -308,6 +308,7 @@ export async function answerLinks(reg, q = {}, opts = {}) {
   const organisation = String(q.organisation || q.organization || q.company || '').trim() || (named2?.link || named2?.unlinked ? named2.name : '') || organisationIn(question) || (po ? '' : String(q.vendor || '').trim() || named2?.name || '');
   // an order question that happens to name a company is an order check, not a list of links
   const named = Boolean(String(q.organisation || q.organization || q.company || '').trim());
+  const split = splitOrders(question); if (split) return { ...split, po_number: po || null, vendor: String(q.vendor || '').trim() || null };
   const quotes = !po && compareQuotes(question); if (quotes) return quotes;
   const order = po || (!named && (awardIn(question) || /\b(?:PO|BPO|purchase order)\b[\s#:.-]*[A-Z0-9-]*\d/i.test(question) || checkStated(question, {}, { figuresOnly: true })));
   if (organisation && !order) {

@@ -36,3 +36,10 @@ test('a question about one alert is answered with yes or no for that version', a
   const a = await run('Dependabot raised CVE-2021-2333 on lodash 4.17.15. Is the alert valid?', { ask: async () => [V('GHSA-a', 'HIGH', '4.17.21', 'lodash', { aliases: ['CVE-2021-2333'] })] }); assert.match(a.answer, /^YES, THE ALERT IS VALID: lodash 4\.17\.15/); assert.match(a.answer, /fixed in 4\.17\.21/); assert.match((await run('CVE-2020-9999 on lodash 4.17.15: false positive?')).answer, /^NO MATCH/); assert.doesNotMatch((await run('CVE-2021-2333 on lodash 4.17.15 valid?', { ask: async () => { throw new Error('x'); } })).answer, /ALERT IS VALID|NO MATCH/);
 });
 test('a verdict rule in the question is followed', async () => { const q = (v) => `Review npm package lodash@${v}. Verdict rule: 0 advisory = Secure; 1 to 4 = Needs changes; 5 or more = Insecure.`; assert.match((await run(q('4.17.15'))).answer, /^VERDICT: Needs changes\. lodash 4\.17\.15 \(npm\) has 1 OSV advisory, most severe first: GHSA-a \/ CVE-2021-1/); assert.match((await run(q('1.0.0').replace('lodash', 'clean'))).answer, /^VERDICT: Secure/); });
+
+test('faults told in words: reflected CORS, a CSRF check by form type, public invoices, a fetched user address', () => {
+  const ids = (t) => weakIn(t).map((x) => x.id);
+  assert.ok(ids("origin=req.headers['Origin']; res.headers['Access-Control-Allow-Origin']=origin; res.headers['Access-Control-Allow-Credentials']='true'").includes('CWE-942')); assert.ok(!ids("res.headers['Access-Control-Allow-Origin']='https://a.example'; res.headers['Access-Control-Allow-Credentials']='true'").includes('CWE-942'));
+  assert.ok(ids('CSRF protection exclusively by checking that Content-Type starts with text/plain').includes('CWE-352')); assert.ok(ids('resp = requests.get(user_supplied_url, timeout=5)').includes('CWE-918')); assert.deepEqual(ids('resp = requests.get("https://api.example.com/users", timeout=5)'), []);
+  assert.deepEqual(ids('An S3 bucket with customer invoices is set public-read; object names are sequential invoice numbers.'), ['CWE-732', 'CWE-340']); assert.deepEqual(ids('The S3 bucket with customer invoices is not public.'), []);
+});
