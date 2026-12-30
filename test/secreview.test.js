@@ -43,3 +43,8 @@ test('faults told in words: reflected CORS, a CSRF check by form type, public in
   assert.ok(ids('CSRF protection exclusively by checking that Content-Type starts with text/plain').includes('CWE-352')); assert.ok(ids('resp = requests.get(user_supplied_url, timeout=5)').includes('CWE-918')); assert.deepEqual(ids('resp = requests.get("https://api.example.com/users", timeout=5)'), []);
   assert.deepEqual(ids('An S3 bucket with customer invoices is set public-read; object names are sequential invoice numbers.'), ['CWE-732', 'CWE-340']); assert.deepEqual(ids('The S3 bucket with customer invoices is not public.'), []);
 });
+test('faults told in ordinary words are found, and their safe counterparts are not', () => {
+  const ids = (t) => weakIn(t).map((x) => x.id);
+  assert.deepEqual(ids('Our API sends back whatever Origin header the caller gives and sets Access-Control-Allow-Credentials: true.'), ['CWE-942']); assert.deepEqual(ids('Our service fetches whatever link a user pastes.'), ['CWE-918']); assert.deepEqual(ids('Our S3 bucket is public and holds customer invoices named invoice-0001.pdf, invoice-0002.pdf.'), ['CWE-732', 'CWE-340']);
+  for (const t of ['Our API reflects the Origin only if it is on an allowlist, with Access-Control-Allow-Credentials: true.', 'The browser opens any link the user pastes.', 'Our public bucket has no customer records in it, only logos.', 'The API returns the Origin of each order to the customer. It allows cookies.']) assert.deepEqual(ids(t), [], t);
+});

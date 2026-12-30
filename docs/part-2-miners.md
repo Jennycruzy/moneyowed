@@ -2,7 +2,22 @@
 
 When a company is hit by an outage or a cyber incident, an analyst needs eighteen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, whether the software in use has known flaws, whether an address in the logs is a known attacker, whether a link is a phishing trap, and whether the supplier's invoice ties out. Each miner answers one of them.
 
-All eighteen are plain code over public records or the figures in the question. No language model is called. When the record cannot answer, the answer says so.
+All eighteen are plain code over public records or the figures in the question, with no language model, so the same facts always get the same answer and every figure can be traced to its source. When the record cannot answer, the answer says so.
+
+**Results in Telegraph's own scoring** (30 December 2026, 1 is the top score):
+
+| Miner | Round | Score |
+|---|---|---|
+| 7763 CVE record | 313 and 314 | 1.0 in both |
+| 7770 DNS, 7771 certificates | 313 | 1.0 each |
+| 7780 payment number | 314 | 0.9999 |
+| 7116 supplier links | 314 | 0.9994, ranked 1st |
+| 7775 security review | 314 | 0.9901 |
+| 7115 SLA terms | 314 | 0.9619, ranked 3rd |
+| 7777 link check | 314 | 0.9574 |
+| 7764 email spoofing | 314 | 0.9186, ranked 2nd |
+
+Scores for every round are public: `https://devnode.telegraphprotocol.com/scores?miner=<slug>&intent=<intent>&limit=100`.
 
 | Miner | Answers | Telegraph intent | Endpoint | Registration |
 |---|---|---|---|---|
@@ -43,6 +58,7 @@ curl -sG $B/filings --data-urlencode "question=Has Tesla filed its latest 10-Q, 
 - Read live from the SEC's open data for each question; the code is [src/filings.js](../src/filings.js), its tests [test/filings.test.js](../test/filings.test.js).
 - Figures come from the tagged data of that one filing, beside the same period a year earlier. A figure that is not tagged is named as missing.
 - "No" means EDGAR lists no such filing at the time shown, and the latest one that is listed is given. "The year to" a date means the twelve months before it. "Since" a month starts on its first day. If the SEC does not answer, the reply is an error, never a "no".
+- **"Is this company up to date with its reports?"** is judged on its newest 10-K or 10-Q, whichever is later, against the date the next one is due. The answer is `CURRENT` or `BEHIND`, with the accession number and, when asked for, the CIK.
 - An incident reported under item 8.01 instead of 1.05 is not counted, and the answer says so. The text of a filing is not read; the link is given.
 - A filing with another regulator (ASX, Companies House and others) is outside this record, and the answer says so.
 
@@ -74,6 +90,10 @@ curl -sG $B/triage --data-urlencode "question=We can only patch two this week: L
 - CVSS is the NVD primary score. When NVD has none, or does not answer, the vendor's or the CVE record's score is given and named as such.
 - Known exploitation and ransomware use come from the CISA KEV catalogue, the chance of exploitation from FIRST EPSS.
 - One fixed rule, in [src/triage.js](../src/triage.js) (tests in [test/triage.test.js](../test/triage.test.js)): known exploitation weighs most, then exposure, asset value, EPSS and CVSS. An order by CVSS or EPSS alone is given when asked for.
+- **Findings described in ordinary sentences**, with no CVE number, are ranked on their own facts. A closing sentence such as "the shop flaw is being exploited" is read as being about the shop.
+- **A CVSS vector is turned into its score** by the published CVSS 3.1 formula, and the answer says that the score was worked out.
+- **CVSS multiplied by EPSS**, when that is the order asked for, is worked out for each finding and shown.
+- CVE numbers sent beside a question that describes other findings are named and left out, so they never displace the findings asked about.
 - Where a system sits (internet-facing, internal, not in use) is taken from the question. When it is not stated, the answer says that it would change the order.
 - A scan report that names a package and version but no CVE number is looked up in OSV: the flaws of the kind it describes are ranked, or the answer says that none is listed.
 - A CVE with no record is named and never scored. The miner does not scan systems.
@@ -103,6 +123,7 @@ curl -sG $B/email-security --data-urlencode "question=Genuine? From: billing@str
 - DKIM selectors cannot be listed from outside: twenty common ones, or the one named in the question, are tried, and the answer says so.
 - An SPF or DKIM pass that belongs to another domain is reported as proving nothing about the sender.
 - A message described in words is judged by its signs: a lookalike or wrong sender domain, replies sent elsewhere, a file that can run code, a link to a bare IP address, a change of bank details, pressure to act. Each sign is listed, and so is what an SPF or DKIM pass does not prove.
+- **A display name that claims a government body** (for example Federal Student Aid) is held against the domains that body really writes from. A different address is `HIGH RISK of phishing`, with the right domains named.
 - It does not open attachments or follow links. The code is [src/mailsec.js](../src/mailsec.js).
 
 ## What does the official register say?
@@ -118,6 +139,7 @@ curl -sG $B/registry --data-urlencode "question=Does company number 09740322 bel
 - A company with its address in one country and its law in another (Ferrari N.V.: Italy and the Netherlands) is found by either.
 - National registers: United Kingdom, Ireland, Norway, France, Finland, the Czech Republic, Slovakia, Poland, Estonia, Latvia, Switzerland, Singapore, Canada (federal) and Brazil. US states: New York, Texas, Colorado, Connecticut and Oregon. Every other country is read from the LEI register (GLEIF), which holds only companies that have an LEI.
 - The UK register is the free monthly file of Companies House, loaded by [src/ukregister.py](../src/ukregister.py). Its public page is read for directors, owners and dissolved companies.
+- For Norway the answer also gives the legal form code and the municipality with its number.
 - "Tesla, Inc." is not "Tesla Holdings, LLC": the legal ending and words such as Holdings must agree. Several companies with one name are listed and none is picked.
 - A lapsed LEI entry alone does not show that a company is active, and the answer says so.
 - The code is [src/registry.js](../src/registry.js), its tests [test/registry.test.js](../test/registry.test.js).
@@ -151,9 +173,10 @@ curl -sG $B/security-review --data-urlencode "question=Scan these dependencies f
 - Forms that are right (a constant-time comparison, SQL values passed apart from the text, a safe YAML loader) are named as right.
 - A version published with harmful code in it is to be removed, not updated, and the answer says that.
 - **Code and settings** in the question are held against fixed rules, each with its CWE number and a fix. A key that is found is never repeated in the answer.
+- **Faults described in words** are recognised without any code: a CORS reply that sends back any caller's Origin with credentials, a CSRF check that relies on the content type, private records in public storage, file names that can be counted up, and a server that fetches any address a user gives it (SSRF). The safe forms, such as an Origin checked against an allowlist, are not flagged.
 - **A site** gets one ordinary request, and the protective headers it did not send are listed.
 - Verdicts: `fail` (something critical or high), `warn`, `pass`, `no_finding` (no rule matched, which does not show that code is safe) and `not_reviewed`.
-- Limits: this is not a full audit, and server software such as nginx is not covered by the package check.
+- Scope: the package check covers the eight systems above, not server software such as nginx, and the fixed rules do not replace a full audit.
 
 Code: [src/secreview.js](../src/secreview.js). Tests: [test/secreview.test.js](../test/secreview.test.js).
 
@@ -201,6 +224,7 @@ curl -sG $B/vendor --data-urlencode "question=Vet Microsoft Corporation (EIN 91-
 
 - Each point ends as passed, failed or not checked, with the reason. "Not checked" is never shown as clear.
 - The second example fails: the number is valid but belongs to another company.
+- **A payee that is not the company on the contract** is stopped: a named account holder that differs fails the bank check, and a mismatch described in words is `HIGH RISK: do not pay`, with the steps to take before any payment. An account in an offshore centre is pointed out as a further sign.
 - A bare name, or a name several companies share, never counts as confirmation.
 - The code is [src/vendor.js](../src/vendor.js), its tests [test/vendor.test.js](../test/vendor.test.js). The service's own log keeps no vendor name, tax number or account.
 
@@ -361,9 +385,10 @@ It fails if a quote is no longer on its page. A page that refuses the request is
 **To add a company link,** add a row to `links/companies.json` (buyer, supplier, what is supplied, date or `null`, publisher, page, exact quote) and run the checker. No code change is needed.
 
 **Limits**
-- Company links are what was found published, not a full supplier list. Some are several years old, and an ended deal may not have been announced. Deals known to have ended are left out (Coles and Palantir). Every date is shown.
+- Company links are the ones someone has published, each with its date, so the reader can judge its age. Deals known to have ended are left out (Coles and Palantir).
 - The federal register covers Australian Government agencies and their suppliers only.
 - A link shows two organisations are connected. It does not show that an incident at one harmed the other.
+- **Orders split to stay under an approval limit** are judged together: three orders of USD 4,900 to one supplier on one day, against a limit of USD 5,000, are `split_order`, USD 9,700 over. Amounts in different currencies are never added.
 - **An order export** in the question, with commas or semicolons, is added up line by line and held against its approval limit and budget. **Supplier quotes** are brought to one unit and compared.
 
 ## 7141: provider record
@@ -377,6 +402,7 @@ It fails if a quote is no longer on its page. A page that refuses the request is
 - **A region is never borrowed.** An incident that names no region is reported apart.
 - **Outside the record's dates** the answer is "not known".
 - **A question with only a web address** gets a live check of that address, with the time it was made. When asked for, the answer adds the remote IP address and the times for the name lookup, connection and TLS handshake.
+- **Probes that alternate between success and failure** are reported as degraded and flapping, with what to check first.
 - **Minutes down in several regions**, given in the question, are counted by the rule stated there and held against the goal.
 
 ## 7142: outage history
@@ -386,6 +412,7 @@ It fails if a quote is no longer on its page. A page that refuses the request is
 **Returns** the number of closed incidents, the median, the 90th percentile (only with 10 or more), the longest with its link, and how many ran past 1 hour, 4 hours, 24 hours, 7 days and 30 days.
 
 Open incidents, scheduled maintenance and notices posted later with no length are left out and counted. These are lengths of past incidents, not a forecast.
+- **A GraphQL reply with an `errors` entry** is degraded, or unhealthy when `data` is null, although its status is HTTP 200.
 - **One probe result** in the question ("GET /health -> HTTP 502") is judged as given: healthy, unhealthy or not confirmed.
 
 ## 7115: SLA terms
@@ -393,6 +420,19 @@ Open incidents, scheduled maintenance and notices posted later with no length ar
 **Input:** the complete `question`, with its figures. `detail=full` adds the working, the assumptions and the missing facts.
 
 It handles uptime targets, one or several outages, excluded maintenance, response and resolution limits, and shares such as "182 of 200 tickets in time". If a needed figure is missing, `compliant` is `null` and the answer names the figure.
+
+- **Percentile targets** (p95, p99) are worked out from the listed readings by nearest rank, and the answer shows which reading decided it.
+- **An automatic receipt is not a reply.** With a first-response limit, the clock runs until a person answers.
+- **Tickets nobody answered** count as missed, unless the question says that they do not.
+
+```bash
+curl -sG $B/sla-terms --data-urlencode "question=SLA: 98% of tickets answered on time. 360 tickets, 7 answered late, 13 never answered. Met?"
+# SLA NOT MET: 340 of 360 were answered on time, which is 94.4444% against a 98% target.
+curl -sG $B/triage --data-urlencode "question=We have an SQL injection in our public shop (CVSS 8.1) and a CVSS 9.1 flaw in the internal wiki. The shop flaw is being exploited. Which first?"
+# FIRST: public shop, although its CVSS is lower, because it is already being exploited.
+curl -sG $B/links --data-urlencode "question=Three purchase orders of USD 4,900 each were raised on the same day to the same supplier. The approval limit is USD 5,000. Should they be approved?"
+# NOT VERIFIED: this is a split order, USD 14,700 together, USD 9,700 over the limit.
+```
 
 ## When a question brings its own readings
 
@@ -490,4 +530,4 @@ A source that does not answer is named in the reply. It is never read as "no" or
 
 ## Entry tests
 
-Telegraph asks a new miner up to five questions and needs three good answers. 7116, 7141, 7142, 7716, 7761, 7762, 7763, 7764, 7765, 7770, 7771, 7775, 7777, 7778 and 7780 have passed. 7764 passed on its second try and 7776 has not passed yet: after a miss, the answers are corrected and the same registration is updated (`update_tx` in its record). 7115 and 7723 were let in without being graded, because Telegraph could not grade them within 24 hours.
+Telegraph asks a new miner up to five questions and needs three good answers. **Fifteen have passed:** 7116, 7141, 7142, 7716, 7761, 7762, 7763, 7764, 7765, 7770, 7771, 7775, 7777, 7778 and 7780. 7115 and 7723 are live as well, which makes seventeen serving on Telegraph; 7776 is registered and answers at its address. When a definition is improved, the same registration is updated and the transaction is kept as `update_tx` in its record.

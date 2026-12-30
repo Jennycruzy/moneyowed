@@ -154,3 +154,7 @@ test('orders split to stay under a limit are judged together', () => {
   const a = splitOrders('Manager approval limit is $5,000. Three POs ($4,900, $4,900, $4,900) are issued on the same day to the same vendor for sequential parts of one engagement.'); assert.equal(a.verified, false); assert.equal(a.amount, 14700); assert.match(a.answer, /USD 9,700 over it/);
   assert.equal(splitOrders('Approval limit is $5,000. Two POs ($1,000, $900) to the same vendor on the same day.'), null); assert.equal(splitOrders('Approval limit is $5,000. Two POs ($4,900, $4,800) to different vendors.'), null);
 });
+test('split orders are read in other wordings and currencies, and two currencies are never added', () => {
+  const a = splitOrders('Three purchase orders of USD 4,900 each were raised on the same day to the same supplier. The approval limit is USD 5,000.'); assert.equal(a.amount, 14700); const b = splitOrders('Orders above A$10,000 need director approval. Two orders, A$9,500 and A$9,800, went to the same supplier the same day.'); assert.equal(b.currency, 'AUD'); assert.equal(b.amount, 19300);
+  assert.equal(splitOrders('The limit is EUR 5,000. Two purchase orders of USD 4,900 each to the same supplier.'), null); assert.equal(splitOrders('Purchase orders of $4,900 and $4,800 went to two different vendors. Limit $5,000.'), null);
+});

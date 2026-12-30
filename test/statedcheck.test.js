@@ -84,3 +84,7 @@ test('an order export with semicolons is checked line by line, with its limit an
   const { orderSheet } = await import('../src/ordersheet.js'); const q = (cap, x = '100.00') => `PO_HDR;ORD-1;Acme;S1;PRJ;sub=300.00;ship=20.00;hndl=5.00;tot=325.00 LN;SKU;ITEM;QTY;RATE;STATED_EXT 1;AB-1;Steel, Bolt;2;50.00;${x} 2;AB-2;Nut;4;50.00;200.00 MATRIX;Approved;Buyer;SIG-1;cap=${cap} BUDGET;PRJ;alloc=1000.00;encumbered=400.00`;
   const good = orderSheet(q('500.00')); assert.equal(good.ok, true, good.say); const over = orderSheet(q('300.00')); assert.equal(over.ok, false); assert.equal(over.status, 'approval_missing'); assert.match(over.say, /USD 25 over the approver's USD 300 limit.*Passed:/); assert.equal(orderSheet(q('500.00', '110.00')).status, 'arithmetic_error');
 });
+test('alternating probes and a GraphQL reply with errors are judged from the words', () => {
+  const say = (question) => answerStated({ question }, 'history')?.answer;
+  assert.match(say('Every second health probe returns 500 and the others return 200. Is the service up, down or degraded?'), /^Degraded/); assert.match(say('A GraphQL endpoint returned HTTP 200 with a non-null data entry and an errors entry. Is it healthy?'), /^Degraded, not healthy/); assert.match(say('GraphQL returned 200 with data: null and errors set. Is it healthy?'), /^Unhealthy/);
+});

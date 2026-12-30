@@ -58,3 +58,8 @@ test('a percentile is read from the list, a receipt is not a reply, and unanswer
   const h = slaCase('P1 SLA (15-min first response, 24/7): Ticket opened 2026-12-16 02:10Z; automated bot reply sent at 02:10Z; first human engineer triage sent at 02:38Z.'); assert.equal(h.checks[0].actual_minutes, 28); assert.equal(h.compliant, false);
   const u = slaCase('The team handled 360 tickets in January 2026. First replies came late on 7, and another 13 were closed without any reply. Late and unanswered tickets both miss the one-hour promise. The SLA asks for 98%.'); assert.equal(u.checks[0].share_pct, 94.4444); assert.equal(u.compliant, false);
 });
+test('replies, unanswered tickets and percentiles are read in ordinary wording', () => {
+  assert.equal(slaCase('SLA: the first reply by a person to a P1 ticket is due within 15 minutes. An automated receipt went out at 09:01, the ticket was opened at 09:00 and an engineer replied at 09:28. Met?').checks[0].actual_minutes, 28);
+  assert.equal(slaCase('SLA: 98% of tickets answered on time. 360 tickets, 7 answered late, 13 never answered. Met?').checks[0].share_pct, 94.4444); assert.equal(slaCase('Of 500 support tickets this month, 12 were answered late and 8 were never answered. The SLA is 95% on time. Met?').compliant, true);
+  assert.equal(slaCase('Target 95% within one hour. 200 tickets, 4 answered late. Unanswered tickets do not count, 3 unanswered. Met?'), null); assert.equal(slaCase('p99 must stay below 1 second. Readings (ms): 200, 210, 220, 230, 1200. Met?').compliant, false);
+});
