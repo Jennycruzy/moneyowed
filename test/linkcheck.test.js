@@ -57,3 +57,13 @@ test('safe true or false comes with its reason, and a login question gets a plai
   const c = await run('Should I type my login details into https://bradescoblack-convite.com?', { dns: async () => ({ cloudflare: false, quad9: false, exists: false }) }); assert.equal(c.verdict, 'suspicious'); assert.match(c.answer, /^NO: do not type your login details there\. The name does not even resolve now/); assert.match(c.answer, /carries the name bradesco but is not that company's own domain/);
   const d = await run('Check https://bradescoseguros.com.br for me'); assert.equal(d.verdict, 'not_listed'); const e = await run('Can I sign in at https://www.nubank.com.br ?'); assert.equal(e.verdict, 'not_listed'); assert.match(e.answer, /^NO LISTING AGAINST IT/);
 });
+
+test('a brand or a whole other address shown in front of an unrelated domain is a warning sign', async () => {
+  const { shape } = await import('../src/linkcheck.js'), w = (u) => { const h = new URL(u).hostname; return shape({ url: u, host: h, typed: u }).reduce((a, s) => a + s[0], 0); }, says = (u) => shape({ url: u, host: new URL(u).hostname, typed: u }).map((s) => s[1]).join('; ');
+  assert.ok(w('http://secure-appleid.com.verify-account.info/login') >= 40); assert.match(says('http://secure-appleid.com.verify-account.info/login'), /puts the name apple in front, but the real domain is verify-account\.info/);
+  assert.ok(w('https://paypal.com.user-settings.net/') >= 40); assert.match(says('https://paypal.com.user-settings.net/'), /paypal/);
+  assert.ok(w('https://mybank-online.com.session-check.org/auth') >= 40); assert.match(says('https://mybank-online.com.session-check.org/auth'), /shows another address \(mybank-online\.com\) in front, but the real domain is session-check\.org/);
+  assert.ok(w('https://www.amazonpay.customer-desk.info/') >= 40);
+  // a company's own names, and ordinary subdomains, carry no such sign
+  assert.ok(w('https://appleid.apple.com/') < 40); assert.ok(w('https://docs.pineapple-farm.org/') < 40); assert.ok(w('https://shop.example.co.uk/') < 40); assert.ok(w('https://www.amazon.com.mx/') < 40);
+});

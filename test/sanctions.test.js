@@ -78,3 +78,14 @@ test('a party is compared with the list entry the question names, and swapped na
   const s = swappedNames({ name: 'pierre laurent', question: "Client 'pierre laurent' (French, DOB 1992-03-03) — OFAC list has 'laurent pierre' with same DOB but first/last names swapped; decide." }); assert.equal(s.listed, 'laurent pierre'); assert.equal(s.born, '1992-03-03'); assert.match(s.say, /^TREAT IT AS A LIKELY TRUE MATCH: hold and escalate/);
   assert.equal(swappedNames({ name: 'Laurent Pierre', question: 'Is Laurent Pierre on the OFAC list?' }), null); assert.equal(swappedNames({ question: "List has 'Anna Smith', client is 'John Smith', same DOB, names swapped?" }), null);
 });
+
+test('different listed people who share a short alias are not called one party', async () => {
+  const rows = [E('uk', UK, 'SYR0409', 'individual', ['Mohammad Hassan Kanjou', 'Muhammad Hassan'], { c: ['Syria'] }), E('eu', EU, 'EU.341.63', 'individual', ['Mohammad Hassan Akhund'], { c: ['Afghanistan'] }), E('un', UN, 'TAi.002', 'individual', ['MOHAMMAD HASSAN AKHUND'], { c: ['Afghanistan'] }), E('ofac', SDN, '15590', 'individual', ['Maysar Ali Musa Abdallah AL-JUBURI', 'Muhammad Hassan'], { b: ['1976-06-01'], c: ['Iraq'] }), E('ofac', SDN, '900', 'individual', ['Viktor Petrovich Sidorenko'], { b: ['1970-03-02'] }), E('eu', EU, 'EU.900', 'individual', ['Viktor Petrovich Sidorenko'], { b: ['1970-03-02'] })];
+  const ix2 = index(rows, M), ask2 = (question) => answerScreen({ question }, { ix: ix2, now: new Date('2026-12-29T19:00:00Z') });
+  const a = await ask2('Our customer is Mohammad Al-Hassan, born 1 January 1980 in Jordan. Is there a sanctions hit?');
+  assert.match(a.answer, /closely matches \d different listed people, and each has to be ruled out by itself/); assert.doesNotMatch(a.answer, /The same party is also listed as/); assert.doesNotMatch(a.answer, /Kanjou is also listed as Maysar/);
+  assert.match(a.answer, /\(1\) .*\[[^\]]*birth date[^\]]*\] \(2\) /);
+  // one person on two lists under the same full name is still one party
+  const b = await ask2('Screen Viktor Petrovich Sidorenko against sanctions lists.'); assert.doesNotMatch(b.answer, /different listed people/); assert.match(b.answer, /US OFAC SDN/); assert.match(b.answer, /EU consolidated/);
+  const c = await ask2('Is Mohammad Hassan Akhund sanctioned?'); assert.doesNotMatch(c.answer, /different listed people/);
+});

@@ -48,3 +48,15 @@ test('the registry outweighs an old copy, and an LEI question gets the LEI stand
 test('a company whose address is abroad is found by the law it is under', async () => {
   const { inLand } = await import('../src/registry.js'), rec = (j) => ({ attributes: { lei: 'X', registration: {}, entity: { legalName: { name: 'F N.V.' }, jurisdiction: j, legalAddress: { country: 'IT' }, status: 'ACTIVE' } } }), read = async (u) => (/legalAddress/.test(u) ? { data: [] } : { data: [rec('NL'), rec('US-DE')] }); const a = await inLand('x?y=1', 'NL', 5, read); assert.equal(a.length, 1); assert.equal(a[0].name, 'F N.V.');
 });
+
+test('a lapsed LEI entry says since when, what that often means and where to settle it', async () => {
+  const s = sources(), now = new Date('2026-12-31T12:00:00Z'); s.lei.byName = async () => [G({ name: 'Gonebust AG', id: 'HRB 9', land: 'DE', place: 'DE', lei: 'X', leiState: 'LAPSED', renew: '2020-11-13' })];
+  const a = await answerRegistry({ question: 'Is Gonebust AG still an active company in Germany?' }, { sources: s, now });
+  assert.equal(a.active, null); assert.match(a.answer, /STATUS NOT CONFIRMED \(the LEI register lists it as active, but that entry has not been renewed since 13 November 2020, 6 years ago/); assert.match(a.answer, /read the company's own register, under number HRB 9: an insolvency or a strike-off is recorded there/);
+  // lapsed a few months ago: out of date, with no talk of insolvency
+  s.lei.byName = async () => [G({ name: 'Slowpay GmbH', id: 'HRB 7', land: 'DE', place: 'DE', lei: 'Y', leiState: 'LAPSED', renew: '2026-08-01' })];
+  const b = await answerRegistry({ question: 'Is Slowpay GmbH in Germany active?' }, { sources: s, now }); assert.match(b.answer, /has not been renewed since 1 August 2026, so it is out of date/); assert.doesNotMatch(b.answer, /insolvent or been merged/);
+  // a current entry keeps its plain status
+  s.lei.byName = async () => [G({ name: 'Fineco AG', id: 'HRB 5', land: 'DE', place: 'DE', lei: 'Z', leiState: 'ISSUED', renew: '2027-05-01' })];
+  const c = await answerRegistry({ question: 'Is Fineco AG in Germany active?' }, { sources: s, now }); assert.match(c.answer, /Fineco AG: ACTIVE/); assert.doesNotMatch(c.answer, /To settle it/);
+});

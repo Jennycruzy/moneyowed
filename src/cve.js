@@ -13,8 +13,10 @@ export function readAffected(d) {
   const c = d.containers?.cna || {}, out = [], seen = new Set();
   for (const a of c.affected || []) {
     const name = [a.vendor && !/^n\/a$/i.test(a.vendor) && !String(a.product || '').toLowerCase().startsWith(a.vendor.toLowerCase()) ? a.vendor : '', a.product && !/^n\/a$/i.test(a.product) ? a.product : a.packageName || ''].filter(Boolean).join(' ').trim(), says = [], ranges = [];
+    // some records give "affected before 8.4.0" with 8.4.0 in both fields, and the first affected release as "unaffected before 7.69.0"
+    const un = (a.versions || []).filter((v) => v.status === 'unaffected' && plain(v.lessThan) && (String(v.version || '').trim() === String(v.lessThan).trim() || /^0(?:\.0)*$/.test(String(v.version || '').trim()))).map((v) => String(v.lessThan).trim()), floor = un.length === 1 ? un[0] : null;
     for (const v of a.versions || []) {
-      if (v.status !== 'affected') continue; const from = String(v.version || '').trim(), lt = v.lessThan, le = v.lessThanOrEqual, ch = (v.changes || []).filter((x) => x.status === 'unaffected').map((x) => x.at), turns = (v.changes || []).filter((x) => plain(x.at)).map((x) => [x.at, x.status === 'affected']), start = plain(from) && !/^0(?:\.0)*$/.test(from) ? from : null;
+      if (v.status !== 'affected') continue; const from = String(v.version || '').trim(), lt = v.lessThan, le = v.lessThanOrEqual, ch = (v.changes || []).filter((x) => x.status === 'unaffected').map((x) => x.at), turns = (v.changes || []).filter((x) => plain(x.at)).map((x) => [x.at, x.status === 'affected']), same = !!v.lessThan && from === String(v.lessThan).trim(), start = same ? floor : plain(from) && !/^0(?:\.0)*$/.test(from) ? from : null;
       if (lt && plain(lt)) { says.push(start ? `${start} to before ${lt}` : `before ${lt}`); ranges.push({ from: start, lt, turns }); }
       else if (le && plain(le)) { says.push(start ? `${start} to ${le}` : `up to ${le}`); ranges.push({ from: start, le, turns }); }
       else if (ch.length) { says.push(`from ${from}, fixed in ${ch.join(', ')}`); ranges.push({ from: plain(from) ? from : null, turns }); }

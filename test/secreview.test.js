@@ -75,3 +75,19 @@ test('a scanner alert for the release that fixes the advisory is a false positiv
   const c = await answerReview({ question: 'Scanner flags nicegui==3.11.0 for GHSA-pq7c-x8g4-rvp6 (CVE-2026-45554). True positive?' }, { ask: async () => [{ id: 'GHSA-pq7c-x8g4-rvp6', aliases: ['CVE-2026-45554'], summary: 'NiceGUI: log-volume denial of service', affected: rec.affected, database_specific: { severity: 'MODERATE' } }], vuln: async () => rec });
   assert.equal(c.verdict, 'fail'); assert.match(c.answer, /^YES, THE ALERT IS VALID: nicegui 3\.11\.0/); assert.match(c.answer, /it is a true positive/);
 });
+
+test('a CVE record that names only the repository is followed to the advisory that names the package', async () => {
+  const cve = { id: 'CVE-2021-23337', aliases: ['GHSA-35jh-r3h4-6jhm'], affected: [{ ranges: [{ type: 'GIT', repo: 'https://github.com/lodash/lodash', events: [{ introduced: '0' }, { fixed: 'c6e281b' }], database_specific: { extracted_events: [{ source: 'CPE_RANGE', range: [{ introduced: '0' }, { fixed: '4.17.21' }] }] } }] }] };
+  const ghsa = { id: 'GHSA-35jh-r3h4-6jhm', aliases: ['CVE-2021-23337'], summary: 'Command Injection in lodash', affected: [{ package: { name: 'lodash', ecosystem: 'npm' }, ranges: [{ type: 'SEMVER', events: [{ introduced: '0' }, { fixed: '4.17.21' }] }] }] };
+  const vuln = async (id) => (id === 'CVE-2021-23337' ? cve : id === 'GHSA-35jh-r3h4-6jhm' ? ghsa : null), opt = { ask: async () => [], vuln };
+  const a = await answerReview({ question: 'Is lodash 4.17.21 affected by CVE-2021-23337?' }, opt);
+  assert.match(a.answer, /^NOT AFFECTED: lodash 4\.17\.21 carries the fix: GHSA-35jh-r3h4-6jhm \/ CVE-2021-23337 \("Command Injection in lodash"\) affects lodash before 4\.17\.21/); assert.doesNotMatch(a.answer, /another package/);
+  assert.match((await answerReview({ question: 'Does CVE-2021-23337 apply to lodash@4.17.22?' }, opt)).answer, /^NOT AFFECTED: lodash 4\.17\.22 carries the fix.*later than the fix in 4\.17\.21/);
+  assert.match((await answerReview({ question: 'Our scanner flags lodash 4.17.21 for CVE-2021-23337. Valid alert?' }, opt)).answer, /^FALSE POSITIVE for lodash 4\.17\.21: /);
+  // the advisory cannot be fetched: the repository named in the CVE record still settles it
+  const b = await answerReview({ question: 'Is lodash 4.17.21 vulnerable to CVE-2021-23337?' }, { ask: async () => [], vuln: async (id) => (id === 'CVE-2021-23337' ? cve : null) });
+  assert.match(b.answer, /^NOT AFFECTED: lodash 4\.17\.21 carries the fix/);
+  // another package stays another package
+  assert.match((await answerReview({ question: 'Is express 4.18.2 affected by CVE-2021-23337?' }, opt)).answer, /is an advisory for lodash, not for express/);
+  assert.match((await answerReview({ question: 'Is the npm package left-pad@1.3.0 affected by CVE-2021-23337?' }, { ask: async () => [], vuln: async (id) => (id === 'CVE-2021-23337' ? cve : null) })).answer, /not for left-pad/);
+});
