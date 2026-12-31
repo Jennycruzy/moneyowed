@@ -82,7 +82,7 @@ test('certificate dates given as a span; severity by kind of flaw; evidence abou
   assert.deepEqual(stated('Is 8.8.8.8 safe? It handles 4,000 requests for us every hour.'), []);
 });
 import { weakIn, rightIn, answerReview } from '../src/secreview.js';
-import { readVendor } from '../src/vendor.js';
+import { readVendor, answerVendor } from '../src/vendor.js';
 import { taxForm } from '../src/vendorpacket.js';
 
 test('server settings: old TLS versions and a version banner are findings; current settings are named as right', () => {
@@ -107,6 +107,9 @@ test('supplier names keep accented letters; a tax number in no issued form is na
 });
 import { answerDns } from '../src/dnscert.js';
 import { answerMail, lookalike } from '../src/mailsec.js';
+import { index as indexLists, family as sanctionFamily, answerScreen } from '../src/sanctions.js';
+import { readAsk as readRegistryAsk } from '../src/registry.js';
+import { interco } from '../src/pocheck.js';
 
 test('DNS: a second host in a yes-or-no question is held against the record, with its MX priority', async () => {
   const Z = { 'a.com MX': ['10 mx.a.com', '20 backup.mx.a.com'], 'a.com A': ['1.2.3.4'] }, at = async (who, name, type) => ({ status: 0, ad: false, chain: [], soa: 'a.com', rows: (Z[`${name} ${type}`] || []).map((data) => ({ type, data, ttl: 300 })) }), ask = (question) => answerDns({ question }, { at });
@@ -154,4 +157,32 @@ test('email: "does DMARC actually stop forged mail" is answered on the policy; a
   assert.match((await mail('Does the DMARC record of rej.org stop spoofed mail?')).answer, /^YES: the DMARC record of rej\.org is p=reject/);
   assert.match((await mail('Who receives mail for rej.org?')).answer, /^MAIL FOR rej\.org IS RECEIVED BY Google Workspace/);
   assert.match((await mail('Does rej.org have a DMARC record?')).answer, /^DMARC: YES\./);
+});
+
+test('sanctions: an unlisted company named in the pattern of one designated group gets an ownership caution and stays a no-match', async () => {
+  const mk = (id, n, p, t = 'entity') => ({ id, k: 'ofac', l: 'US OFAC SDN list', t, n: [n], w: [], x: [], p }), ix = indexLists([...['VANGUARD DEVELOPMENT CO. LTD.', 'HORTICULTURE DEVELOPMENT CO. LTD.', 'BANK PLC.', 'HOLDING GROUP', 'TIMES PLAZA CO. LTD.', 'REAL ESTATE INVESTMENT CO. LTD.'].map((x, i) => mk(String(100 + i), `PRINCE ${x}`, 'TCO')), mk('200', 'NATIONAL OIL CO', 'IRAN'), mk('201', 'NATIONAL BANK OF X', 'SYRIA'), mk('202', 'NATIONAL SHIPPING LTD', 'RUSSIA-EO14024'), mk('203', 'NATIONAL STEEL LTD', 'DPRK'), mk('204', 'NATIONAL AIR LTD', 'SDGT')], { ofac: { read: '2026-12-31' } });
+  const f = sanctionFamily(ix, 'Prince Bluefield Development Co. Ltd.'); assert.equal(f.listed, 6); assert.equal(f.programme, 'TCO'); assert.match(f.examples[0], /DEVELOPMENT/);
+  const a = await answerScreen({ question: 'Legal wants a yes or no: is Prince Bluefield Development Co. Ltd. sanctioned?' }, { ix }); assert.equal(a.status, 'no_match'); assert.equal(a.matched, false); assert.match(a.answer, /^NO MATCH: .*CHECK WHO OWNS IT BEFORE CLEARING: 6 listed companies have names that begin with "Prince".*50 Percent Rule/);
+  // a common first word spread over many programmes, a person-like name and a listed name itself get no such caution
+  assert.equal(sanctionFamily(ix, 'National Widgets Ltd'), null); assert.doesNotMatch((await answerScreen({ question: 'Is Prince Albert sanctioned?' }, { ix })).answer, /CHECK WHO OWNS/);
+  assert.equal((await answerScreen({ question: 'Is Prince Bank Plc sanctioned?' }, { ix })).status, 'match');
+});
+
+test('registry: a label in front of a number ("Business ID 0197067-4") is not taken as the company name', () => {
+  const a = readRegistryAsk({ company: 'Business ID 0197067-4', jurisdiction: 'Finnish', question: 'Check Finnish PRH YTJ register for Business ID 0197067-4 as of 2026-12-19: current registered name, registration date, company form, and registry status code.' });
+  assert.equal(a.name, ''); assert.equal(a.no, '0197067-4'); assert.equal(a.land, 'FI');
+  assert.equal(readRegistryAsk({ company: 'Company number 00445790', question: 'Who is UK company number 00445790?' }).name, '');
+  // real names keep their place, also when they begin with a label word
+  assert.equal(readRegistryAsk({ company: 'Nokia Oyj', question: 'Is Nokia Oyj, Business ID 0112038-9, active?' }).name, 'Nokia Oyj'); assert.equal(readRegistryAsk({ company: 'Business Objects SA', question: 'Is Business Objects SA registered in France?' }).name, 'Business Objects SA');
+});
+test('purchase order between two companies of one group: the cost base is worked out and the internal records are named as what to check', () => {
+  const s = interco('Intercompany PO; Total PO Value = €2,400,000.00; Stated Transfer Price Mechanism = Cost-Plus 8.5%. Verify it complies with the Master Intercompany Services Agreement (MISA), OECD Transfer Pricing Guidelines and SAP intercompany pricing condition ZT01.', 2400000, 'EUR');
+  assert.match(s, /cost base of EUR 2,211,981\.57 and a mark-up of EUR 188,018\.43/); assert.match(s, /agreement \(MISA\)/); assert.match(s, /condition ZT01/); assert.match(s, /OECD Transfer Pricing Guidelines/);
+  assert.equal(interco('Verify PO 4500012345 for 40 laptops at USD 900 each', 36000, 'USD'), '');
+});
+
+test('vendor: "should we pay?" gets its yes or no first, and a plain check keeps its wording', async () => {
+  const deps = { fetcher: async () => ({ ok: false, status: 404, json: async () => ({}), text: async () => '' }), sanctions: async () => ({ matched: false, status: 'no_match', answer: 'NO MATCH', lists: ['US OFAC'] }), register: null };
+  const a = await answerVendor({ question: 'Should AP pay this invoice from Acme Tools GmbH? VAT DE000000000.', vendor: 'Acme Tools GmbH', vat_number: 'DE000000000' }, deps), b = await answerVendor({ question: 'Verify vendor Acme Tools GmbH, VAT DE000000000.', vendor: 'Acme Tools GmbH', vat_number: 'DE000000000' }, deps);
+  assert.match(a.answer, /^(?:NO, DO NOT PAY YET\. |NOT YET\. |YES on these checks\. )/); assert.doesNotMatch(b.answer, /^(?:NO, DO NOT PAY YET|NOT YET\.|YES on these checks)/);
 });

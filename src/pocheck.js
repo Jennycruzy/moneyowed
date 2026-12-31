@@ -321,6 +321,14 @@ export function splitOrders(question) {
 }
 
 // One purchase order question: the public award register when the number is a US federal award, otherwise the stated figures.
+// An order between two companies of one group: the price is a transfer price. What the stated figures give is worked out, and the rest is named as what to check.
+export function interco(text, total, currency = 'USD') {
+  const t = String(text || ''); if (!/\binter-?company\b|\btransfer[- ]pric\w+|\barm['’]?s[- ]length\b|\bcost[- ]plus\b/i.test(t)) return '';
+  const pct = +((/\bcost[- ]plus\s*(?:of\s*|at\s*|:\s*)?(\d{1,2}(?:\.\d+)?)\s*%/i.exec(t) || /(\d{1,2}(?:\.\d+)?)\s*%\s*(?:mark-?up|cost[- ]plus)/i.exec(t) || [])[1] || 0), cond = (/\b(?:pricing\s+)?condition\s+(?:type\s+|record\s+)?([A-Z]{2,4}\d{1,2})\b/.exec(t) || [])[1], deal = (/\(([A-Z]{3,6})\)/.exec(t.replace(/\((?:[A-Z]{3})\)/g, (m) => (/EUR|USD|GBP|INR|JPY|CHF/.test(m) ? '' : m))) || [])[1];
+  const sum = pct && total ? ` At cost plus ${pct}%, a total of ${cash(total, currency)} means a cost base of ${cash(Math.round(total / (1 + pct / 100) * 100) / 100, currency)} and a mark-up of ${cash(Math.round((total - total / (1 + pct / 100)) * 100) / 100, currency)}; the seller's costed bill of materials should show that base.` : '';
+  return ` BETWEEN TWO COMPANIES OF ONE GROUP, the price is a transfer price.${sum} Cost plus is one of the five methods the OECD Transfer Pricing Guidelines accept (Chapter II)${pct ? `; whether ${pct}% is arm's length` : '; whether the mark-up is arm\'s length'} is shown by a benchmarking study of comparable independent suppliers, with the mark-up inside their range, kept in the group's transfer pricing file, and the tax rules of both countries apply. The group's intercompany agreement${deal ? ` (${deal})` : ''} and its ERP pricing records${cond ? ` (condition ${cond})` : ''} are internal and cannot be read from outside: confirm in the ERP that the ${cond ? `${cond} ` : ''}condition record for this material and these two company codes is valid on the order date and carries the agreed mark-up, and that the agreement covers this product and these two entities.`;
+}
+
 export async function checkOrder({ po_number, vendor, amount, question } = {}, { lookup = lookupAward } = {}) {
   const po = String(po_number || '').trim().slice(0, 80) || (/\b(?:PO|BPO|purchase order)\b[\s#:.-]*([A-Z0-9][A-Z0-9-]*\d[A-Z0-9-]*)/i.exec(question || '') || [])[1] || null;
   const askedVendor = String(vendor || '').trim().slice(0, 200) || null;
@@ -375,6 +383,7 @@ export async function checkOrder({ po_number, vendor, amount, question } = {}, {
   // nothing could be compared: say what was given, and never call it missing when it was stated
   const o = readOrder(question), flag = flagIn(o.text, null, true), given = o.money[0] ? cash(o.money[0].value, o.currency || 'USD') : null;
   if (flag) return { ...base, status: 'needs_review', amount: null, answer: `NOT VERIFIED: for ${what}${askedVendor ? ` (${askedVendor})` : ''}, the question says "${flag}" and nothing else given settles that, so it cannot be confirmed or released on what is given.` };
-  if (given) return { ...base, status: 'details_missing', answer: `NOT VERIFIED: the question gives an amount (${given}) for ${what}${askedVendor ? ` (${askedVendor})` : ''} but no invoice, receipt, limit or approval record to check it against, and its number is not one a public register holds, so it cannot be confirmed or released on what is given.` };
-  return { ...base, status: 'details_missing', answer: `NOT VERIFIED: the question gives no order amount, invoice, receipt or approval details for ${what}${askedVendor ? ` (${askedVendor})` : ''}, and its number is not one a public register holds, so it cannot be confirmed or released on what is given.` };
+  const ic = interco(question, o.money[0]?.value, o.currency || 'USD');
+  if (given) return { ...base, status: 'details_missing', answer: `NOT VERIFIED: the question gives an amount (${given}) for ${what}${askedVendor ? ` (${askedVendor})` : ''} but no invoice, receipt, limit or approval record to check it against, and its number is not one a public register holds, so it cannot be confirmed or released on what is given.${ic}` };
+  return { ...base, status: 'details_missing', answer: `NOT VERIFIED: the question gives no order amount, invoice, receipt or approval details for ${what}${askedVendor ? ` (${askedVendor})` : ''}, and its number is not one a public register holds, so it cannot be confirmed or released on what is given.${ic}` };
 }
