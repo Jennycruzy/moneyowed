@@ -52,7 +52,7 @@ export const MINERS = [
   { id: 7771, slug: 'moneyowed-certificate-check', path: 'certificate', intent: 'SSL_VERIFICATION_CERT', name: 'Certificate check',
     what: 'Whether a site\'s TLS certificate is valid and trusted now, and what is wrong when it is not.',
     source: 'the site\'s own certificate chain and the issuer\'s revocation list',
-    examples: [['A revoked certificate', 'Is revoked.badssl.com certificate valid?'], ['An expired one', 'Is expired.badssl.com certificate valid?']] },
+    examples: [['A revoked certificate', 'Is revoked.badssl.com certificate valid?'], ['An expired one', 'Is expired.badssl.com certificate valid?'], ['A sound one, with its expiry date', 'Is the certificate of github.com valid, and how many days are left on it?']] },
   { id: 7775, slug: 'moneyowed-security-review', path: 'security-review', intent: 'SECURITY_REVIEW_GENERAL', name: 'Security review',
     what: 'Whether the software in use has known flaws, leaked keys or unsafe settings, in packages, code or a described setup.',
     source: 'OSV advisories for eight package systems, and fixed rules for code',

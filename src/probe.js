@@ -89,6 +89,8 @@ export async function probe(url, opts = {}) {
   const t0 = Date.now();
   for (let i = 0; i <= MAX_REDIRECTS; i++) {
     r = await once(cur, opts);
+    // a connection cut once is tried a second time before it counts: one dropped connection is not an outage
+    if (r.error && /closed the connection/.test(r.error)) { await new Promise((ok) => setTimeout(ok, 400)); const again = await once(cur, opts); r = again.error && /closed the connection/.test(again.error) ? { ...again, error: `${again.error}, on two tries` } : again; }
     hops.push({ url: cur, status: r.status ?? null });
     if (r.status >= 300 && r.status < 400 && r.headers?.location) { cur = new URL(r.headers.location, cur).toString(); continue; }
     break;

@@ -536,6 +536,32 @@ curl -sG https://moneyowed.vercel.app/miner/triage --data-urlencode "question=Sc
 # CVSS 9.8, CRITICAL: fix it this week, and now if the system faces the internet ...
 ```
 
+## Questions about the check itself
+
+Some questions are not about one supplier or one figure, but about how the check is done or what a reply holds.
+
+| Asked | What the answer gives | Miner |
+|---|---|---|
+| Which registry or authority confirms a kind of number (CNPJ, GSTIN, EU or UK VAT, EIN, ABN, SIRET, LEI and others), with no number given | who keeps it, where to read it, and the status word that passes | 7723 |
+| Who receives mail for a domain | its MX records, lowest number first, and whose service they are | 7764 |
+| A failed message with the policy quoted (`DMARC: fail (p=reject)`) | spoofing likely, and what that policy asks a receiver to do with it | 7764 |
+| One reading of an address, with a time stamp beside it | the live reading and the time it was taken | 7141, 7142 |
+| A field of the reply or a response header ("the args object", "what ETag comes back") | the value copied from the live reply | 7142 |
+| A site whose certificate has expired or names another host | a failed check, said as a certificate fault on a running server and not as an outage | 7141, 7142 |
+| Downtime in minutes over "a span of 30 days", with a cloud region named | the sum against the target, not the provider's incident record | 7141 |
+| The weekday a report was filed | the weekday with the date | 7716 |
+
+```bash
+curl -sG https://moneyowed.vercel.app/miner/vendor --data-urlencode "question=Which registry must a Brazilian company consult to confirm a CNPJ is active?"
+# THE RECEITA FEDERAL DO BRASIL. For a CNPJ, the federal tax authority keeps the Cadastro Nacional da Pessoa Jurídica ...
+curl -sG https://moneyowed.vercel.app/miner/email-security --data-urlencode "question=Who handles incoming mail for stripe.com?"
+# MAIL FOR stripe.com IS RECEIVED BY Google Workspace (Gmail): its MX records are 10 aspmx.l.google.com; ...
+curl -sG https://moneyowed.vercel.app/miner/outages --data-urlencode "url=https://httpbin.org/get?service=telegraph&probe=health" --data-urlencode "question=Which query arguments does httpbin.org/get echo back in the args object?"
+# In the live reply the JSON body has args = {"probe":"health","service":"telegraph"}. ...
+curl -sG https://moneyowed.vercel.app/miner/provider --data-urlencode "url=https://expired.badssl.com" --data-urlencode "question=Is https://expired.badssl.com up?"
+# No, https://expired.badssl.com fails an uptime check right now: certificate has expired. The server itself is running ...
+```
+
 ## Code, tests and definitions
 
 The definition is the file registered with Telegraph, served word for word at the address given. Add it to `https://moneyowed.vercel.app`.
@@ -591,34 +617,34 @@ A source that does not answer is named in the reply. It is never read as "no" or
 
 **Price.** A buyer pays $0.01 in USDC for an answer through Telegraph, and every receipt in the [MCP evidence](#through-the-telegraph-mcp) shows that amount. Called directly at its address, a miner answers free, with no key and no wallet.
 
-**Speed.** On 31 December 2026 every example question on the [miners page](https://moneyowed.vercel.app/miners) was asked twice at the public address, from another network: 86 answers, 0 failed.
+**Speed.** On 31 December 2026 every example question on the [miners page](https://moneyowed.vercel.app/miners) was asked twice at the public address, from another network: 102 answers, 0 failed.
 
 | Miner | | Answers | Median | Slowest |
 |---|---|---|---|---|
-| 7116 | Supplier links and orders | 6 | 287 ms | 640 ms |
-| 7141 | Provider record | 6 | 143 ms | 218 ms |
-| 7142 | Outage history | 4 | 106 ms | 111 ms |
-| 7115 | SLA terms | 6 | 103 ms | 110 ms |
-| 7716 | SEC filings | 4 | 894 ms | 904 ms |
-| 7723 | Supplier check | 6 | 121 ms | 1341 ms |
-| 7761 | Sanctions check | 6 | 202 ms | 513 ms |
-| 7762 | Which flaw to fix first | 4 | 192 ms | 324 ms |
-| 7763 | CVE record | 4 | 120 ms | 196 ms |
-| 7764 | Email spoofing | 4 | 202 ms | 301 ms |
-| 7765 | Company register | 4 | 1161 ms | 1478 ms |
-| 7770 | DNS record | 4 | 169 ms | 214 ms |
-| 7771 | Certificate check | 4 | 1530 ms | 2441 ms |
-| 7775 | Security review | 6 | 313 ms | 419 ms |
-| 7776 | IP reputation | 4 | 205 ms | 653 ms |
-| 7777 | Link check | 6 | 139 ms | 380 ms |
-| 7778 | Invoice match | 4 | 151 ms | 470 ms |
-| 7780 | Payment number | 4 | 105 ms | 155 ms |
+| 7116 | Supplier links and orders | 8 | 242 ms | 441 ms |
+| 7141 | Provider record | 8 | 145 ms | 199 ms |
+| 7142 | Outage history | 6 | 114 ms | 140 ms |
+| 7115 | SLA terms | 6 | 117 ms | 142 ms |
+| 7716 | SEC filings | 4 | 123 ms | 132 ms |
+| 7723 | Supplier check | 6 | 115 ms | 131 ms |
+| 7761 | Sanctions check | 8 | 130 ms | 672 ms |
+| 7762 | Which flaw to fix first | 6 | 108 ms | 113 ms |
+| 7763 | CVE record | 4 | 106 ms | 114 ms |
+| 7764 | Email spoofing | 4 | 277 ms | 351 ms |
+| 7765 | Company register | 4 | 124 ms | 129 ms |
+| 7770 | DNS record | 4 | 146 ms | 326 ms |
+| 7771 | Certificate check | 4 | 2652 ms | 4888 ms |
+| 7775 | Security review | 6 | 334 ms | 364 ms |
+| 7776 | IP reputation | 4 | 586 ms | 3602 ms |
+| 7777 | Link check | 6 | 128 ms | 887 ms |
+| 7778 | Invoice match | 8 | 100 ms | 103 ms |
+| 7780 | Payment number | 6 | 101 ms | 104 ms |
 
-The slower ones wait on a live source: SEC EDGAR, a national register, or the certificate handshake with the site in question. Rerun it with `node scripts/answer-times.mjs`; the figures above are in [answer-times-31dec.json](../evidence/telegraph/answer-times-31dec.json).
+The slower ones wait on a live source: SEC EDGAR, a national register, or the certificate handshake with the site in question. Two of the certificate examples are test sites that take two to six seconds to complete a handshake with any client; an ordinary site such as github.com is read in about 0.35 s. Rerun it with `node scripts/answer-times.mjs`; the figures above are in [answer-times-31dec.json](../evidence/telegraph/answer-times-31dec.json).
 
 **Serving.** All eighteen run in one Node process on one small server, beside the site. It stayed under 500 MB of memory through the day of the measurement, with three clients asking every miner at once. No answer calls a language model and no source needs a paid key, so an answer costs no fee to anyone but the server's fixed rent: the price is the same for a one-line question and for a pasted invoice. Stored sources are refreshed on a schedule ([the table above](#where-each-miner-reads-its-facts)), so a burst of questions does not turn into a burst of requests to a publisher.
 
-**Staying up.** The process is restarted by the system if it stops, and a check every ten minutes asks the public address and the local port and logs the result.
+**Staying up.** The listening port is held by the system, not by the process, so a restart drops nothing: connections that arrive while the process is starting wait in the queue, and the old process finishes the answers it has under way before it leaves. Measured on 31 December 2026 at the public address: 160 requests over 16 seconds with a restart in the middle, 160 answered with HTTP 200, the slowest in 2.0 s. The process is restarted by the system if it stops, and a check every ten minutes asks the public address and the local port and logs the result.
 
 ## Entry tests
 
