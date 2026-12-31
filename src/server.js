@@ -294,6 +294,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'GET' && p === '/check') return html(res, 200, pages.checkForm(Object.fromEntries(url.searchParams)));
     if (req.method === 'GET' && p === '/bill') return html(res, 200, pages.billPage());
+    if (req.method === 'GET' && p === '/miners') return html(res, 200, pages.minersPage(Object.fromEntries(url.searchParams)));
     if (req.method === 'GET' && p === '/static/bill.js') { res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=600' }); return fs.createReadStream(path.join(ROOT, 'src', 'bill.js')).pipe(res); }
     if (req.method === 'GET' && p.startsWith('/static/')) {
       const rel = path.normalize(p.slice('/static/'.length)).replace(/^(\.\.[/\\])+/, '');

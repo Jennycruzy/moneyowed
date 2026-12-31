@@ -10,6 +10,7 @@ import { fmtCoin, COINS } from './argus.js';
 import { page, phead, esc, money, pct, dt, dayOnly, longDay, closesAt, badge } from './views.js';
 import { lastDay, checkCredit, asOf } from './engine.js';
 import { steadyLine, steadyShort } from './steady.js';
+import { MINERS } from './minerlist.js';
 // Checks saved before last_day existed still read right.
 const lastOf = (r) => r.last_day || lastDay(r.deadline, r.period_utc_offset_hours || 0);
 
@@ -400,6 +401,45 @@ ${salesSection()}
 <p class="fine">MONEY OWED SAMPLE.</p></div>`, { active: '' });
   }
 
+  // ---------- /miners: ask any Part 2 miner in the browser; the form posts to the same endpoint Telegraph calls
+  function minersPage(q = {}) {
+    const cur = MINERS.find((m) => String(m.id) === String(q.m)) || MINERS[0], asked = String(q.question || '').slice(0, 4000);
+    return page('Ask the miners', `${phead('<span class="pill">On Telegraph</span>', 'Ask one of eighteen miners', 'Each one answers a single kind of question from a public source, by rules in code. Pick a miner, start from an example or type your own question, and read the answer a Telegraph buyer gets. No key and no wallet.')}
+<div class="mlab">
+  <nav class="mlist" aria-label="Miners">${MINERS.map((m) => `<a href="/miners?m=${m.id}" data-id="${m.id}"${m === cur ? ' aria-current="true"' : ''}><span class="mono">${m.id}</span><span>${esc(m.name)}</span></a>`).join('')}</nav>
+  <label class="mpick"><span>Miner</span><select id="m-pick">${MINERS.map((m) => `<option value="${m.id}"${m === cur ? ' selected' : ''}>${m.id} · ${esc(m.name)}</option>`).join('')}</select></label>
+  <section class="panel mask">
+    <p class="mono fine" id="m-id">Telegraph miner ${cur.id} · ${esc(cur.intent)}</p>
+    <h2 id="m-name">${esc(cur.name)}</h2>
+    <p class="what" id="m-what">${esc(cur.what)}</p>
+    <p class="fine" id="m-src">Reads: ${esc(cur.source)}.</p>
+    <p class="mchips" id="m-ex">${cur.examples.map(([l, x]) => `<a href="/miners?m=${cur.id}&amp;question=${encodeURIComponent(x)}" data-q="${esc(x)}">${esc(l)}</a>`).join('')}</p>
+    <form class="mform" id="m-form" method="get" action="/miner/${esc(cur.path)}" data-id="${cur.id}">
+      <label class="sr" for="m-q">Your question</label>
+      <textarea id="m-q" name="question" rows="3" required placeholder="Type a question, or pick one above">${esc(asked)}</textarea>
+      <p class="row"><button class="btn" type="submit" id="m-go">Ask the miner</button><span class="fine" id="m-hint">Answers come from the live server Telegraph calls.</span></p>
+    </form>
+    <div class="mout" id="m-out" aria-live="polite" hidden>
+      <p class="row"><span class="pill" id="m-status"></span><span class="fine mono" id="m-time"></span></p>
+      <p class="lead" id="m-lead"></p>
+      <p class="rest" id="m-rest"></p>
+      <details><summary>The full JSON</summary><pre class="code" id="m-json"></pre></details>
+      <p class="fine">The same request from a terminal:</p>
+      <pre class="code" id="m-curl"></pre>
+    </div>
+  </section>
+</div>
+<section class="block"><div class="block-head"><h2>Scored in public, every three hours</h2><p>Telegraph's node sends each miner new questions in every round and scores the answers. Nothing on this page is prepared in advance: it calls the endpoints the node calls.</p></div>
+<dl class="facts">
+<div><dt>Scores</dt><dd>Every round of every miner is public on Telegraph's node, for example <a href="https://devnode.telegraphprotocol.com/scores?miner=moneyowed-supplier-links&amp;intent=PURCHASE_ORDER_VERIFY_GENERAL&amp;limit=100">supplier links</a>. Swap in any miner's name and intent from the list above.</dd></div>
+<div><dt>Guide</dt><dd><a href="https://github.com/Jennycruzy/moneyowed/blob/build/docs/part-2-miners.md">One incident through the miners</a>, with inputs, sources, limits and how to run them yourself.</dd></div>
+<div><dt>Registrations</dt><dd>Each miner's yaml and its registration transaction are in <a href="https://github.com/Jennycruzy/moneyowed/tree/build/miner">the repo</a>.</dd></div>
+<div><dt>How they decide</dt><dd>Fixed rules in code read the source and work out every figure. No language model writes an answer.</dd></div>
+</dl></section>
+<script type="application/json" id="m-data">${JSON.stringify(MINERS).replace(/</g, '\\u003c')}</script>
+<script type="module" src="/static/miners.js"></script>`, { active: 'miners', description: 'Ask any of the eighteen MONEY OWED miners on Telegraph a question in your browser: supplier links, SLA terms, sanctions, security review, link check and more.' });
+  }
+
   const notFound = () => page('Not found', `${phead('404', 'Nothing here', 'The page may have moved.')}<p class="actions"><a class="btn" href="/check">Check what you're owed</a><a class="btn ghost" href="/">Home</a></p>`);
   const errorPage = (code, message) => page('Cannot check', `${phead(badge(code), esc(message))}<p class="actions"><a class="btn" href="/check">Try again</a></p>`, { active: 'check' });
 
@@ -415,5 +455,5 @@ ${salesSection()}
 <script type="module" src="/static/billpage.js"></script>`, { active: 'check', description: 'Check a cloud bill export for SLA credits owed. The file is read in your browser and never uploaded.' });
   }
 
-  return { checkForm, byoForm, renewalForm, renewalPage, pricingPage, checkPage, claimPage, recordPage, evidencePage, sampleInvoice, notFound, errorPage, billPage };
+  return { checkForm, byoForm, renewalForm, renewalPage, pricingPage, checkPage, claimPage, recordPage, evidencePage, sampleInvoice, notFound, errorPage, billPage, minersPage };
 }

@@ -39,6 +39,7 @@ What every file does, and every web address the server answers. For the question
 | [server.js](../src/server.js) | the web server, the API and every miner route |
 | [landing.js](../src/landing.js) | the home page |
 | [pages.js](../src/pages.js) | the other pages |
+| [minerlist.js](../src/minerlist.js) | the eighteen Part 2 miners as the /miners page shows them: id, endpoint, intent, source and questions to start from |
 | [views.js](../src/views.js) | the shared page frame |
 | [partners.js](../src/partners.js) | one page per partner entry |
 | [bot.js](../src/bot.js) | the Telegram bot |
@@ -139,7 +140,7 @@ What every file does, and every web address the server answers. For the question
 
 | Address | What it answers |
 |---|---|
-| `/`, `/check`, `/bill`, `/contract`, `/renewal`, `/record`, `/evidence`, `/pricing`, `/sample-invoice` | the pages of the site |
+| `/`, `/check`, `/bill`, `/miners`, `/contract`, `/renewal`, `/record`, `/evidence`, `/pricing`, `/sample-invoice` | the pages of the site |
 | `/api/check`, `/api/contract-check`, `/api/vendors` | the API behind the site, the command line and the MCP server |
 | `/x402/check` | a check sold to an agent, paid per call |
 | `/record.json`, `/record.csv`, `/purchases.json`, `/sales.json` | the year view, every answer bought, every check sold |
@@ -232,5 +233,6 @@ What every file does, and every web address the server answers. For the question
 | [usdcbill](../test/usdcbill.test.js) | bills paid in USDC |
 | [vendor](../test/vendor.test.js) | supplier checks |
 | [vendorpacket](../test/vendorpacket.test.js) | vendor packets and legal name against trading name |
+| [minerlist](../test/minerlist.test.js) | every miner on the /miners page has its yaml, its endpoint and its example questions |
 | [venues](../test/venues.test.js) | measured services |
 | [watch](../test/watch.test.js) | the monthly check |

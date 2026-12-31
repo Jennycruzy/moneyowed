@@ -42,7 +42,7 @@ Scores for every round are public: `https://devnode.telegraphprotocol.com/scores
 
 Each registration record gives the transaction on Ethereum Sepolia and the sha256 of the registered yaml. [Entry tests](#entry-tests) lists which have passed.
 
-Every endpoint takes a plain-English `question`, by GET or POST, and needs no key or wallet when called directly. In the examples, `B=https://moneyowed.vercel.app/miner`.
+Every endpoint takes a plain-English `question`, by GET or POST, and needs no key or wallet when called directly. The same endpoints can be asked from a page: **https://moneyowed.vercel.app/miners**. In the examples, `B=https://moneyowed.vercel.app/miner`.
 
 ## Has the company told its regulator?
 

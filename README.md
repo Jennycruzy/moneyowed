@@ -101,6 +101,8 @@ When a company is hit by an outage or a cyber incident, these answer who is tied
 
 **Try one (30 s, no wallet):** [Who is exposed to the Woolworths cyber attack?](https://moneyowed.vercel.app/miner/links?question=Who%20is%20exposed%20to%20the%20Woolworths%20cyber%20attack%3F) You should see its named suppliers, each with a quote and page, and Inghams' own figure for its loss: AUD 10 million to AUD 20 million. Or name two companies: [Was Kmart affected by the Yotpo breach?](https://moneyowed.vercel.app/miner/links?question=Was%20Kmart%20affected%20by%20the%20Yotpo%20breach%3F)
 
+**[Ask any of them in your browser](https://moneyowed.vercel.app/miners)**: pick a miner, start from an example or type your own question, and read the answer with its JSON and the matching curl line. No key and no wallet.
+
 **[Full guide](docs/part-2-miners.md)**: one incident through the miners, inputs, sources, limits and how to run them.
 
 | Miner | What it answers | Try it |
