@@ -80,3 +80,16 @@ test('a newer quarterly report is seen before a company is called behind', async
   const a = await ask('Tesla (TSLA): annual 10-K filing status?'); assert.match(a.answer, /^CURRENT as of/); assert.doesNotMatch(a.answer, /BEHIND/); assert.match(a.answer, /newest periodic report is the 10-Q/);
   assert.match((await ask('Quick check before I update the tracker: has the latest 10-K been filed?', { entity: 'Ticker TSLA' })).answer, /Tesla/);
 });
+test('a plain "date to date" window and "around" a date are read as filing-date windows', () => {
+  const w = readAsk({ question: 'Monitor DELTA AIR LINES, INC for 8-K current report filings, 2026-04-25 to 2026-06-24. What appeared and when?' }, now); assert.equal(w.from, '2026-04-25'); assert.equal(w.to, '2026-06-24');
+  const a = readAsk({ question: 'Verify whether NVIDIA Corp. (NVDA) filed 8-K around 2026-12-07, distinguishing filingDate from reportDate.' }, now); assert.equal(a.around, '2026-12-07'); assert.equal(a.from, '2026-11-30'); assert.equal(a.to, '2026-12-14');
+  // a quarter's own dates beside a 10-Q still name the quarter, not a filing window
+  assert.equal(readAsk({ question: 'Latest 10-K of Apple?' }, now).from, null);
+});
+test('a ticker written before the name in brackets finds the listed company, not a namesake', async () => {
+  const { findCompany } = await import('../src/filings.js');
+  const hits = { cb: [E('1', 'CB Financial Services, Inc. (CBFV)', 'CBFV', 50), E('896159', 'Chubb Ltd (CB)', 'CB', 90)], 'chubb ltd': [E('896159', 'Chubb Ltd (CB)', 'CB', 90)] };
+  const f = async (u) => ({ ok: true, json: async () => ({ hits: { hits: hits[decodeURIComponent(/keysTyped=([^&]*)/.exec(u)[1]).toLowerCase()] || [] } }) });
+  assert.equal((await findCompany('CB (Chubb Ltd)', { fetcher: f })).cik, '896159');
+  assert.equal((await findCompany('CB Financial Services', { fetcher: async (u) => ({ ok: true, json: async () => ({ hits: { hits: [E('1', 'CB Financial Services, Inc. (CBFV)', 'CBFV', 50)] } }) }) })).cik, '1');
+});

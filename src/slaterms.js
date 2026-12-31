@@ -144,13 +144,18 @@ export function readQuestion(question, hints = {}, now = new Date()) {
       if (period0 && period0.quote.includes(d.quote.toLowerCase())) continue;
       if (period0 && Math.abs(d.minutes - period0.minutes) < 0.01 && d.minutes >= 1440) continue;      // "30-day month (43,200 min)"
       if (/^[- ]?(?:day|hour)?\s*(?:calendar\s+|billing\s+)?(month|period|window|cycle|quarter|week|span|term)\b/i.test(after) || /\b(?:over|during|across|per|every|each|in|last|past|previous|trailing|rolling)\s+(?:a\s+|the\s+|any\s+)?(?:last\s+|past\s+)?$/i.test(before) && !CUE.down.test(before.slice(-30)) && !isTime) continue; // the period, read by readPeriod
-      if (/^\s*(?:of\s+|advance\s+|prior\s+)*notice\b/i.test(after)) { facts.noticeNeeded = true; continue; }                      // how much warning the terms ask for
+      // "told at least 5 days ahead" is the warning the terms ask for; "announced 3 days ahead" is the warning that was given
+      if (/^\s*(?:ahead|in advance|beforehand|before\b|prior\b|earlier\b|(?:of\s+|advance\s+|prior\s+|written\s+)*(?:notice|warning)\b)/i.test(after)) {
+        const near60 = before.slice(-60), asked = /\b(?:at least|minimum|no less than|not less than|only if|unless|provided that|must|shall|requires?|needs?)\b/i.test(near60), given = /\b(?:announced|told|notified|gave|given|sent|posted|warned|emailed|published|with only|only)\b/i.test(near60.split(/\b(?:at least|only if|unless)\b/i).pop());
+        if (asked || !given) { facts.noticeNeeded = true; if (asked) facts.noticeMin = d.minutes; } else facts.noticeGiven = d.minutes;
+        continue;
+      }
       if (/\b(?:max(?:imum)?|up to|capped at)\s*(?:of\s+)?$/i.test(before) && CUE.maint.test(s) && !CUE.down.test(after.slice(0, 25))) { facts.maintMax = d.minutes; continue; }   // the maintenance allowance
       const mine = s.slice(Math.max(0, d.at - 45, prevEnd), d.at); prevEnd = d.end;
       const unplanned = /^\s*(?:of\s+)?(?:\w+\s+){0,2}(?:unplanned|unscheduled|outage|downtime)\b/i.test(after) && !/^\s*(?:of\s+)?(?:\w+\s+){0,2}(?:scheduled|planned)\b/i.test(after);
       // "max 22.32 min of downtime", "allows 43.2 minutes": what the target leaves room for, not an outage
       if (/(?:\bmax(?:imum)?(?:\s+(?:of|is|allowed|permitted))?|\b(?:allows?|permits?|allowance|budget)(?:\s+(?:of|is|for|only|about|up to|at most))?)\s*[:=]?\s*$/i.test(before) && !CUE.maint.test(before.slice(-30))) continue;
-      const maint = !unplanned && (CUE.maint.test(mine) || /^\s*of (?:them|those|these|which|that)\b[^.;,]{0,25}\b(?:planned|scheduled|maintenance)\b/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:[\w-]+\s+){0,3}(?:scheduled|planned)?\s*maintenance/i.test(after));
+      const maint = !unplanned && (CUE.maint.test(mine) || /^\s*of (?:them|those|these|which|that)\b[^.;,]{0,25}\b(?:planned|scheduled|maintenance)\b/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:[\w-]+\s+){0,3}(?:scheduled|planned)?\s*maintenance/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:a\s+|the\s+)?(?:scheduled|planned)\s+(?:work|works|upgrade|upgrades|downtime|outage|window|change|migration)\b/i.test(after));
       if (maint) { facts.maint.push({ ...d, excluded: CUE.excluded.test(s), inside: /\b(of which|including|included|includes)\b/i.test(before) || /^\s*of (?:them|those|these|which|that|it)\b/i.test(after) }); continue; }
       if (isTime && !d.clock && !(/\b(down|downtime|outages?|unavailab\w*|offline)\b/i.test(before.slice(-35)) || /^\s*(?:of\s+)?(?:unplanned\s+|unscheduled\s+|total\s+)?(?:downtime|outage)/i.test(after))) {
         const named = /^\s*-?\s*(?:\w+\s+){0,3}(sla|slo|target|limit|commitment|window|guarantee)\b/i.test(after);
@@ -167,14 +172,19 @@ export function readQuestion(question, hints = {}, now = new Date()) {
         const lim = named || obliged || /^\s*(?:p\d\s+|priority\s+\w+\s+|critical\s+)?(?:resolution|response|restoration)\b/i.test(after) || (CUE.limit.test(before.slice(-40)) && !/\b(took|after|in|was|were|at)\s*$/i.test(before.slice(-8).replace(CUE.limit, '')));
         (lim ? facts.timeLimits : facts.timeActuals).push(d); continue;
       }
-      if (CUE.down.test(s) || defined(after) || defined(before.slice(-40))) facts.down.push({ ...d, total: CUE.total.test(before.slice(-30)) || CUE.total.test(after.slice(0, 25)) });
+      if (CUE.down.test(s) || defined(after) || defined(before.slice(-40)) || /^\s*open\b/i.test(after)) facts.down.push({ ...d, total: CUE.total.test(before.slice(-30)) || CUE.total.test(after.slice(0, 25)) });
     }
     const noOut = /\b(no|zero|without any)\s+(?:recorded\s+|unplanned\s+|unscheduled\s+)?(downtime|outages?|incidents?)\b/i.exec(s);
     if (noOut) facts.down.push({ minutes: 0, quote: noOut[0], at: 0, end: 0, total: true });
   }
   // "scheduled maintenance excluded" is a term of the whole contract, up to its allowance and only with the notice it asks for
   if (/\bmaintenance\b[^.]{0,25}\bexclud|\bexclud\w*[^.]{0,25}\bmaintenance\b/i.test(text)) for (const x of facts.maint) x.excluded = true;
-  if (facts.noticeNeeded && /\b(?:without (?:any )?(?:prior |advance |proper )?notice|no (?:prior |advance )?notice|unannounced|un-?noticed)\b/i.test(text)) { facts.down.push(...facts.maint.filter((x) => !x.inside).map((x) => ({ ...x, total: false }))); facts.maint = facts.maint.filter((x) => x.inside); }
+  // warning given against the warning the terms ask for: too short and the maintenance counts as downtime
+  if (facts.noticeMin != null && facts.noticeGiven != null) {
+    if (facts.noticeGiven < facts.noticeMin) { facts.noticeShort = { given: facts.noticeGiven, min: facts.noticeMin, minutes: facts.maint.filter((x) => !x.inside).reduce((a, x) => a + x.minutes, 0) }; facts.down.push(...facts.maint.filter((x) => !x.inside).map((x) => ({ ...x, total: false }))); facts.maint = facts.maint.filter((x) => x.inside); }
+    else for (const x of facts.maint) x.excluded = true;
+  }
+  else if (facts.noticeNeeded && /\b(?:without (?:any )?(?:prior |advance |proper )?notice|no (?:prior |advance )?notice|unannounced|un-?noticed)\b/i.test(text)) { facts.down.push(...facts.maint.filter((x) => !x.inside).map((x) => ({ ...x, total: false }))); facts.maint = facts.maint.filter((x) => x.inside); }
   else if (facts.maintMax != null) { const used = facts.maint.filter((x) => x.excluded && !x.inside).reduce((a, x) => a + x.minutes, 0); if (used > facts.maintMax) { facts.down.push({ minutes: used - facts.maintMax, quote: 'maintenance beyond the allowance', at: 0, end: 0, total: false }); facts.maintOver = used - facts.maintMax; } }
   // one percentage and nothing says which it is: beside a downtime figure it is the target
   const period = period0;
@@ -316,9 +326,15 @@ export function answerTerms(q = {}, { now = new Date() } = {}) {
   const marginSay = up && up.downtime_minutes != null && /\b(margin|by how much|how far|headroom|with what figure|allowed downtime|error budget)\b/i.test(question)
     ? ` ${mins(up.downtime_minutes)} of downtime against ${mins(up.allowed_downtime_minutes)} allowed: ${mins(Math.abs(up.margin_minutes))} ${up.margin_minutes < 0 ? 'over' : 'to spare'} (${Math.abs(round(up.uptime_pct - up.target_pct))} percentage points ${up.met ? 'above' : 'below'} the target).` : '';
   const tier = up ? creditTier(question, up.uptime_pct) : null, creditSay = tier ? ` ${tier.say}` : '';
+  // the rule that decided it, when the question's own terms turn maintenance into downtime or list incidents by minutes open
+  const spanOf = (m) => m >= 1440 && m % 1440 === 0 ? `${m / 1440} day${m === 1440 ? '' : 's'}` : m >= 60 && m % 60 === 0 ? `${m / 60} hour${m === 60 ? '' : 's'}` : mins(m);
+  const openList = up && up.downtime_minutes != null && /\bmin(?:ute)?s?\s+open\b/i.test(question) && facts.down.length > 1;
+  const ruleSay = !up || up.downtime_minutes == null ? '' : facts.noticeShort && facts.noticeShort.minutes > 0
+    ? ` The ${mins(facts.noticeShort.minutes)} of planned maintenance counts as downtime, because it was announced ${spanOf(facts.noticeShort.given)} ahead and the terms ask for at least ${spanOf(facts.noticeShort.min)}. Downtime counted: ${mins(up.downtime_minutes)} against ${mins(up.allowed_downtime_minutes)} allowed.`
+    : openList ? ` Counted as downtime: every minute the listed incidents were open (${facts.down.map((d) => fmt(d.minutes)).join(' + ')} = ${fmt(up.downtime_minutes)} of the period's ${fmt(period.minutes)} minutes), against ${mins(up.allowed_downtime_minutes)} allowed. An incident limited to one region or one feature can count for less under the provider's own terms.` : '';
   const lead = compliant == null
     ? `SLA NOT ASSESSED: ${subject}${over} cannot be judged because the question does not give ${missing.join('; ') || 'the SLA target and the measured figure'}.`
-    : `${compliant ? 'SLA MET' : 'SLA NOT MET'}: ${subject}${over} ${phrase(first)}${alsoFailed.length ? `${first.met ? ', but' : ' and'} ${alsoFailed.map(phrase).join(' and ')}` : ''}.${marginSay}${creditSay}`;
+    : `${compliant ? 'SLA MET' : 'SLA NOT MET'}: ${subject}${over} ${phrase(first)}${alsoFailed.length ? `${first.met ? ', but' : ' and'} ${alsoFailed.map(phrase).join(' and ')}` : ''}.${marginSay || ruleSay}${creditSay}`;
   return {
     service: service || 'the service', period: period ? period.label : String(q.period || '').slice(0, 100),
     uptime_pct: up ? up.uptime_pct : null, sla_target_pct: up ? up.target_pct : target ? target.pct : null, compliant,

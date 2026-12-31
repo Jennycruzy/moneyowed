@@ -153,3 +153,18 @@ test('maintenance terms: allowance, notice and the unplanned outage are told apa
   assert.equal(ask(q(200, 'properly noticed', 30)).checks[0].downtime_minutes, 50);
   assert.equal(ask(`${q(120, '', 30)} The maintenance was done without notice.`).checks[0].downtime_minutes, 150);
 });
+
+test('maintenance counts as downtime when the warning given is shorter than the terms ask for', () => {
+  const a = ask('Quayline Bookings API has a 99.95% monthly availability SLA. Planned maintenance is left out of the downtime only if customers were told at least 5 days ahead. In June 2026 (30 days) the Quayline Bookings API had two unplanned outages of 11 and 7 minutes, plus 45 minutes of planned maintenance announced 3 days ahead. Did it meet its SLA?');
+  assert.equal(a.compliant, false); assert.equal(a.uptime_pct, 99.8542); assert.match(a.lead, /announced 3 days ahead and the terms ask for at least 5 days/);
+  const b = ask('Target 99.9% monthly. Planned work is excluded with a minimum of 7 days warning. April (30 days): 10 minutes unplanned downtime, and 2 hours of planned work that customers were told about 9 days before. Met?');
+  assert.equal(b.compliant, true); assert.equal(b.uptime_pct, 99.9769);
+  // a notice period that is only named, with no notice given, changes nothing
+  assert.equal(ask('Acme API 99.9% uptime SLA, 30-day month, downtime 40 minutes, with 5 days notice required for maintenance. Was it met?').uptime_pct, 99.9074);
+});
+test('incidents listed with the minutes each stayed open are added up', () => {
+  const a = ask('Was the 99.99% uptime commitment kept? Period 2026-05-01 to 2026-05-31 UTC. The status page lists these incidents in the period: "Errors in Seoul" (2026-05-01, 0 min open); "Elevated errors" (2026-05-08, 321 min open); "Errors in Stockholm" (2026-05-28, 60 min open). State the measured uptime.');
+  assert.equal(a.compliant, false); assert.equal(a.uptime_pct, 99.1465); assert.match(a.lead, /0 \+ 321 \+ 60 = 381/);
+  // an open ticket is not an outage
+  assert.equal(ask('Service X has a 99.5% SLA. In a 30-day month it was down 3 hours. The ticket stayed open 2 days. Met?').uptime_pct, 99.5833);
+});

@@ -72,7 +72,8 @@ const post = (body) => fetch(`${base}/api/contract-check`, { method: 'POST', hea
 
 test('each chain is held to the pasted terms: Base owes 25%, Ethereum owes nothing, and the proof recomputes offline', async () => {
   const r = await (await post({ provider: 'alchemy', chains: ['base', 'ethereum'], period: '2026-11', spend: 5000, sla: ORDER_FORM })).json();
-  assert.equal(r.code, 'OWED');
+  // owed while the claim window is open; after its last day the same credit reads as a closed window
+  assert.equal(r.code, Date.now() > Date.parse(`${r.last_day_later || r.last_day}T23:59:59Z`) ? 'WINDOW_CLOSED' : 'OWED');
   const b = r.services.find((s) => s.service === 'Alchemy Base'), e = r.services.find((s) => s.service === 'Alchemy Ethereum');
   assert.equal(b.covered_minutes, 600); assert.equal(b.credit_pct, 25); assert.equal(b.credit_usd, 1250);
   assert.equal(e.covered_minutes, 0); assert.equal(e.credit_pct, 0);
