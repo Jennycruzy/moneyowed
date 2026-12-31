@@ -178,3 +178,9 @@ test('"a span of 30 days" is read as the period, so stated downtime is judged ev
   assert.equal(answerStated({ question: 'How long did past AWS incidents in us-east-1 last?' }, 'record', { now }), null);
   assert.equal(answerStated({ question: 'Was AWS us-east-1 reporting an incident on 15 December 2026?' }, 'record', { now }), null);
 });
+
+test('where the time goes is answered with each phase and the largest one', async () => {
+  const { uptimeAnswer } = await import('../src/probe.js');
+  const a = uptimeAnswer({ url: 'https://x.org', is_up: true, status_code: 200, latency_ms: 100, checked_at: '2026-12-31T20:00:00Z', timing: { ip: '1.2.3.4', dns: 5, tcp: 15, tls: 35 }, check: { reasons: [] }, open_incidents: [] });
+  assert.match(a.answer, /TLS handshake 20\.0 ms.*Most of the time went on waiting for the server and reading its reply: 65\.0 of 100 ms/);
+});

@@ -8,6 +8,7 @@ import net from 'node:net';
 import { readIncidents } from './store.js';
 import { VENDORS } from './vendors.js';
 import { answerSla } from './miner.js';
+import { NOT_KEPT } from './statusstore.js';
 
 const TIMEOUT_MS = 8000;
 const MAX_REDIRECTS = 5;
@@ -118,7 +119,7 @@ export function vendorFor(url, text = '') {
 
 export function vendorStatus(vendor, now = new Date()) {
   const v = VENDORS.find((x) => x.vendor === vendor);
-  if (!v) return null;
+  if (!v || NOT_KEPT[vendor]) return null;
   let store;
   try { store = readIncidents(vendor); } catch { return null; }
   const open = (store.incidents || []).filter((i) => i.start && !i.end && !i.scheduled && new Date(i.start) <= now)
@@ -186,7 +187,7 @@ function notChecked(kind, q, why) {
 export async function answerUptime(q, { now = new Date() } = {}) {
   const { url, text } = targetFrom(q);
   if (!url) return notChecked('UPTIME', q, 'no address was given to check');
-  const timing = /\b(?:handshake|remote\s+(?:IP|address)|IP\s+address|(?:TLS|SSL)\s+(?:\w+\s+)?(?:time|timing|duration|latency|completion|negotiation|set-?up)|connect(?:ion)?\s+(?:time|timing|set-?up)|time\s+to\s+first\s+byte|TTFB|DNS\s+(?:lookup\s+|resolution\s+)?time|timing\s+breakdown|per[- ]phase|each\s+phase)\b/i.test(`${q.question || q.query || ''}`), a = await probe(url, { timing });
+  const timing = /\b(?:handshake|remote\s+(?:IP|address)|IP\s+address|(?:TLS|SSL)\s+(?:\w+\s+)?(?:time|timing|duration|latency|completion|negotiation|set-?up)|connect(?:ion)?\s+(?:time|timing|set-?up)|time\s+to\s+first\s+byte|TTFB|DNS\s+(?:lookup\s+|resolution\s+)?time|timing\s+breakdown|per[- ]phase|each\s+phase|(?:list|give|show|report)\s+(?:the\s+)?connect,\s+TLS|where\s+(?:is|does|did)\s+(?:the\s+|all\s+the\s+)?(?:latency|time|delay)\s+(?:is\s+)?(?:go(?:ing|es)?|spent|com(?:e|ing)\s+from))\b/i.test(`${q.question || q.query || ''}`), a = await probe(url, { timing });
   if (a.refused) return notChecked('UPTIME', { url }, 'the address is private or internal');
   const b = a.error && !a.dns ? await probe(url) : null;
   const probes = [a, b].filter(Boolean);
@@ -350,6 +351,11 @@ export function askedLimits(q, a) {
 // refused it. The check still fails, and the sentence says which of the two it is.
 const CERT_FAULT = /certificate|self[- ]signed|altnames?|unable to verify|hostname\/ip does not match/i;
 const certLine = (reason) => (CERT_FAULT.test(String(reason || '')) ? ' The server itself is running: it accepted the connection and presented its certificate, and the check stopped there because the certificate does not pass, so no HTTP status was read. A browser or any client that checks certificates refuses it the same way; putting a valid certificate on the server fixes it.' : '');
+// the phase that takes the most of one answer
+function where(g, all) {
+  if (g.tls == null || g.tcp == null) return ''; const parts = [['the name lookup', g.dns ?? 0], ['the TCP connection', g.tcp - (g.dns ?? 0)], ['the TLS handshake', g.tls - g.tcp], ['waiting for the server and reading its reply', all - g.tls]].sort((x, y) => y[1] - x[1])[0];
+  return parts[1] > 0 && all > 0 ? ` Most of the time went on ${parts[0]}: ${parts[1].toFixed(1)} of ${all} ms.` : '';
+}
 export function uptimeAnswer(a) {
   if (a.status === 'not_checked') return { answer: `${a.url || 'This request'} was not checked: ${a.check.reasons[0]}. Nothing was measured, so no up or down verdict is given.` };
   const slow = a.is_up && a.latency_ms > SLOW_MS;
@@ -357,7 +363,7 @@ export function uptimeAnswer(a) {
   let s = a.is_up
     ? `Yes, ${a.url} is up right now. It answered HTTP ${a.status_code} in ${a.latency_ms} ms to a live request from one location.${slow ? ` That is slow (over ${SLOW_MS} ms).` : ''}`
     : CERT_FAULT.test(a.check.reasons[0] || '') ? `No, ${a.url} fails an uptime check right now: ${a.check.reasons[0]}.${certLine(a.check.reasons[0])}` : `No, ${a.url} is down right now: ${a.check.reasons[0]}.${dnsLine(a)}`;
-  const g = a.timing, ms = (x) => `${x.toFixed(1)} ms`; if (a.is_up && g?.ip) s = `SNAPSHOT of ${a.url} at ${a.checked_at.slice(0, 19)}Z: HTTP ${a.status_code}; remote IP ${g.ip}${g.tls != null && g.tcp != null ? `; TLS handshake ${ms(g.tls - g.tcp)}, complete ${ms(g.tls)} after the request began` : ''}${g.tcp != null ? `; TCP connection ${ms(g.tcp - (g.dns ?? 0))}` : ''}${g.dns != null ? `; name lookup ${ms(g.dns)}` : ''}; whole answer ${a.latency_ms} ms. It is up. Measured from one location; the address can differ elsewhere.`;
+  const g = a.timing, ms = (x) => `${x.toFixed(1)} ms`; if (a.is_up && g?.ip) s = `SNAPSHOT of ${a.url} at ${a.checked_at.slice(0, 19)}Z: HTTP ${a.status_code}; remote IP ${g.ip}${g.tls != null && g.tcp != null ? `; TLS handshake ${ms(g.tls - g.tcp)}, complete ${ms(g.tls)} after the request began` : ''}${g.tcp != null ? `; TCP connection ${ms(g.tcp - (g.dns ?? 0))}` : ''}${g.dns != null ? `; name lookup ${ms(g.dns)}` : ''}; whole answer ${a.latency_ms} ms.${where(g, a.latency_ms)} It is up. Measured from one location; the address can differ elsewhere.`;
   s += incidentsLine(a);
   s += a.uptime_pct != null
     ? ` ${a.service}'s own status history gives ${a.uptime_pct}% uptime over the last 30 days${a.uptime_pct >= a.sla_target_pct ? ', at or above' : ', below'} the ${a.sla_target_pct}% target in its SLA. The live check is a single point in time.`
