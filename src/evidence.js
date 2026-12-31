@@ -24,6 +24,8 @@ export async function rankedPicks({ fetchImpl = fetch, now = Date.now(), url = R
 // the registration id each named miner answered under, learned from its answers, so a miner Telegraph's own routing
 // has just paid is not paid again under its name
 const answersAs = new Map();
+// after a restart the same is read back from the purchases already made
+export const learnAnswersAs = (purchases) => { for (const p of purchases || []) if (p.route === 'direct' && p.status === 200 && p.requested_miner && p.miner_id != null && String(p.requested_miner) !== String(p.miner_id)) answersAs.set(String(p.requested_miner), String(p.miner_id)); };
 const unrouted = (purchase) => Boolean(purchase) && !purchase.paid && purchase.status >= 500;
 
 // Our own miner's ids: the first is the one to pin. Telegraph now names our miner by its registration id (6198);

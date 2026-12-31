@@ -11,7 +11,7 @@ import { draftClaim } from './claim.js';
 import { answerObligations, obligationsView } from './obligations.js';
 import { openDb } from './db.js';
 import { Telegraph } from './telegraph.js';
-import { buySecondOpinions, buyContractTerms } from './evidence.js';
+import { buySecondOpinions, buyContractTerms, learnAnswersAs } from './evidence.js';
 import { page, esc, money, pct, dt, dayOnly, badge } from './views.js';
 import { landingData, renderLanding } from './landing.js';
 import { makePages } from './pages.js';
@@ -54,6 +54,7 @@ import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer,
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.resolve(process.env.MONEYOWED_DATA || path.join(ROOT, 'data'));
 const db = openDb(path.join(DATA, 'moneyowed.sqlite'));
+learnAnswersAs(db.allPurchases(500));
 const DEFAULT_REGIONS = { aws: ['us-east-1', 'eu-west-1'], gcp: ['us-central1', 'europe-west1'], azure: ['East US', 'West Europe'] };
 const REGION_CHOICES = {
   aws: ['us-east-1', 'us-east-2', 'us-west-1', 'us-west-2', 'eu-west-1', 'eu-west-2', 'eu-central-1', 'ap-south-1', 'ap-southeast-1', 'ap-northeast-1', 'sa-east-1', 'af-south-1', 'me-central-1'],

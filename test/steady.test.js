@@ -80,7 +80,7 @@ test('the evidence row says Steady checked the payment', () => {
   assert.equal(steadyLine({ verdict: null, error: 'x' }), 'not checked by Steady (Steady could not be reached)');
 });
 
-import { buySecondOpinions, rankedPicks } from '../src/evidence.js';
+import { buySecondOpinions, rankedPicks, learnAnswersAs } from '../src/evidence.js';
 const SECOND_OPINION_MINERS = ['7410311', '20260828'];
 const RESULT = { vendor: 'bitbucket', vendor_name: 'Bitbucket', period: '2026-11', period_start: '2026-11-01T00:00:00Z', period_end: '2026-12-01T00:00:00Z', regions: [], services: [{ service: 'Bitbucket', credit_pct: 10, threshold_pct: 99.9, uptime_pct: 99.3618 }] };
 
@@ -132,6 +132,12 @@ test('second opinions without a fixed list: the best-ranked miners that are not 
   const b = await buySecondOpinions(tg, RESULT, { bucket: 'b', ownMinerId: '6198', rank });
   assert.ok(!log.includes('alpha'), 'the routed miner is not paid twice under its name');
   assert.deepEqual(b.opinions.map((o) => o.label), ['Telegraph routing (auto)', 'ranked 5 on Telegraph for SLA answers', 'ranked 7 on Telegraph for SLA answers', 'our scoped SLA miner (disclosed: run by the same team)']);
+  // what a named miner answered as is read back from saved purchases after a restart
+  learnAnswersAs([{ route: 'direct', status: 200, requested_miner: 'beta', miner_id: '11' }, { route: 'direct', status: 503, requested_miner: 'gamma', miner_id: '11' }]);
+  log.length = 0;
+  const d = await buySecondOpinions(tg, RESULT, { bucket: 'b', ownMinerId: '6198', rank });
+  assert.ok(!log.includes('beta') && log.includes('gamma'));
+  learnAnswersAs([{ route: 'direct', status: 200, requested_miner: 'beta', miner_id: '22' }]);
   // nothing ranked: routing and our own miner still answer
   const c = await buySecondOpinions(tg, RESULT, { bucket: 'b', ownMinerId: '6198', rank: async () => [] });
   assert.deepEqual(c.opinions.map((o) => o.label), ['Telegraph routing (auto)', 'our scoped SLA miner (disclosed: run by the same team)']);
