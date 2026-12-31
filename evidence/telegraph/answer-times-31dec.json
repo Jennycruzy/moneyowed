@@ -1,150 +1,150 @@
 {
  "base": "https://moneyowed.vercel.app",
- "at": "2026-12-31T14:20:27.973Z",
+ "at": "2026-12-31T14:26:12.431Z",
  "questions": "the example questions in src/minerlist.js, each asked twice",
  "miners": [
   {
    "id": 7116,
    "name": "Supplier links and orders",
    "n": 8,
-   "median": 242,
-   "slowest": 441,
+   "median": 112,
+   "slowest": 1108,
    "bad": 0
   },
   {
    "id": 7141,
    "name": "Provider record",
    "n": 8,
-   "median": 145,
-   "slowest": 199,
+   "median": 103,
+   "slowest": 316,
    "bad": 0
   },
   {
    "id": 7142,
    "name": "Outage history",
    "n": 6,
-   "median": 114,
-   "slowest": 140,
+   "median": 103,
+   "slowest": 108,
    "bad": 0
   },
   {
    "id": 7115,
    "name": "SLA terms",
    "n": 6,
-   "median": 117,
-   "slowest": 142,
+   "median": 106,
+   "slowest": 146,
    "bad": 0
   },
   {
    "id": 7716,
    "name": "SEC filings",
    "n": 4,
-   "median": 123,
-   "slowest": 132,
+   "median": 771,
+   "slowest": 908,
    "bad": 0
   },
   {
    "id": 7723,
    "name": "Supplier check",
    "n": 6,
-   "median": 115,
-   "slowest": 131,
+   "median": 110,
+   "slowest": 1712,
    "bad": 0
   },
   {
    "id": 7761,
    "name": "Sanctions check",
    "n": 8,
-   "median": 130,
-   "slowest": 672,
+   "median": 120,
+   "slowest": 387,
    "bad": 0
   },
   {
    "id": 7762,
    "name": "Which flaw to fix first",
    "n": 6,
-   "median": 108,
-   "slowest": 113,
+   "median": 113,
+   "slowest": 245,
    "bad": 0
   },
   {
    "id": 7763,
    "name": "CVE record",
    "n": 4,
-   "median": 106,
-   "slowest": 114,
+   "median": 121,
+   "slowest": 189,
    "bad": 0
   },
   {
    "id": 7764,
    "name": "Email spoofing",
    "n": 4,
-   "median": 277,
-   "slowest": 351,
+   "median": 186,
+   "slowest": 302,
    "bad": 0
   },
   {
    "id": 7765,
    "name": "Company register",
    "n": 4,
-   "median": 124,
-   "slowest": 129,
+   "median": 1204,
+   "slowest": 1211,
    "bad": 0
   },
   {
    "id": 7770,
    "name": "DNS record",
    "n": 4,
-   "median": 146,
-   "slowest": 326,
+   "median": 203,
+   "slowest": 328,
    "bad": 0
   },
   {
    "id": 7771,
    "name": "Certificate check",
-   "n": 4,
-   "median": 2652,
-   "slowest": 4888,
+   "n": 6,
+   "median": 373,
+   "slowest": 2577,
    "bad": 0
   },
   {
    "id": 7775,
    "name": "Security review",
    "n": 6,
-   "median": 334,
-   "slowest": 364,
+   "median": 332,
+   "slowest": 462,
    "bad": 0
   },
   {
    "id": 7776,
    "name": "IP reputation",
    "n": 4,
-   "median": 586,
-   "slowest": 3602,
+   "median": 204,
+   "slowest": 535,
    "bad": 0
   },
   {
    "id": 7777,
    "name": "Link check",
    "n": 6,
-   "median": 128,
-   "slowest": 887,
+   "median": 148,
+   "slowest": 1190,
    "bad": 0
   },
   {
    "id": 7778,
    "name": "Invoice match",
    "n": 8,
-   "median": 100,
-   "slowest": 103,
+   "median": 105,
+   "slowest": 181,
    "bad": 0
   },
   {
    "id": 7780,
    "name": "Payment number",
    "n": 6,
-   "median": 101,
-   "slowest": 104,
+   "median": 122,
+   "slowest": 134,
    "bad": 0
   }
  ]

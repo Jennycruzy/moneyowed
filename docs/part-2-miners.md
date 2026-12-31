@@ -558,8 +558,8 @@ curl -sG https://moneyowed.vercel.app/miner/email-security --data-urlencode "que
 # MAIL FOR stripe.com IS RECEIVED BY Google Workspace (Gmail): its MX records are 10 aspmx.l.google.com; ...
 curl -sG https://moneyowed.vercel.app/miner/outages --data-urlencode "url=https://httpbin.org/get?service=telegraph&probe=health" --data-urlencode "question=Which query arguments does httpbin.org/get echo back in the args object?"
 # In the live reply the JSON body has args = {"probe":"health","service":"telegraph"}. ...
-curl -sG https://moneyowed.vercel.app/miner/provider --data-urlencode "url=https://expired.badssl.com" --data-urlencode "question=Is https://expired.badssl.com up?"
-# No, https://expired.badssl.com fails an uptime check right now: certificate has expired. The server itself is running ...
+curl -sG https://moneyowed.vercel.app/miner/filings --data-urlencode "question=On which day of the week did Apple file its latest 10-K?"
+# Yes: Apple Inc. (AAPL) filed its 10-K for the year ended 26 September 2026 (fiscal 2026) on Tuesday, 3 November 2026 ...
 ```
 
 ## Code, tests and definitions
@@ -617,30 +617,30 @@ A source that does not answer is named in the reply. It is never read as "no" or
 
 **Price.** A buyer pays $0.01 in USDC for an answer through Telegraph, and every receipt in the [MCP evidence](#through-the-telegraph-mcp) shows that amount. Called directly at its address, a miner answers free, with no key and no wallet.
 
-**Speed.** On 31 December 2026 every example question on the [miners page](https://moneyowed.vercel.app/miners) was asked twice at the public address, from another network: 102 answers, 0 failed.
+**Speed.** On 31 December 2026 every example question on the [miners page](https://moneyowed.vercel.app/miners) was asked twice at the public address, from another network: 104 answers, 0 failed.
 
 | Miner | | Answers | Median | Slowest |
 |---|---|---|---|---|
-| 7116 | Supplier links and orders | 8 | 242 ms | 441 ms |
-| 7141 | Provider record | 8 | 145 ms | 199 ms |
-| 7142 | Outage history | 6 | 114 ms | 140 ms |
-| 7115 | SLA terms | 6 | 117 ms | 142 ms |
-| 7716 | SEC filings | 4 | 123 ms | 132 ms |
-| 7723 | Supplier check | 6 | 115 ms | 131 ms |
-| 7761 | Sanctions check | 8 | 130 ms | 672 ms |
-| 7762 | Which flaw to fix first | 6 | 108 ms | 113 ms |
-| 7763 | CVE record | 4 | 106 ms | 114 ms |
-| 7764 | Email spoofing | 4 | 277 ms | 351 ms |
-| 7765 | Company register | 4 | 124 ms | 129 ms |
-| 7770 | DNS record | 4 | 146 ms | 326 ms |
-| 7771 | Certificate check | 4 | 2652 ms | 4888 ms |
-| 7775 | Security review | 6 | 334 ms | 364 ms |
-| 7776 | IP reputation | 4 | 586 ms | 3602 ms |
-| 7777 | Link check | 6 | 128 ms | 887 ms |
-| 7778 | Invoice match | 8 | 100 ms | 103 ms |
-| 7780 | Payment number | 6 | 101 ms | 104 ms |
+| 7116 | Supplier links and orders | 8 | 112 ms | 1108 ms |
+| 7141 | Provider record | 8 | 103 ms | 316 ms |
+| 7142 | Outage history | 6 | 103 ms | 108 ms |
+| 7115 | SLA terms | 6 | 106 ms | 146 ms |
+| 7716 | SEC filings | 4 | 771 ms | 908 ms |
+| 7723 | Supplier check | 6 | 110 ms | 1712 ms |
+| 7761 | Sanctions check | 8 | 120 ms | 387 ms |
+| 7762 | Which flaw to fix first | 6 | 113 ms | 245 ms |
+| 7763 | CVE record | 4 | 121 ms | 189 ms |
+| 7764 | Email spoofing | 4 | 186 ms | 302 ms |
+| 7765 | Company register | 4 | 1204 ms | 1211 ms |
+| 7770 | DNS record | 4 | 203 ms | 328 ms |
+| 7771 | Certificate check | 6 | 373 ms | 2577 ms |
+| 7775 | Security review | 6 | 332 ms | 462 ms |
+| 7776 | IP reputation | 4 | 204 ms | 535 ms |
+| 7777 | Link check | 6 | 148 ms | 1190 ms |
+| 7778 | Invoice match | 8 | 105 ms | 181 ms |
+| 7780 | Payment number | 6 | 122 ms | 134 ms |
 
-The slower ones wait on a live source: SEC EDGAR, a national register, or the certificate handshake with the site in question. Two of the certificate examples are test sites that take two to six seconds to complete a handshake with any client; an ordinary site such as github.com is read in about 0.35 s. Rerun it with `node scripts/answer-times.mjs`; the figures above are in [answer-times-31dec.json](../evidence/telegraph/answer-times-31dec.json).
+The slower ones wait on a live source: SEC EDGAR, a national register, or the certificate handshake with the site in question. Two of the three certificate examples are test sites that can take seconds to complete a handshake with any client; an ordinary site such as github.com is read in about 0.35 s. Rerun it with `node scripts/answer-times.mjs`; the figures above are in [answer-times-31dec.json](../evidence/telegraph/answer-times-31dec.json).
 
 **Serving.** All eighteen run in one Node process on one small server, beside the site. It stayed under 500 MB of memory through the day of the measurement, with three clients asking every miner at once. No answer calls a language model and no source needs a paid key, so an answer costs no fee to anyone but the server's fixed rent: the price is the same for a one-line question and for a pasted invoice. Stored sources are refreshed on a schedule ([the table above](#where-each-miner-reads-its-facts)), so a burst of questions does not turn into a burst of requests to a publisher.
 
