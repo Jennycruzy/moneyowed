@@ -103,3 +103,15 @@ test('exposure stated as a field of a scanner export is read', async () => {
   const a = await answerTriage({ cve_id: 'CVE-2019-0708', question: 'Review this CVE for the stated hypothetical environment. Finding: CVE-2019-0708; NVD CVSS v3.1 9.8 (CRITICAL); CISA KEV catalog entry added 2021-11-03; asset criticality=low; internet_exposed=false; remediation_available=true.' }, { fetchRecords: async () => ({ out: new Map([['CVE-2019-0708', rec]]), miss: [] }), fetchKev: async () => kev });
   assert.match(a.answer, /^FIX THIS WEEK: CVE-2019-0708/); assert.match(a.answer, /internal only; lower-value asset/);
 });
+
+test('how a CVSS base metric is chosen is explained from the specification', async () => {
+  const { metricQuestion: f, answerTriage: g } = await import('../src/triage.js');
+  const a = await g({ question: 'Deciding CVSS v3.1 scope parameter for a XXE vulnerability. It can do a port scan by sending a malicious XML. The security authorities of the resources can change along with the deployment. In that case how should we proceed the scope value to calculate the CVSS score? What is the common practice?' });
+  assert.equal(a.status, 'explained'); assert.match(a.answer, /^WHEN IT DEPENDS ON THE DEPLOYMENT, SCORE THE REASONABLE WORST CASE: Scope Changed \(S:C\)/); assert.match(a.answer, /"assumes the reasonable worst case impact across different deployed environments"/); assert.match(a.answer, /S:U\/C:L\/I:N\/A:N is 5\.3 and .*S:C\/C:L\/I:N\/A:N is 5\.8/); assert.match(a.answer, /application that parses the XML/);
+  assert.match(f('In CVSS 3.1, when is Attack Vector Local and when Network for a flaw used over SSH?'), /^ATTACK VECTOR IS CHOSEN BY HOW FAR AWAY/);
+  assert.match(f('Which CVSS privileges required value fits a flaw that needs an ordinary account?'), /^PRIVILEGES REQUIRED IS WHAT THE ATTACKER MUST HOLD/);
+  assert.match(f('How do I decide the CVSS user interaction metric for a phishing-dependent bug?'), /^USER INTERACTION IS REQUIRED ONLY WHEN/);
+  assert.doesNotMatch(f('What does CVSS scope changed mean in general?'), /parses the XML/);
+  // a ranking question, a named CVE or a vector to score is left to the other rules
+  for (const q of ['How should we order our findings?', 'What is the CVSS scope of CVE-2021-44228?', 'Score this: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H what does scope mean here']) assert.equal(f(q), null, q);
+});
