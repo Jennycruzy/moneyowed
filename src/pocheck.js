@@ -321,6 +321,27 @@ export function splitOrders(question) {
 }
 
 // One purchase order question: the public award register when the number is a US federal award, otherwise the stated figures.
+// Several orders named with their amounts, an approval limit for each order, and perhaps a ceiling with what is already used:
+// the orders are added up and set against the limit and against what the ceiling still leaves.
+const QM = '(INR|Rs\\.?|₹|USD|US\\$|EUR|GBP|AED|SGD|AUD|CAD|CHF|[$€£])\\s?(\\d[\\d,]*(?:\\.\\d+)?)';
+export function splitQuota(text, asked) {
+  const t = String(text || ''), n = (x) => +String(x).replace(/,/g, ''), cur = (c) => (/^(?:Rs\.?|₹)$/i.test(c) ? 'INR' : { $: 'USD', US$: 'USD', '€': 'EUR', '£': 'GBP' }[c] || c.toUpperCase());
+  const orders = [...t.matchAll(new RegExp(`\\b(PO[-#]?[\\w-]*\\d[\\w-]*)\\s+(?:for|of|at|worth|valued\\s+at|:|=)\\s+${QM}`, 'g'))].map((m) => ({ id: m[1], amount: n(m[3]), cur: cur(m[2]) })).filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i); if (orders.length < 2) return null;
+  const lm = new RegExp(`\\b(?:DOA|approval|sign-?off|authori[sz]ation|approver(?:'s)?|signing)\\s+(?:limit|ceiling|authority)[^.;)]{0,24}?${QM}`, 'i').exec(t); if (!lm) return null;
+  const C = orders[0].cur, L = n(lm[2]), lakh = /\b\d{1,2},\d{2},\d{3}\b/.test(t), say = (x) => `${C} ${x.toLocaleString(lakh ? 'en-IN' : 'en-US')}`, sum = orders.reduce((a, x) => a + x.amount, 0);
+  const under = orders.every((x) => x.amount <= L), split = under && sum > L, mine = orders.find((x) => asked && x.id.toLowerCase() === String(asked).toLowerCase()) || orders.at(-1);
+  if (under && !split) return { ok: true, amount: mine.amount, currency: C, checks: [{ check: 'approval limit', ok: true, found: `${say(mine.amount)} against ${say(L)}` }, { check: 'split order', ok: true, found: `${orders.length} orders, ${say(sum)} together` }], answer: `VERIFIED on the stated figures: ${mine.id} (${say(mine.amount)}) is within the ${say(L)} approval limit, and the ${orders.length} orders named (${orders.map((x) => `${x.id} ${say(x.amount)}`).join(', ')}) come to ${say(sum)} together, still inside that limit, so adding them up does not call for a higher approval. Whether the order exists and is approved in the system is not shown by the question.` };
+  if (!split) return null;
+  const qm = new RegExp(`\\b(?:quota|ceiling|cap|blanket|budget)[^.;)]{0,40}?(?:=|:|\\bof\\b|\\bis\\b)\\s*${QM}`, 'i').exec(t), um = new RegExp(`\\b(?:utili[sz]ed|used|consumed|committed|spent|drawn)[^.;)]{0,40}?(?:=|:|\\bof\\b|\\bis\\b)\\s*${QM}`, 'i').exec(t), Q = qm ? n(qm[2]) : null, U = um ? n(um[2]) : null, free = Q != null && U != null ? Q - U : null;
+  const win = /\bwithin\s+(?:an?\s+)?(\d+)[- ]?(minute|hour|day)s?\b/i.exec(t), buyer = (/\bbuyer(?:\s+ID)?\s+([\w.-]*\d[\w.-]*|[A-Z][\w.-]+)/.exec(t) || [])[1], same = [buyer ? `by the same buyer (${buyer})` : /\bsame\s+(?:buyer|requester|user)\b/i.test(t) ? 'by the same buyer' : null, win ? `within ${win[1]} ${win[2]}${+win[1] === 1 ? '' : 's'}` : /\bsame\s+day\b/i.test(t) ? 'on the same day' : null, /\bsame\s+WBS\b/i.test(t) ? 'under the same WBS element' : /\bsame\s+(?:vendor|supplier)\b/i.test(t) ? 'to the same supplier' : null].filter(Boolean).join(', ');
+  const me = orders.find((x) => asked && x.id.toLowerCase() === String(asked).toLowerCase()) || orders.at(-1), list = orders.map((x) => `${x.id} (${say(x.amount)})`).join(' and ');
+  const one = `(1) Split order: ${list} were raised${same ? ` ${same}` : ''}, each at or under the ${say(L)} limit of the approver, and together they come to ${say(sum)}, ${say(sum - L)} over that limit. Judged as one purchase they need the approval that ${say(sum)} requires, not ${orders.length} sign-offs at the lower level.`;
+  let two = '', over = null; if (free != null) { let left = free; const steps = orders.map((x) => { left -= x.amount; return left >= 0 ? `${x.id} takes ${say(x.amount)} and leaves ${say(left)}` : `${x.id} then goes ${say(-left)} over the ceiling`; }); over = sum - free;
+    two = over > 0 ? ` (2) Ceiling: ${say(Q)} is allowed and ${say(U)} was already used, so ${say(free)} was free. ${steps.join('; ')} (${say(U + sum)} against ${say(Q)}).` : ` (2) Ceiling: ${say(Q)} is allowed and ${say(U)} was already used, so ${say(free)} was free; the ${orders.length} orders take ${say(sum)} and stay inside it.`; }
+  return { amount: me.amount, currency: C, checks: [{ check: 'split order', ok: false, found: `${orders.length} orders, ${say(sum)} together, limit ${say(L)} each` }, ...(free != null ? [{ check: 'ceiling', ok: !(over > 0), found: `${say(free)} free, ${say(sum)} ordered` }] : [])],
+    answer: `NOT VERIFIED: ${me.id} is part of a split order${over > 0 ? ', and it breaks the ceiling' : ''}. ${one}${two} Hold ${me.id}, review ${orders.filter((x) => x !== me).map((x) => x.id).join(' and ')} with it, combine them into one order for the right approval${over > 0 ? ', and get the ceiling raised or the order cut before release' : ''}. Record it as a control exception and look at earlier orders by this buyer for the same pattern. The figures show the pattern, not the intent.` };
+}
+
 // An order between two companies of one group: the price is a transfer price. What the stated figures give is worked out, and the rest is named as what to check.
 export function interco(text, total, currency = 'USD') {
   const t = String(text || ''); if (!/\binter-?company\b|\btransfer[- ]pric\w+|\barm['’]?s[- ]length\b|\bcost[- ]plus\b/i.test(t)) return '';
@@ -383,6 +404,7 @@ export async function checkOrder({ po_number, vendor, amount, question } = {}, {
   // nothing could be compared: say what was given, and never call it missing when it was stated
   const o = readOrder(question), flag = flagIn(o.text, null, true), given = o.money[0] ? cash(o.money[0].value, o.currency || 'USD') : null;
   if (flag) return { ...base, status: 'needs_review', amount: null, answer: `NOT VERIFIED: for ${what}${askedVendor ? ` (${askedVendor})` : ''}, the question says "${flag}" and nothing else given settles that, so it cannot be confirmed or released on what is given.` };
+  const sq = splitQuota(question, po); if (sq) return { ...base, verified: !!sq.ok, status: sq.ok ? 'matches_stated_figures' : 'split_order', amount: sq.amount, currency: sq.currency, checks: sq.checks, answer: sq.answer };
   const ic = interco(question, o.money[0]?.value, o.currency || 'USD');
   if (given) return { ...base, status: 'details_missing', answer: `NOT VERIFIED: the question gives an amount (${given}) for ${what}${askedVendor ? ` (${askedVendor})` : ''} but no invoice, receipt, limit or approval record to check it against, and its number is not one a public register holds, so it cannot be confirmed or released on what is given.${ic}` };
   return { ...base, status: 'details_missing', answer: `NOT VERIFIED: the question gives no order amount, invoice, receipt or approval details for ${what}${askedVendor ? ` (${askedVendor})` : ''}, and its number is not one a public register holds, so it cannot be confirmed or released on what is given.${ic}` };

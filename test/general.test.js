@@ -111,7 +111,7 @@ import { answerDns } from '../src/dnscert.js';
 import { answerMail, lookalike } from '../src/mailsec.js';
 import { index as indexLists, family as sanctionFamily, answerScreen } from '../src/sanctions.js';
 import { readAsk as readRegistryAsk } from '../src/registry.js';
-import { interco } from '../src/pocheck.js';
+import { interco, splitQuota } from '../src/pocheck.js';
 
 test('DNS: a second host in a yes-or-no question is held against the record, with its MX priority', async () => {
   const Z = { 'a.com MX': ['10 mx.a.com', '20 backup.mx.a.com'], 'a.com A': ['1.2.3.4'] }, at = async (who, name, type) => ({ status: 0, ad: false, chain: [], soa: 'a.com', rows: (Z[`${name} ${type}`] || []).map((data) => ({ type, data, ttl: 300 })) }), ask = (question) => answerDns({ question }, { at });
@@ -226,4 +226,22 @@ test('invoice: a subscription billed from before it was switched on gives the mo
   assert.match(a.answer, /1 MONTH, USD 600\.00, IS BILLED BEFORE THE SERVICE EXISTED/); assert.match(a.answer, /Correct schedule: 1 November 2026 to 31 October 2029, USD 600\.00 a month \(2026: 2 months USD 1,200\.00; 2027: 12 months USD 7,200\.00; 2028: 12 months USD 7,200\.00; 2029: 10 months USD 6,000\.00\)/);
   const same = termCase('Subscription invoice INV-5: 12-month licence = USD 1,200.00, activated on 1 Jan 2026, billing start date 1 Jan 2026. Does the schedule reconcile?'); assert.equal(same.reconciled, true); assert.match(same.answer, /^THE SCHEDULE RECONCILES/);
   assert.equal(termCase('Invoice INV-1 total EUR 1,200.00, PO total EUR 1,200.00. Any difference?'), null);
+});
+
+test('purchase orders split under an approval limit, with a ceiling: the sums are set against both', () => {
+  const t = 'Audit ERP Purchase Order PO-2026-99204: Vendor = V-20811 (Kamdhenu Ispat Ltd, Approved Quota Ceiling for Q3 = INR 1,50,00,000; YTD Q3 Utilized prior to today = INR 1,20,00,000). On 2026-11-03 within a 14-minute window, buyer ID USR-409 created PO-2026-99203 for INR 24,50,000 and PO-2026-99204 for INR 24,80,000 (Combined = INR 49,30,000) under the same WBS element, each approved solely by the Level-1 Procurement Manager (DOA limit = INR 25,00,000 per PO).';
+  const a = splitQuota(t, 'PO-2026-99204'); assert.equal(a.amount, 2480000); assert.equal(a.currency, 'INR'); assert.equal(a.ok, undefined);
+  assert.match(a.answer, /^NOT VERIFIED: PO-2026-99204 is part of a split order, and it breaks the ceiling\./); assert.match(a.answer, /together they come to INR 49,30,000, INR 24,30,000 over that limit/); assert.match(a.answer, /PO-2026-99204 then goes INR 19,30,000 over the ceiling \(INR 1,69,30,000 against INR 1,50,00,000\)/); assert.match(a.answer, /by the same buyer \(USR-409\), within 14 minutes, under the same WBS element/);
+  // two orders that stay inside the limit together are not a split
+  const ok = splitQuota('PO-771 for USD 4,000 and PO-772 for USD 3,000 were raised on the same day. The approval limit is USD 10,000 per order. Can PO-772 be released?', 'PO-772'); assert.equal(ok.ok, true); assert.equal(ok.amount, 3000); assert.match(ok.answer, /come to USD 7,000 together, still inside that limit/);
+  // one order, or no limit: nothing to add up
+  assert.equal(splitQuota('PO-771 for USD 9,800. The approval limit is USD 10,000 per order.', 'PO-771'), null); assert.equal(splitQuota('PO-771 for USD 9,800 and PO-772 for USD 9,900 were raised on the same day.', 'PO-772'), null);
+});
+
+test('sanctions: a Solana address called a wallet is screened as a wallet, a list-age question is explained, and the owner note stays with companies', async () => {
+  const ix = indexLists([{ id: '1', k: 'ofac', l: 'US OFAC SDN list', t: 'entity', n: ['ACME BLOCKED LLC'], w: [], x: [], p: 'TEST' }], { ofac: { read: '2026-12-31' } });
+  const w = await answerScreen({ name: 'BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG', question: 'Is the crypto wallet BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG on the OFAC list?' }, { ix }); assert.match(w.answer, /^NO MATCH: wallet BJE5MMbqXjVwjAF7oxwPYXnTXDyspzZyt4vwenNw5ruG is not printed on any of the lists/);
+  const p = await answerScreen({ name: 'Elon Musk', question: 'Screen this name: Elon Musk' }, { ix }); assert.doesNotMatch(p.answer, /blocked through its owners/);
+  const c = await answerScreen({ name: 'Example Holdings Ltd', question: 'Is Example Holdings Ltd on the OFAC list?' }, { ix }); assert.match(c.answer, /blocked through its owners/);
+  assert.match(generalAnswer('sanctions', 'A screening vendor updates its local SDN cache only once every 30 days. Why is a 30-day lag unacceptable for active financial institutions?'), /^A sanctions designation takes effect the moment it is published/);
 });

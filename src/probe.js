@@ -186,7 +186,7 @@ function notChecked(kind, q, why) {
 export async function answerUptime(q, { now = new Date() } = {}) {
   const { url, text } = targetFrom(q);
   if (!url) return notChecked('UPTIME', q, 'no address was given to check');
-  const timing = /\b(?:handshake|remote\s+(?:IP|address)|IP\s+address|TLS\s+time|connect(?:ion)?\s+time)\b/i.test(`${q.question || q.query || ''}`), a = await probe(url, { timing });
+  const timing = /\b(?:handshake|remote\s+(?:IP|address)|IP\s+address|(?:TLS|SSL)\s+(?:\w+\s+)?(?:time|timing|duration|latency|completion|negotiation|set-?up)|connect(?:ion)?\s+(?:time|timing|set-?up)|time\s+to\s+first\s+byte|TTFB|DNS\s+(?:lookup\s+|resolution\s+)?time|timing\s+breakdown|per[- ]phase|each\s+phase)\b/i.test(`${q.question || q.query || ''}`), a = await probe(url, { timing });
   if (a.refused) return notChecked('UPTIME', { url }, 'the address is private or internal');
   const b = a.error && !a.dns ? await probe(url) : null;
   const probes = [a, b].filter(Boolean);
@@ -357,7 +357,7 @@ export function uptimeAnswer(a) {
   let s = a.is_up
     ? `Yes, ${a.url} is up right now. It answered HTTP ${a.status_code} in ${a.latency_ms} ms to a live request from one location.${slow ? ` That is slow (over ${SLOW_MS} ms).` : ''}`
     : CERT_FAULT.test(a.check.reasons[0] || '') ? `No, ${a.url} fails an uptime check right now: ${a.check.reasons[0]}.${certLine(a.check.reasons[0])}` : `No, ${a.url} is down right now: ${a.check.reasons[0]}.${dnsLine(a)}`;
-  const g = a.timing, ms = (x) => `${x.toFixed(1)} ms`; if (a.is_up && g?.ip) s = `SNAPSHOT of ${a.url} at ${a.checked_at.slice(0, 19)}Z: HTTP ${a.status_code}; remote IP ${g.ip}${g.tls != null && g.tcp != null ? `; TLS handshake ${ms(g.tls - g.tcp)}` : ''}${g.tcp != null ? `; TCP connection ${ms(g.tcp - (g.dns ?? 0))}` : ''}${g.dns != null ? `; name lookup ${ms(g.dns)}` : ''}; whole answer ${a.latency_ms} ms. It is up. Measured from one location; the address can differ elsewhere.`;
+  const g = a.timing, ms = (x) => `${x.toFixed(1)} ms`; if (a.is_up && g?.ip) s = `SNAPSHOT of ${a.url} at ${a.checked_at.slice(0, 19)}Z: HTTP ${a.status_code}; remote IP ${g.ip}${g.tls != null && g.tcp != null ? `; TLS handshake ${ms(g.tls - g.tcp)}, complete ${ms(g.tls)} after the request began` : ''}${g.tcp != null ? `; TCP connection ${ms(g.tcp - (g.dns ?? 0))}` : ''}${g.dns != null ? `; name lookup ${ms(g.dns)}` : ''}; whole answer ${a.latency_ms} ms. It is up. Measured from one location; the address can differ elsewhere.`;
   s += incidentsLine(a);
   s += a.uptime_pct != null
     ? ` ${a.service}'s own status history gives ${a.uptime_pct}% uptime over the last 30 days${a.uptime_pct >= a.sla_target_pct ? ', at or above' : ', below'} the ${a.sla_target_pct}% target in its SLA. The live check is a single point in time.`
