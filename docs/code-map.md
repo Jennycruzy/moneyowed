@@ -128,6 +128,7 @@ What every file does, and every web address the server answers. For the question
 | [register-miner.js](../scripts/register-miner.js) | registers or updates a miner on Telegraph (dry run unless `--send`) |
 | [judge.mjs](../scripts/judge.mjs) | the judge's check, in one command |
 | [unit-check.mjs](../scripts/unit-check.mjs) | one run of the public check log: asks every Part 2 miner one question at the registered address and appends status and time to `data/checks/log.jsonl` (run every ten minutes on the server) |
+| [intent-places.mjs](../scripts/intent-places.mjs) | each miner's mean score over Telegraph's last twelve rounds and its place on its intent among the miners scored at least three times; equal means share a place |
 | [answer-times.mjs](../scripts/answer-times.mjs) | asks every example question of every miner twice at the public address and prints each miner's median and slowest answer time |
 | [round-scores.mjs](../scripts/round-scores.mjs) | reads Telegraph's own scoring rounds for every miner and prints the mean of the last rounds, how many reached 0.7, how many scored nothing, and the newest round with its rank |
 | [independent-buyers.js](../scripts/independent-buyers.js) | who paid the miner, from public records |

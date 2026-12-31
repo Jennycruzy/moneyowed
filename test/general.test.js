@@ -139,3 +139,19 @@ test('filings: statutory filings and their systems outside the SEC are explained
   const found = { status: 'found', answer: 'Yes: Tesla, Inc. (TSLA) filed its 10-Q.' }; assert.equal(withGeneral('filings', 'What is in the latest EDGAR filing of Tesla?', found), found);
   const none = { status: 'company_not_found', entity: 'FGTS', answer: 'No company matching "FGTS" is listed on SEC EDGAR, so its filings could not be checked.' }; assert.equal(withGeneral('filings', 'What is the FGTS and who operates it?', none).status, 'explained');
 });
+
+test('a secret made with an ordinary random generator is named as predictable randomness, with how it is used', () => {
+  const code = 'A password-reset email contains a link carrying the token generated below.\n\nimport random, string, time\n\ndef new_reset_token():\n random.seed(int(time.time()))\n return "".join(random.choice(string.ascii_letters + string.digits) for _ in range(24))';
+  const w = weakIn(code); assert.equal(w.length, 1); assert.equal(w[0].severity, 'high'); assert.equal(w[0].id, 'CWE-338');
+  assert.match(w[0].title, /^predictable randomness \(a weak random number generator\): the password-reset token .*seeded with the clock.*take over the account/); assert.match(w[0].fix, /secrets\.token_urlsafe/);
+  assert.match(weakIn("const sessionToken = Math.random().toString(36)")[0].title, /the session token is made with/);
+  // no secret in sight, or a proper source: nothing is raised
+  assert.deepEqual(weakIn("def pick_color(): return random.choice(['red','green'])"), []); assert.deepEqual(weakIn('import secrets; reset_token = secrets.token_urlsafe(32)'), []);
+});
+test('email: "does DMARC actually stop forged mail" is answered on the policy; a remark that the domain receives mail asks nothing', async () => {
+  const ZONE = { '_dmarc.none.org TXT': ['v=DMARC1; p=none; rua=mailto:a@none.org'], '_dmarc.rej.org TXT': ['v=DMARC1; p=reject'], 'none.org MX': ['1 aspmx.l.google.com.'], 'rej.org MX': ['1 aspmx.l.google.com.'] }, look = async (n, t) => ({ status: 0, rows: ZONE[`${n} ${t}`] || [] }), mail = (question) => answerMail({ question }, { look });
+  const a = await mail('Admissions fraud case: none.org has a DMARC record. Does it actually stop forged mail? The domain is live and receives mail.'); assert.match(a.answer, /^NO: the DMARC record of none\.org is p=none, which asks receivers to take no action/); assert.doesNotMatch(a.answer, /IS RECEIVED BY/);
+  assert.match((await mail('Does the DMARC record of rej.org stop spoofed mail?')).answer, /^YES: the DMARC record of rej\.org is p=reject/);
+  assert.match((await mail('Who receives mail for rej.org?')).answer, /^MAIL FOR rej\.org IS RECEIVED BY Google Workspace/);
+  assert.match((await mail('Does rej.org have a DMARC record?')).answer, /^DMARC: YES\./);
+});
