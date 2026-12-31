@@ -66,3 +66,14 @@ test('two records in the question, and how aliases are used', async () => {
   const a = await ask("Screening target 'John Smith', DOB 1990-01-01, USA, against UN Security Council Sanctions entry 'John Smith', DOB 1955-11-23, UK.", 'John Smith'); assert.equal(a.status, 'likely_false_positive'); assert.match(a.answer, /No entry named John Smith is on the lists/);
   assert.equal((await ask('How do you use aliases vs. legal names in your decision?', 'Lazarus Group')).status, 'explained'); assert.match((await ask('Is the ship EBANO sanctioned?', 'EBANO')).answer, /IMO 7406784/);
 });
+
+test('a party is compared with the list entry the question names, and swapped name order does not clear a hit', async () => {
+  const { namedEntry, swappedNames, index } = await import('../src/sanctions.js');
+  const ix = index([{ k: 'uk', l: 'UK Sanctions List', id: 'AQD0120', t: 'individual', p: "Isil (Da'esh) and Al-Qaeda", d: '2008-10-27', n: ['ADEM YILMAZ'], w: ['Talha'], b: ['1978-11-04'], c: ['Turkey', 'Germany'], x: [] }]);
+  const a = namedEntry({ name: 'Thibault Yilmaz', question: 'Determine whether Thibault Yilmaz (born 21-09-1986) is the individual designated under UniqueID AQD0120 (ADEM YILMAZ) on the UK FCDO Sanctions List. Report the exact code and authority.' }, ix);
+  assert.equal(a.status, 'likely_false_positive'); assert.match(a.answer, /^NO: Thibault Yilmaz is not shown to be the person designated under AQD0120\./); assert.match(a.answer, /Foreign, Commonwealth & Development Office \(FCDO\)/); assert.match(a.answer, /the birth date differs by 8 years \(1986-09-21 against 1978-11-04\)/); assert.match(a.answer, /shares only Yilmaz/);
+  const b = namedEntry({ question: 'Alert review: is our customer Adem Yilmaz, born 04.11.1978, the person listed under UK entry AQD0120?' }, ix); assert.equal(b.status, 'match'); assert.match(b.answer, /^YES ON THE DATA HELD/);
+  assert.equal(namedEntry({ name: 'Maria Gonzalez', question: 'Screen Maria Gonzalez, born 1985-02-10, against all lists.' }, ix), null); assert.equal(namedEntry({ name: 'Adem Yilmaz', question: 'Is Adem Yilmaz listed?' }, ix), null);
+  const s = swappedNames({ name: 'pierre laurent', question: "Client 'pierre laurent' (French, DOB 1992-03-03) — OFAC list has 'laurent pierre' with same DOB but first/last names swapped; decide." }); assert.equal(s.listed, 'laurent pierre'); assert.equal(s.born, '1992-03-03'); assert.match(s.say, /^TREAT IT AS A LIKELY TRUE MATCH: hold and escalate/);
+  assert.equal(swappedNames({ name: 'Laurent Pierre', question: 'Is Laurent Pierre on the OFAC list?' }), null); assert.equal(swappedNames({ question: "List has 'Anna Smith', client is 'John Smith', same DOB, names swapped?" }), null);
+});

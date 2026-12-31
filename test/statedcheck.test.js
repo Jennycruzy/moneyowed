@@ -88,3 +88,13 @@ test('alternating probes and a GraphQL reply with errors are judged from the wor
   const say = (question) => answerStated({ question }, 'history')?.answer;
   assert.match(say('Every second health probe returns 500 and the others return 200. Is the service up, down or degraded?'), /^Degraded/); assert.match(say('A GraphQL endpoint returned HTTP 200 with a non-null data entry and an errors entry. Is it healthy?'), /^Degraded, not healthy/); assert.match(say('GraphQL returned 200 with data: null and errors set. Is it healthy?'), /^Unhealthy/);
 });
+
+test('a reply that comes after the monitor timeout is a failed check, and one inside it passes', async () => {
+  const { slowReply, answerStated } = await import('../src/statedcheck.js');
+  const a = slowReply('A status check shows TCP connection succeeds, TLS handshake succeeds, but the HTTP response takes 28 seconds and then returns 200. The monitor timeout is 10 seconds. How should availability be classified?');
+  assert.equal(a.up, false); assert.equal(a.latency_ms, 28000); assert.match(a.answer, /^UNAVAILABLE FOR THIS CHECK \(a timeout failure\): the monitor stops waiting at 10 s/); assert.match(a.answer, /TCP and TLS succeeding shows the host is reachable/);
+  const b = slowReply('Health check timeout is 30 seconds; the API responds in 800 ms with 200. Is it available?'); assert.equal(b.up, true); assert.equal(b.latency_ms, 800);
+  assert.equal(slowReply('With a timeout of 3000 ms, a response took 4.5 s. How do we count that check?').up, false);
+  assert.equal(slowReply('What timeout should I set for an uptime monitor?'), null); assert.equal(slowReply('Is https://github.com up? Timeout 10 seconds, it took 28 seconds.'), null);
+  assert.equal(answerStated({ question: 'Our probe has a 5 s timeout. The endpoint answered 200 after 12 seconds. Up or down?' }, 'record').is_up, false);
+});
