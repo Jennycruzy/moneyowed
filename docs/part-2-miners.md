@@ -1,6 +1,6 @@
 # The eighteen Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs eighteen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, whether the software in use has known flaws, whether an address in the logs is a known attacker, whether a link is a phishing trap, and whether the supplier's invoice ties out. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs eighteen facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, whether the software in use has known flaws, whether an address in the logs is a known attacker, whether a link is a phishing trap, whether the supplier's invoice ties out, and whether a payment number is real. Each miner answers one of them.
 
 All eighteen are plain code over public records or the figures in the question, with no language model, so the same facts always get the same answer and every figure can be traced to its source. When the record cannot answer, the answer says so.
 
@@ -528,6 +528,22 @@ The same holds when the facts come as plain sentences. Each row below is worked 
 | A name and a list entry, both quoted | compared part by part: distinctive name, line of business, legal form, country | 7761 |
 | A card processor's check results (security code, postcode, 3-D Secure, fraud screen) | verified, not verified or partly verified, and what each check does and does not show | 7780 |
 | An address that shows a brand or a whole other site in front of an unrelated domain | suspicious, though it is on no list | 7777 |
+| A look-alike name asked about as "the real site" | no, with the reason: punycode letters or a borrowed name | 7777 |
+| An invoice, its payments and a credit note | what is owed after the credit, and the overpayment or the balance | 7778 |
+| One invoice posted twice in the ledger | the amount the ledger is overstated by, and which posting to reverse | 7778 |
+| An invoice date, its terms (net 30) and the day it was paid | the due date, and the days late or on time | 7778 |
+| Order lines with freight or delivery charges, a stated total and a budget | the total with the charges added, and the amount over or under the budget | 7116 |
+| An order date, "delivery within 45 days" and the day the goods arrived | the last day allowed, and the days late or on time | 7116 |
+| A period end, the filer class and the filing date | the SEC deadline with a weekend moved to Monday, and the days late or early | 7716 |
+| A company number and a company name together | whether the number belongs to that company | 7765 |
+| A score a scanner or a vendor gave for a CVE | whether it is right, and which source or CVSS version the other figure comes from | 7763 |
+| Findings described in words, with no score | the usual CVSS for that kind of flaw, said as that, and the order of work | 7762 |
+| A target said in words ("four nines") and outages as clock times | the percentage it means, the minutes summed, met or not | 7115 |
+| A certificate's dates and today's date | in date or expired, and the days left | 7771 |
+| Lines of a server config (`ssl_protocols`, `server_tokens`) | old TLS versions and a version banner as findings; sound settings named as right | 7775 |
+| A package name that its registry does not hold | a high finding: no such public package, and why that name is a risk | 7775 |
+| What an address did, in numbers ("4,000 requests to /wp-login.php in one hour") | a risk score from that evidence, named as the asker's, beside what the lists show | 7776 |
+| A tax number in no form its country issues ("VAT DE12345") | a failed tax check, with the form that country uses | 7723 |
 
 ```bash
 curl -sG https://moneyowed.vercel.app/miner/provider --data-urlencode "question=Our monitor probed api.acme.io 288 times yesterday and 5 probes failed. What was the uptime, and did it meet a 99% target?"
@@ -538,6 +554,65 @@ curl -sG https://moneyowed.vercel.app/miner/invoice-match --data-urlencode "ques
 # USD 500.00 IS STILL OUTSTANDING ...
 curl -sG https://moneyowed.vercel.app/miner/triage --data-urlencode "question=Score this vector and say how urgent it is: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
 # CVSS 9.8, CRITICAL: fix it this week, and now if the system faces the internet ...
+```
+
+```bash
+curl -sG https://moneyowed.vercel.app/miner/invoice-match --data-urlencode "question=Invoice dated 14 January 2025 for \$12,000 on net 30 terms. It was paid in full on 20 February 2025. Was it paid late?"
+# PAID LATE BY 7 DAYS. Net 30 from the invoice date of 14 January 2025 gives a due date of 13 February 2025 ...
+curl -sG https://moneyowed.vercel.app/miner/links --data-urlencode "question=PO-8841 was raised on 3 March 2026 and requires delivery within 45 days. The goods arrived on 20 April 2026. Was delivery on time?"
+# NO: DELIVERED 3 DAYS LATE. 3 March 2026 + 45 days = Friday, 17 April 2026 ...
+curl -sG https://moneyowed.vercel.app/miner/filings --data-urlencode "question=The fiscal quarter ended on 30 September 2026 and the company is a large accelerated filer. It filed its 10-Q on 12 November 2026. Was the filing on time?"
+# LATE: filed 12 November 2026, 3 days after the deadline of 9 November 2026 ...
+curl -sG https://moneyowed.vercel.app/miner/security-review --data-urlencode "question=Our nginx config has 'ssl_protocols TLSv1 TLSv1.1 TLSv1.2;' and 'server_tokens on;'. Any security problems?"
+# NEEDS WORK: 2 findings (1 medium, 1 low). 1. Medium: TLS 1.0 or 1.1 switched on; both were retired by RFC 8996 ...
+curl -sG https://moneyowed.vercel.app/miner/ip-reputation --data-urlencode "question=45.155.205.233 requested /wp-login.php 4,000 times in one hour. How risky is it?"
+# HIGH RISK ON WHAT THE QUESTION REPORTS, risk 85 of 100 ...
+```
+
+## General questions in a miner's subject
+
+A buyer does not always bring a record. "What is the OFAC 50 percent rule?" names no party to screen, and "How much downtime does 99.95% allow in a year?" brings no outage. Each miner holds fixed answers for the general questions of its own subject, written from the published rules (RFCs, SEC rules, OFAC guidance, the CVSS specification, ISO 13616 and the like), and gives one only when the question holds nothing it could check. An answer of this kind ends with "General answer from the published rules; no record was read for it", and its `status` is `explained`. A question outside the miner's subject still gets the plain reply that there was nothing to check.
+
+| Miner | Examples of what it explains |
+|---|---|
+| 7115 | what a target allows in a day, week, month or year, worked out; SLA, SLO and SLI; what counts as downtime; service credits |
+| 7116 | what to check before approving an order; blanket orders; the three-way match; split orders |
+| 7141, 7142 | ping against an HTTP check; how often to probe; 502, 503 and 504; what a status page does not show |
+| 7716 | the deadlines for 10-K, 10-Q and 8-K by filer class; NT 10-K and NT 10-Q |
+| 7723 | the checks before a first payment; a request to change bank details; which register confirms which number |
+| 7761 | the OFAC 50 percent rule; how often to screen again; a false match |
+| 7762, 7763 | CVSS, EPSS and KEV; base, temporal and environmental scores; RESERVED, REJECTED and DISPUTED records |
+| 7764 | SPF endings (`-all`, `~all`); DMARC `p=quarantine`, `p=reject` and `pct`; DKIM selectors |
+| 7765 | which register holds a kind of company; struck off, dissolved, in liquidation |
+| 7770, 7771 | A, AAAA, CNAME and TTL; DV, OV and EV; how a certificate is revoked; the longest validity allowed |
+| 7775 | SAST and DAST; an SBOM; why TLS 1.0 and 1.1 are retired |
+| 7776, 7777 | a blocklist against a reputation score; a Tor exit; a shortened link; what to do after a click |
+| 7778, 7780 | credit notes; the three-way match; IBAN against SWIFT; what a BIN is |
+
+```bash
+curl -sG https://moneyowed.vercel.app/miner/sla-terms --data-urlencode "question=How much downtime does 99.95% allow in a year?"
+# 99.95% allows 4 h 22 min of downtime in a year (365 days) (262.8 min). Worked out as period minutes × (100 − target) / 100 ...
+curl -sG https://moneyowed.vercel.app/miner/sanctions --data-urlencode "question=What is the OFAC 50 percent rule?"
+# OFAC's 50 percent rule: an entity owned 50% or more, directly or indirectly, by one or more blocked persons is itself blocked ...
+```
+
+## Questions about an earlier day
+
+Most of these records hold today's state. When a question asks about an earlier day, the answer says first what the record can show for that day, then gives today's record under its own date, so today's state is never passed off as the past.
+
+| Miner | What it says for an earlier day |
+|---|---|
+| 7761 sanctions | from each list's own listing date: already listed, not yet listed, or not shown either way where the list carries no date |
+| 7765 company register | from the incorporation date: on the register that day or not yet registered; the status that day only where the record dates it |
+| 7762 fix first | the order of work on that day's record: what had been published and what was already in CISA's exploited list by then |
+| 7141 provider record | what the provider had published by that moment, using nothing written later |
+| 7770, 7771, 7764, 7776, 7777 | that DNS, a live certificate and the threat lists keep no history here, then today's record |
+
+```bash
+curl -sG https://moneyowed.vercel.app/miner/sanctions --data-urlencode "question=Was Sovcomflot on the EU list as of 1 January 2023?"
+# AS OF 1 JANUARY 2023: already on the UK Sanctions List (listed 24 March 2022); not yet on the EU consolidated list (listed 24 June 2024) ...
+curl -sG https://moneyowed.vercel.app/miner/dns --data-urlencode "question=What was the A record of github.com on 1 June 2020?"
+# NOT KNOWN FOR 1 JUNE 2020: DNS keeps no history, so what the name answered then cannot be read here ... What follows is today's record ...
 ```
 
 ## Questions about the check itself
@@ -652,4 +727,4 @@ The slower ones wait on a live source: SEC EDGAR, a national register, or the ce
 
 ## Entry tests
 
-Telegraph asks a new miner up to five questions and needs three good answers. **Fifteen have passed:** 7116, 7141, 7142, 7716, 7761, 7762, 7763, 7764, 7765, 7770, 7771, 7775, 7777, 7778 and 7780. 7115 and 7723 are live as well, which makes seventeen serving on Telegraph; 7776 is registered and answers at its address. When a definition is improved, the same registration is updated and the transaction is kept as `update_tx` in its record.
+Telegraph asks a new miner up to five questions and needs three good answers. **Fifteen have passed:** 7116, 7141, 7142, 7716, 7761, 7762, 7763, 7764, 7765, 7770, 7771, 7775, 7777, 7778 and 7780. 7115 and 7723 are live as well, which makes seventeen serving on Telegraph. 7776 is registered but did not pass the entry test, so Telegraph does not route to it; it answers at its own address like the rest. When a definition is improved, the same registration is updated and the transaction is kept as `update_tx` in its record.
