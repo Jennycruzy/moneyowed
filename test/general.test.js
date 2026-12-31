@@ -105,3 +105,27 @@ test('supplier names keep accented letters; a tax number in no issued form is na
   assert.equal(readVendor({ question: 'Verify the vendor before we pay them.' }).vendor, '');
   assert.match(taxForm('DE12345', 'VAT'), /not in the form of a DE VAT number \(DE and 9 digits\)/); assert.equal(taxForm('DE811569869', 'VAT'), null);
 });
+import { answerDns } from '../src/dnscert.js';
+import { answerMail, lookalike } from '../src/mailsec.js';
+
+test('DNS: a second host in a yes-or-no question is held against the record, with its MX priority', async () => {
+  const Z = { 'a.com MX': ['10 mx.a.com', '20 backup.mx.a.com'], 'a.com A': ['1.2.3.4'] }, at = async (who, name, type) => ({ status: 0, ad: false, chain: [], soa: 'a.com', rows: (Z[`${name} ${type}`] || []).map((data) => ({ type, data, ttl: 300 })) }), ask = (question) => answerDns({ question }, { at });
+  assert.match((await ask('Is the MX of a.com mx.a.com at priority 10?')).answer, /^YES, mx\.a\.com is an MX of a\.com at priority 10\./);
+  assert.match((await ask('Is mx.a.com the MX of a.com at priority 20?')).answer, /^PARTLY: mx\.a\.com is an MX of a\.com, but at priority 10, not 20\./);
+  // the looked-up name is taken out as a whole host only, so a value that ends in it is still read
+  assert.match((await ask('Is backup.mx.a.com an MX for a.com?')).answer, /^YES, a\.com answers with backup\.mx\.a\.com\./);
+  const no = await ask('Is aspmx.l.google.com an MX for a.com?'); assert.match(no.answer, /^NO, a\.com does not answer with aspmx\.l\.google\.com now\./); assert.equal(no.status, 'differs');
+  // no second value: the plain lookup, unchanged
+  assert.match((await ask('What are the MX records of a.com?')).answer, /^a\.com: MX: YES, 2 records/);
+});
+test('email: "hard fail?" is answered on how the SPF record ends', async () => {
+  const ZONE = { 'soft.com TXT': ['v=spf1 ip4:1.2.3.4 ~all'], 'hard.com TXT': ['v=spf1 ip4:1.2.3.4 -all'], '_dmarc.soft.com TXT': ['v=DMARC1; p=reject'], '_dmarc.hard.com TXT': ['v=DMARC1; p=reject'] }, look = async (n, t) => ({ status: 0, rows: ZONE[`${n} ${t}`] || [] }), mail = (question) => answerMail({ question }, { look });
+  assert.match((await mail('Does soft.com publish a hard fail SPF record?')).answer, /^NO: the SPF record of soft\.com ends in ~all, a soft fail, not a hard fail \(-all\)\./);
+  assert.match((await mail('Does hard.com end its SPF in -all?')).answer, /^YES: the SPF record of hard\.com ends in -all, a hard fail\./);
+  assert.match((await mail('Does soft.com have SPF?')).answer, /^SPF: YES\./);
+});
+test('a punycode name is decoded and the name it copies is given; an ordinary accented name is not called a copy', () => {
+  const a = lookalike('xn--pple-43d.com'); assert.equal(a.brand, 'apple'); assert.match(a.how, /shows in a browser as аpple\.com.*to pass for apple/);
+  const m = lookalike('xn--mnchen-3ya.de'); assert.equal(m.brand, undefined); assert.equal(m.plainIdn, true); assert.match(m.how, /shows as münchen\.de/);
+  assert.equal(lookalike('apple.com'), null);
+});

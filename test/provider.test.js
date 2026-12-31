@@ -488,11 +488,12 @@ test('two providers in one question are each answered', async () => {
 });
 
 // ---- how long past incidents lasted
-test('lengths are counted with nearest-rank percentiles, and a 90th percentile needs ten incidents', () => {
+test('the median is the usual one, the other percentiles are nearest-rank, and a 90th percentile needs ten incidents', () => {
   const mk = (mins) => mins.map((m, i) => ({ title: `e${i}`, start: '2026-01-01T00:00:00.000Z', end: new Date(Date.parse('2026-01-01T00:00:00Z') + m * 60000).toISOString(), url: 'u' }));
   const s = lengthStats(mk([10, 20, 30, 40, 50, 60, 70, 80, 90, 100]));
   assert.equal(s.n, 10);
-  assert.equal(s.median_minutes, 50);
+  assert.equal(s.median_minutes, 55); // even count: the mean of the two middle values, 50 and 60
+  assert.equal(lengthStats(mk([10, 20, 30])).median_minutes, 20);
   assert.equal(s.p90_minutes, 90);
   assert.equal(s.longest_minutes, 100);
   assert.equal(s.ran_past.over_1_hour.count, 4);

@@ -634,6 +634,8 @@ const fmtDur = (min) => {
 export { fmtDur };
 // nearest-rank percentile on a sorted list
 const pct = (sorted, p) => sorted[Math.max(0, Math.ceil((p / 100) * sorted.length) - 1)];
+// the usual median: the middle value, or the mean of the two middle values when the count is even
+const mid = (sorted) => (sorted.length % 2 ? sorted[(sorted.length - 1) / 2] : (sorted[sorted.length / 2 - 1] + sorted[sorted.length / 2]) / 2);
 const HORIZONS = [['over_1_hour', 60], ['over_4_hours', 240], ['over_24_hours', 1440], ['over_7_days', 10080], ['over_30_days', 43200]];
 
 export function lengthStats(events) {
@@ -645,7 +647,7 @@ export function lengthStats(events) {
   const round = (x) => Math.round(x);
   return {
     n,
-    shortest_minutes: round(sorted[0]), median_minutes: round(pct(sorted, 50)), p75_minutes: n >= 4 ? round(pct(sorted, 75)) : null, p90_minutes: n >= 10 ? round(pct(sorted, 90)) : null, longest_minutes: round(sorted[n - 1]),
+    shortest_minutes: round(sorted[0]), median_minutes: round(mid(sorted)), p75_minutes: n >= 4 ? round(pct(sorted, 75)) : null, p90_minutes: n >= 10 ? round(pct(sorted, 90)) : null, longest_minutes: round(sorted[n - 1]),
     ran_past: Object.fromEntries(HORIZONS.map(([k, lim]) => [k, { count: sorted.filter((x) => x > lim).length, share_pct: Math.round((sorted.filter((x) => x > lim).length / n) * 1000) / 10 }])),
     longest: { title: longest.e.title, started: longest.e.start, ended: longest.e.end, minutes: round(longest.min), url: longest.e.url },
   };
@@ -734,7 +736,7 @@ function oneHistory({ v, rec, place, cut, since, service, now }) {
     ...base, status: 'history', scope: { region: place ? place.label : null, service: service || null },
     sample, ...(marked.n && marked.n !== sample.n ? { marked_as_outage: marked } : {}), ...(place && globals.length ? { global_incidents: lengthStats(globals) } : {}), counts,
     recent: [...inRegion].sort((a, b) => String(b.start).localeCompare(String(a.start))).slice(0, 3).map((e) => ({ title: e.title, started: e.start, ended: e.end, minutes: Math.round((ms(e.end) - ms(e.start)) / 60000), url: e.url })),
-    answer: `${name} published ${sample.n} closed ${what}${where} ${between}. Half ended within ${fmtDur(sample.median_minutes)}${p90}; the shortest ran ${fmtDur(sample.shortest_minutes)} and the longest ${fmtDur(sample.longest_minutes)} ("${sample.longest.title}", from ${fmtUtc(new Date(ms(sample.longest.started)))}). Of the ${sample.n}, ${past}.${mk}${kind} Length is measured ${LENGTH_BASIS[rec.source] || LENGTH_BASIS.statuspage}.${tail}`.replace(/\s+/g, ' ').trim(),
+    answer: `${name} published ${sample.n} closed ${what}${where} ${between}. Half ended within ${fmtDur(sample.median_minutes)} (the median)${p90}; the shortest ran ${fmtDur(sample.shortest_minutes)} and the longest ${fmtDur(sample.longest_minutes)} ("${sample.longest.title}", from ${fmtUtc(new Date(ms(sample.longest.started)))}). Of the ${sample.n}, ${past}.${mk}${kind} Length is measured ${LENGTH_BASIS[rec.source] || LENGTH_BASIS.statuspage}.${tail}`.replace(/\s+/g, ' ').trim(),
   };
 }
 
