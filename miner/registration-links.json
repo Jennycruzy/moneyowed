@@ -7,6 +7,8 @@
  "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
  "register_tx": "0x1096842b6f50bbf8730a2cb2670dad9c6dbe853bb6a8686b709f51b4985d4036",
  "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-links.yaml",
- "yaml_sha256": "b8d8eed74c3130f98b38f41ebc803d096a74b7a9d72784680a41deab5ae47428",
- "registered_on": "2026-12-24"
+ "yaml_sha256": "f54198503384a1d156697e0a324e913445a617f00d459a489502a25f810a508d",
+ "registered_on": "2026-12-24",
+ "update_tx": "0x7e4f376d8ed77bdeeaf1e6bd489c4659a57f7ba462b5e172a3f5a1da7dfb8630",
+ "updated_on": "2026-12-31"
 }

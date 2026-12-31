@@ -7,6 +7,8 @@
  "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
  "register_tx": "0xcf13fb264b382c190bf1c9f4e79fc7be26450917f2cca58a86475fa0c823c69a",
  "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-outages.yaml",
- "yaml_sha256": "a4b4c2443c122c05cdd03dd04736b99ca0174a51b8fa6f681fc49b60b478971a",
- "registered_on": "2026-12-25"
+ "yaml_sha256": "ac6f1b12ca4d27ba4816ac269d04fc49a2e2c68b9bf96022eabfb6d4fe31c4d8",
+ "registered_on": "2026-12-25",
+ "update_tx": "0x3ca6658ce83f5482e6392167cd75b385016cac746b5b7c0011736b450c132e56",
+ "updated_on": "2026-12-31"
 }
