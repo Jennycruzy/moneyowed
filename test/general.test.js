@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generalAnswer, withGeneral, withPast, pastAsk, filingDeadline, targetsIn } from '../src/general.js';
 import { sumCase } from '../src/invoicesums.js';
+import { fxCase } from '../src/invoicefx.js';
 import { deliveryOnTime, orderSums } from '../src/poterms.js';
 import { readQuestion } from '../src/slaterms.js';
 import { statedCert } from '../src/dnscert.js';
-import { usual } from '../src/triage.js';
+import { usual, sharedHost, handheld, answerTriage } from '../src/triage.js';
 import { stated } from '../src/ipcheck.js';
 
 const now = new Date('2026-12-31T12:00:00Z');
@@ -185,4 +186,28 @@ test('vendor: "should we pay?" gets its yes or no first, and a plain check keeps
   const deps = { fetcher: async () => ({ ok: false, status: 404, json: async () => ({}), text: async () => '' }), sanctions: async () => ({ matched: false, status: 'no_match', answer: 'NO MATCH', lists: ['US OFAC'] }), register: null };
   const a = await answerVendor({ question: 'Should AP pay this invoice from Acme Tools GmbH? VAT DE000000000.', vendor: 'Acme Tools GmbH', vat_number: 'DE000000000' }, deps), b = await answerVendor({ question: 'Verify vendor Acme Tools GmbH, VAT DE000000000.', vendor: 'Acme Tools GmbH', vat_number: 'DE000000000' }, deps);
   assert.match(a.answer, /^(?:NO, DO NOT PAY YET\. |NOT YET\. |YES on these checks\. )/); assert.doesNotMatch(b.answer, /^(?:NO, DO NOT PAY YET|NOT YET\.|YES on these checks)/);
+});
+
+test('triage: a system named for the whole list is read, and a phone-system finding on a server goes last until confirmed', async () => {
+  assert.equal(sharedHost('Cloud posture scan returned A (7.5), B (10.0) inside admin control plane VM. Order them.'), 'admin control plane VM'); assert.equal(sharedHost('Our scanner on the database server lists two findings'), 'database server'); assert.equal(sharedHost('Rank these for a client in the retail sector.'), null);
+  const t = 'Cloud posture scan returned n/a/CVE-2023-44487 (7.5), iOS and iPadOS/CVE-2025-24085 (10.0), NetScaler ADC/CVE-2023-4966 (9.4) inside admin control plane VM. Order them.';
+  assert.equal(handheld(t, 'CVE-2025-24085'), 'iOS and iPadOS'); assert.equal(handheld(t, 'CVE-2023-4966'), null); assert.equal(handheld(t, 'CVE-2023-44487'), null);
+  assert.equal(handheld('lists Android/CVE-2024-36971 and CVE-2021-44228', 'CVE-2021-44228'), null); assert.equal(handheld('lists Android/CVE-2024-36971 and CVE-2021-44228', 'CVE-2024-36971'), 'Android');
+  const rec = (id, cvss, added, ransom = false) => ({ id, cvss, by: 'NVD', version: '3.1', text: `${id} text`, epss: 0.5, epssRead: true, at: Date.parse('2026-12-31') }), kev = { day: '2026-12-31', of: { 'CVE-2023-44487': { added: '2023-10-10', due: '2023-10-31', name: 'IETF HTTP/2' }, 'CVE-2025-24085': { added: '2025-01-29', due: '2025-02-19', name: 'Apple Multiple Products' }, 'CVE-2023-4966': { added: '2023-10-18', due: '2023-11-08', ransom: true, name: 'Citrix NetScaler ADC and NetScaler Gateway' } } };
+  const a = await answerTriage({ question: t }, { fetchRecords: async (ids) => ({ out: new Map(ids.map((id) => [id, { ...rec(id, id === 'CVE-2025-24085' ? 10 : 7.5), state: 'published' }])), miss: [] }), fetchKev: async () => kev, fetchFlaws: async () => [], now: new Date('2026-12-31T12:00:00Z') });
+  assert.equal(a.status, 'ranked'); { assert.equal(a.order.at(-1), 'CVE-2025-24085'); assert.equal(a.order[0], 'CVE-2023-4966'); assert.match(a.answer, /filed under iOS and iPadOS, which does not run on an admin control plane VM/); assert.match(a.answer, /All 3 are reported on the same system, the admin control plane VM/); }
+});
+
+test('invoice in another currency: the realised exchange gain or loss and the postings are worked out, and every stated conversion is recomputed', () => {
+  const a = fxCase('Reconcile dual-currency ERP booking: PO-ABB-2026-114 issued in CHF for CHF 60,000.00 (booked in ERP at corporate peg CHF/EUR 1.0500 = €57,142.86). Customs Import Bill of Entry BOE-DE-9921 records customs valuation at official European Central Bank (ECB) rate CHF/EUR 1.0420 = €57,581.57, assessing €10,940.50 import VAT paid at border. Swiss Vendor Invoice INV-ABB-772 bills CHF 60,000.00. Commercial bank spot settlement rate on payment date is CHF/EUR 1.0380 = €57,803.47. Calculate exact ERP ledger postings and realized FX gain/loss.');
+  assert.equal(a.status, 'fx_worked'); assert.equal(a.reconciled, true); assert.equal(a.discrepancy, 660.61); assert.deepEqual(a.fx_result, { kind: 'loss', amount: 660.61, currency: 'EUR' });
+  assert.match(a.answer, /^REALISED FX LOSS: EUR 660\.61\./); assert.match(a.answer, /debit accounts payable EUR 57,142\.86, debit realised FX loss EUR 660\.61, credit bank EUR 57,803\.47/); assert.match(a.answer, /EUR 10,940\.50 is 19\.0% of it/); assert.equal(a.postings.length, 3);
+  // money owed to us: more received than booked is a gain
+  const g = fxCase('We invoiced a US customer USD 100,000.00, booked at EUR/USD 1.1000 = €90,909.09; the customer paid when the spot rate on payment date was EUR/USD 1.0800 = €92,592.59. What is the realized FX gain or loss and the journal entries?'); assert.equal(g.fx_result.kind, 'gain'); assert.equal(g.discrepancy, 1683.5); assert.equal(g.reconciled, true);
+  // a stated conversion that is wrong is named
+  const w = fxCase('Vendor invoice CHF 60,000.00 booked in ERP at peg CHF/EUR 1.0500 = €57,000.00; settled at spot rate 1.0380 = €57,803.47. Realised exchange difference?'); assert.equal(w.reconciled, false); assert.match(w.answer, /DOES NOT COMPUTE: CHF 60,000\.00 \/ 1\.0500 = EUR 57,142\.86, not the EUR 57,000\.00 stated/);
+  // one rate only: the conversion is checked and no gain or loss is made up
+  const one = fxCase('Invoice USD 20,000.00 was converted at the exchange rate 0.9100 = EUR 18,500.00. Is there a difference?'); assert.equal(one.status, 'mismatch'); assert.equal(one.discrepancy, 300); assert.match(one.answer, /USD 20,000\.00 × 0\.9100 = EUR 18,200\.00, not the EUR 18,500\.00 stated/);
+  // no rate, or no question about exchange: left to the ordinary comparison
+  assert.equal(fxCase('Invoice INV-1 total EUR 1,200.00, PO total EUR 1,200.00. Any difference?'), null); assert.equal(fxCase('Invoice INV-9 bills USD 10,000.00; ledger entry shows USD 10,000.00 posted. Exchange rate was 1.1000. Is there a loss?'), null);
 });
