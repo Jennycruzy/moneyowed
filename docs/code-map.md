@@ -89,6 +89,7 @@ What every file does, and every web address the server answers. For the question
 | [upptime.js](../src/upptime.js) | 7115: Upptime's published summary |
 | [filings.js](../src/filings.js) | 7716: SEC filings |
 | [vendor.js](../src/vendor.js) | 7723: supplier checks |
+| [vendorpacket.js](../src/vendorpacket.js) | 7723: a vendor packet judged on the evidence written in the question |
 | [sanctions.js](../src/sanctions.js) | 7761: matching against the lists |
 | [sanctionsbuild.js](../src/sanctionsbuild.js) | 7761: fetches the four lists |
 | [triage.js](../src/triage.js) | 7762: which flaw to fix first |
@@ -228,5 +229,6 @@ What every file does, and every web address the server answers. For the question
 | [triage](../test/triage.test.js) | which flaw first |
 | [usdcbill](../test/usdcbill.test.js) | bills paid in USDC |
 | [vendor](../test/vendor.test.js) | supplier checks |
+| [vendorpacket](../test/vendorpacket.test.js) | vendor packets and legal name against trading name |
 | [venues](../test/venues.test.js) | measured services |
 | [watch](../test/watch.test.js) | the monthly check |

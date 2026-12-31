@@ -48,3 +48,30 @@ test('faults told in ordinary words are found, and their safe counterparts are n
   assert.deepEqual(ids('Our API sends back whatever Origin header the caller gives and sets Access-Control-Allow-Credentials: true.'), ['CWE-942']); assert.deepEqual(ids('Our service fetches whatever link a user pastes.'), ['CWE-918']); assert.deepEqual(ids('Our S3 bucket is public and holds customer invoices named invoice-0001.pdf, invoice-0002.pdf.'), ['CWE-732', 'CWE-340']);
   for (const t of ['Our API reflects the Origin only if it is on an allowlist, with Access-Control-Allow-Credentials: true.', 'The browser opens any link the user pastes.', 'Our public bucket has no customer records in it, only logos.', 'The API returns the Origin of each order to the customer. It allows cookies.']) assert.deepEqual(ids(t), [], t);
 });
+
+test('an XML parser left on its defaults is XXE; a hardened one is not', () => {
+  assert.deepEqual(weakIn('DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance(); DocumentBuilder db = dbf.newDocumentBuilder(); Document doc = db.parse(uploadInputStream);').map((x) => x.id), ['CWE-611']);
+  assert.deepEqual(weakIn('DocumentBuilderFactory dbf = DocumentBuilderFactory.newInstance(); dbf.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true); dbf.newDocumentBuilder().parse(in);'), []);
+  assert.deepEqual(weakIn('$doc->loadXML($xml, LIBXML_NOENT | LIBXML_DTDLOAD);').map((x) => x.id), ['CWE-611']);
+});
+test('tokens in browser storage: high beside user-supplied HTML, medium alone, nothing when they are not kept there', () => {
+  const a = weakIn('Review storing JWT session tokens in browser localStorage with no HttpOnly cookie alternative on an app that renders user-supplied HTML.'); assert.equal(a.length, 1); assert.equal(a[0].id, 'CWE-922'); assert.equal(a[0].severity, 'high');
+  assert.equal(weakIn('We keep the access token in sessionStorage in our SPA. OK?')[0].severity, 'medium');
+  assert.deepEqual(weakIn('Tokens are not stored in localStorage; we use HttpOnly cookies.'), []); assert.deepEqual(weakIn('localStorage holds the theme preference and the sidebar state.'), []);
+});
+test('template built from input, redirect to a request address, request fields in a query object, guessing with no limit, uploads that can run', () => {
+  const id = (x) => weakIn(x).map((f) => f.id);
+  assert.deepEqual(id('return render_template_string("<h1>Hello " + request.args.get("name") + "</h1>")'), ['CWE-1336']);
+  assert.deepEqual(id('app.get("/go", (req, res) => res.redirect(req.query.next));'), ['CWE-601']);
+  assert.deepEqual(id('const user = await User.findOne({ username: req.body.username, password: req.body.password });'), ['CWE-943']);
+  assert.deepEqual(id('The login endpoint has no rate limiting and accepts unlimited password attempts.'), ['CWE-307']); assert.deepEqual(id('The rate limit on the API is 100 requests per minute.'), []);
+  assert.deepEqual(id('Users can upload any file type to /var/www/html/uploads which is served directly, with only a client-side extension check.'), ['CWE-434']);
+});
+test('a scanner alert for the release that fixes the advisory is a false positive; for an older one it is valid', async () => {
+  const rec = { id: 'GHSA-pq7c-x8g4-rvp6', aliases: ['CVE-2026-45554'], summary: 'NiceGUI: log-volume denial of service', affected: [{ package: { name: 'nicegui', ecosystem: 'PyPI' }, ranges: [{ type: 'ECOSYSTEM', events: [{ introduced: '0' }, { fixed: '3.12.0' }] }], database_specific: { last_known_affected_version_range: '<= 3.11.1' } }] };
+  const a = await answerReview({ question: 'Our scanner flags nicegui==3.12.0 for GHSA-pq7c-x8g4-rvp6 (CVE-2026-45554). True positive or not?' }, { ask: async () => [], vuln: async () => rec });
+  assert.equal(a.verdict, 'pass'); assert.match(a.answer, /^FALSE POSITIVE for nicegui 3\.12\.0: GHSA-pq7c-x8g4-rvp6 \/ CVE-2026-45554/); assert.match(a.answer, /3\.12\.0 is the release that fixes it/);
+  const b = await answerReview({ question: 'Our scanner flags requests==2.32.3 for GHSA-pq7c-x8g4-rvp6. False positive?' }, { ask: async () => [], vuln: async () => rec }); assert.match(b.answer, /is an advisory for nicegui, not for requests/);
+  const c = await answerReview({ question: 'Scanner flags nicegui==3.11.0 for GHSA-pq7c-x8g4-rvp6 (CVE-2026-45554). True positive?' }, { ask: async () => [{ id: 'GHSA-pq7c-x8g4-rvp6', aliases: ['CVE-2026-45554'], summary: 'NiceGUI: log-volume denial of service', affected: rec.affected, database_specific: { severity: 'MODERATE' } }], vuln: async () => rec });
+  assert.equal(c.verdict, 'fail'); assert.match(c.answer, /^YES, THE ALERT IS VALID: nicegui 3\.11\.0/); assert.match(c.answer, /it is a true positive/);
+});

@@ -436,11 +436,15 @@ const server = http.createServer(async (req, res) => {
           return send(published);
         }
         const a = answerTerms(q);
-        if (a.compliant == null) {
+        // incidents quoted from a status page with the minutes each stayed open: open time is not outage time, so a vendor we hold
+        // a record for is still measured from that record, under its own SLA terms; the sum of open minutes is used only for others
+        const listed = /\bmin(?:ute)?s?\s+open\b/i.test(String(q.question || q.query || q.prompt || '')), openMin = listed ? [...String(q.question || q.query || q.prompt || '').matchAll(/(\d[\d,]*(?:\.\d+)?)\s*min(?:ute)?s?\s+open\b/gi)].map((x) => +x[1].replace(/,/g, '')) : [];
+        if (a.compliant == null || listed) {
           // the question leaves the measurement out: a vendor we hold an incident record for is measured from it
           for (const service of [q.service, q.question || q.query || q.prompt].filter((x) => x && String(x).trim())) {
             try {
               const m = againstAsked(answerSla({ service: String(service).slice(0, 300), period: q.period || a.period_ask || undefined, plan: q.plan }), a.sla_target_pct);
+              if (listed && openMin.length && m.answer) m.answer = `${m.answer} The ${openMin.length === 1 ? 'incident' : `${openMin.length} incidents`} quoted in the question stayed open ${openMin.length > 1 ? `${openMin.join(' + ')} = ` : ''}${openMin.reduce((x, y) => x + y, 0)} minutes; open time on a status page is not outage time, and only what the vendor marked as an outage on a covered service is counted here.`;
               db.minerCall({ service: `terms: ${asked}`, period: q.period, status: 200, uptime_pct: m.uptime_pct, code: 'MEASURED', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
               return send(full ? m : shortView(m));
             } catch { /* not a vendor we hold a record for: the answer below names what is missing */ }
