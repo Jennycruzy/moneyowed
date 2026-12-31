@@ -1,5 +1,5 @@
 {
-  "read_at": "2026-12-31T20:39:49.402Z",
+  "read_at": "2026-12-31T23:18:48.509Z",
   "node": "https://devnode.telegraphprotocol.com",
   "counted_rounds": 12,
   "rule": "place among miners scored in at least three of the counted rounds, by mean score",
@@ -8,13 +8,13 @@
       "id": 7116,
       "slug": "moneyowed-supplier-links",
       "intent": "PURCHASE_ORDER_VERIFY_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 12,
-      "mean": 0.5311,
-      "place": 1,
+      "mean": 0.4478,
+      "place": 2,
       "shared_with": 0,
-      "of": 16,
+      "of": 17,
       "best_round": {
         "round": 319,
         "score": 0.9998,
@@ -22,21 +22,21 @@
         "of": 8
       },
       "leader": {
-        "slug": "moneyowed-supplier-links",
-        "mean": 0.5311
+        "slug": "txlens",
+        "mean": 0.45
       }
     },
     {
       "id": 7141,
       "slug": "moneyowed-provider-record",
       "intent": "SERVER_UPTIME_MONITOR_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 12,
-      "mean": 0.3607,
+      "mean": 0.354,
       "place": 3,
       "shared_with": 0,
-      "of": 16,
+      "of": 17,
       "best_round": {
         "round": 319,
         "score": 0.6014,
@@ -45,20 +45,20 @@
       },
       "leader": {
         "slug": "bc-s2p2-uptime-monitor",
-        "mean": 0.4047
+        "mean": 0.4016
       }
     },
     {
       "id": 7142,
       "slug": "moneyowed-outage-history",
       "intent": "API_HEALTH_CHECK_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 12,
       "mean": 0.1703,
       "place": 3,
       "shared_with": 0,
-      "of": 15,
+      "of": 16,
       "best_round": {
         "round": 320,
         "score": 0.5,
@@ -74,13 +74,13 @@
       "id": 7115,
       "slug": "moneyowed-sla-terms",
       "intent": "SLA_COMPLIANCE_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 12,
-      "mean": 0.48,
+      "mean": 0.4025,
       "place": 2,
       "shared_with": 0,
-      "of": 25,
+      "of": 26,
       "best_round": {
         "round": 314,
         "score": 0.9619,
@@ -89,20 +89,20 @@
       },
       "leader": {
         "slug": "bc-s2p2-omni-agent",
-        "mean": 0.5235
+        "mean": 0.523
       }
     },
     {
       "id": 7716,
       "slug": "moneyowed-filing-record",
       "intent": "REGULATORY_FILING_MONITOR_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 12,
-      "mean": 0.3785,
-      "place": 3,
+      "mean": 0.2956,
+      "place": 4,
       "shared_with": 0,
-      "of": 36,
+      "of": 37,
       "best_round": {
         "round": 319,
         "score": 1,
@@ -111,20 +111,20 @@
       },
       "leader": {
         "slug": "filing-watch",
-        "mean": 0.6514
+        "mean": 0.5443
       }
     },
     {
       "id": 7723,
       "slug": "moneyowed-vendor-check",
       "intent": "VENDOR_VERIFY_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
-      "rounds_scored": 7,
-      "mean": 0.2135,
-      "place": 8,
+      "from_round": 311,
+      "to_round": 322,
+      "rounds_scored": 8,
+      "mean": 0.1868,
+      "place": 15,
       "shared_with": 0,
-      "of": 24,
+      "of": 25,
       "best_round": {
         "round": 320,
         "score": 0.9946,
@@ -132,21 +132,21 @@
         "of": 25
       },
       "leader": {
-        "slug": "a1-preflight",
-        "mean": 0.7499
+        "slug": "pranisha-tg-doc",
+        "mean": 0.9678
       }
     },
     {
       "id": 7761,
       "slug": "moneyowed-sanctions-check",
       "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 12,
-      "mean": 0.4127,
+      "mean": 0.4106,
       "place": 35,
       "shared_with": 0,
-      "of": 46,
+      "of": 47,
       "best_round": {
         "round": 315,
         "score": 0.6465,
@@ -155,29 +155,29 @@
       },
       "leader": {
         "slug": "countersign-sanctions",
-        "mean": 0.5872
+        "mean": 0.5843
       }
     },
     {
       "id": 7762,
       "slug": "moneyowed-fix-first",
       "intent": "VULNERABILITY_TRIAGE_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 12,
-      "mean": 0.1713,
-      "place": 14,
+      "mean": 0.2544,
+      "place": 10,
       "shared_with": 0,
-      "of": 38,
+      "of": 39,
       "best_round": {
-        "round": 318,
-        "score": 0.9961,
-        "rank": 2,
-        "of": 38
+        "round": 322,
+        "score": 0.9971,
+        "rank": 5,
+        "of": 40
       },
       "leader": {
-        "slug": "txlens",
-        "mean": 0.3349
+        "slug": "pranisha-tg-doc",
+        "mean": 0.5
       }
     },
     {
@@ -206,13 +206,13 @@
       "id": 7764,
       "slug": "moneyowed-email-spoof-check",
       "intent": "EMAIL_SECURITY_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 12,
-      "mean": 0.6386,
-      "place": 1,
+      "mean": 0.644,
+      "place": 2,
       "shared_with": 0,
-      "of": 41,
+      "of": 42,
       "best_round": {
         "round": 311,
         "score": 0.9205,
@@ -220,21 +220,21 @@
         "of": 19
       },
       "leader": {
-        "slug": "moneyowed-email-spoof-check",
-        "mean": 0.6386
+        "slug": "pranisha-tg-doc",
+        "mean": 0.7785
       }
     },
     {
       "id": 7765,
       "slug": "moneyowed-company-register",
       "intent": "CORPORATE_REGISTRY_LOOKUP_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 12,
       "mean": 0.4721,
-      "place": 2,
+      "place": 11,
       "shared_with": 0,
-      "of": 40,
+      "of": 41,
       "best_round": {
         "round": 317,
         "score": 0.5929,
@@ -242,21 +242,21 @@
         "of": 39
       },
       "leader": {
-        "slug": "alibi-registry",
-        "mean": 0.4967
+        "slug": "zk-corp-reg",
+        "mean": 0.513
       }
     },
     {
       "id": 7770,
       "slug": "moneyowed-dns-record",
       "intent": "DNS_RECORD_LOOKUP_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 12,
-      "mean": 0.6636,
+      "mean": 0.7006,
       "place": 18,
       "shared_with": 0,
-      "of": 44,
+      "of": 45,
       "best_round": {
         "round": 313,
         "score": 1,
@@ -265,25 +265,25 @@
       },
       "leader": {
         "slug": "plain-domain-trust",
-        "mean": 0.7881
+        "mean": 0.8289
       }
     },
     {
       "id": 7771,
       "slug": "moneyowed-certificate-check",
       "intent": "SSL_VERIFICATION_CERT",
-      "from_round": 297,
-      "to_round": 319,
-      "rounds_scored": 6,
+      "from_round": 298,
+      "to_round": 322,
+      "rounds_scored": 7,
       "mean": 1,
       "place": 1,
-      "shared_with": 34,
+      "shared_with": 32,
       "of": 56,
       "best_round": {
-        "round": 319,
+        "round": 322,
         "score": 1,
-        "rank": 18,
-        "of": 41
+        "rank": 19,
+        "of": 42
       },
       "leader": {
         "slug": "0-netwire-ssl",
@@ -294,13 +294,13 @@
       "id": 7775,
       "slug": "moneyowed-security-review",
       "intent": "SECURITY_REVIEW_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 10,
-      "mean": 0.2326,
-      "place": 15,
+      "mean": 0.2826,
+      "place": 12,
       "shared_with": 0,
-      "of": 29,
+      "of": 30,
       "best_round": {
         "round": 314,
         "score": 0.9901,
@@ -316,30 +316,30 @@
       "id": 7776,
       "slug": "moneyowed-ip-reputation",
       "intent": "THREAT_IP_REPUTATION_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 0,
       "mean": null,
       "place": null,
       "shared_with": 0,
-      "of": 9,
+      "of": 10,
       "best_round": null,
       "leader": {
-        "slug": "false-green-ip",
-        "mean": 0.8193
+        "slug": "nightshift-intel",
+        "mean": 0.7112
       }
     },
     {
       "id": 7777,
       "slug": "moneyowed-link-check",
       "intent": "URL_SAFE_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 12,
-      "mean": 0.5687,
-      "place": 4,
+      "mean": 0.4973,
+      "place": 12,
       "shared_with": 0,
-      "of": 26,
+      "of": 27,
       "best_round": {
         "round": 321,
         "score": 0.9761,
@@ -347,52 +347,52 @@
         "of": 26
       },
       "leader": {
-        "slug": "praman-compliance-miner",
-        "mean": 0.6658
+        "slug": "false-green-landing",
+        "mean": 0.6477
       }
     },
     {
       "id": 7778,
       "slug": "moneyowed-invoice-match",
       "intent": "INVOICE_LEDGER_RECONCILE_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
-      "rounds_scored": 7,
-      "mean": 0.1438,
-      "place": 7,
+      "from_round": 311,
+      "to_round": 322,
+      "rounds_scored": 8,
+      "mean": 0.1883,
+      "place": 8,
       "shared_with": 0,
-      "of": 20,
+      "of": 21,
       "best_round": {
-        "round": 319,
+        "round": 322,
         "score": 0.5,
-        "rank": 8,
-        "of": 17
+        "rank": 4,
+        "of": 19
       },
       "leader": {
-        "slug": "txlens",
-        "mean": 0.4396
+        "slug": "pranisha-tg-doc",
+        "mean": 0.6209
       }
     },
     {
       "id": 7780,
       "slug": "moneyowed-payment-number",
       "intent": "PAYMENT_METHOD_VERIFY_GENERAL",
-      "from_round": 310,
-      "to_round": 321,
+      "from_round": 311,
+      "to_round": 322,
       "rounds_scored": 12,
-      "mean": 0.539,
-      "place": 9,
+      "mean": 0.4974,
+      "place": 5,
       "shared_with": 0,
-      "of": 15,
+      "of": 12,
       "best_round": {
-        "round": 310,
-        "score": 1,
-        "rank": 1,
-        "of": 13
+        "round": 314,
+        "score": 0.9999,
+        "rank": 4,
+        "of": 15
       },
       "leader": {
-        "slug": "gantang-payment-id",
-        "mean": 0.7067
+        "slug": "pranisha-tg-doc",
+        "mean": 0.7121
       }
     }
   ]

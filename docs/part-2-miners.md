@@ -4,29 +4,29 @@ When a company is hit by an outage or a cyber incident, an analyst needs eightee
 
 All eighteen are plain code over public records or the figures in the question, with no language model, so the same facts always get the same answer and every figure can be traced to its source. When the record cannot answer, the answer says so.
 
-**Results in Telegraph's own scoring, over the last twelve scored rounds of each intent** (rounds 297 to 320, up to 31 December 2026). One round is one question to each miner, so the place over twelve rounds says more than any single round. A place counts the miners scored in at least three of those rounds; 1 is the top score:
+**Results in Telegraph's own scoring, over the last twelve scored rounds of each intent** (rounds 298 to 322, up to 31 December 2026). One round is one question to each miner, so the place over twelve rounds says more than any single round. A place counts the miners scored in at least three of those rounds; 1 is the top score:
 
 | Miner | Place on its intent | Rounds scored | Mean score | Best round |
 |---|---|---|---|---|
 | 7763 CVE record | 1st of 34, level with 32 others | 10 | 1.00 | 1 in round 321, ranked 16th of 35 |
-| 7771 certificates | 1st of 56, level with 34 others | 6 | 1.00 | 1 in round 319, ranked 18th of 41 |
-| 7764 email spoofing | 1st of 41 | 12 | 0.64 | 0.9205 in round 311, ranked 2nd of 19 |
-| 7116 supplier links | 1st of 16 | 12 | 0.53 | 0.9998 in round 319, ranked 3rd of 8 |
-| 7115 SLA terms | 2nd of 25 | 12 | 0.48 | 0.9619 in round 314, ranked 3rd of 23 |
-| 7765 company register | 2nd of 40 | 12 | 0.47 | 0.5929 in round 317, ranked 5th of 39 |
-| 7716 SEC filings | 3rd of 36 | 12 | 0.38 | 1 in round 319, ranked 1st of 35 |
-| 7141 provider record | 3rd of 16 | 12 | 0.36 | 0.6014 in round 319, ranked 1st of 16 |
-| 7142 outage history | 3rd of 15 | 12 | 0.17 | 0.5 in round 320, ranked 4th of 16 |
-| 7777 link check | 4th of 26 | 12 | 0.57 | 0.9761 in round 321, ranked 1st of 26 |
-| 7778 invoice match | 7th of 20 | 7 | 0.14 | 0.5 in round 319, ranked 8th of 17 |
-| 7723 vendor check | 8th of 24 | 7 | 0.21 | 0.9946 in round 320, ranked 4th of 25 |
-| 7780 payment number | 9th of 15 | 12 | 0.54 | 1 in round 310, ranked 1st of 13 |
-| 7762 fix first | 14th of 38 | 12 | 0.17 | 0.9961 in round 318, ranked 2nd of 38 |
-| 7775 security review | 15th of 29 | 10 | 0.23 | 0.9901 in round 314, ranked 8th of 28 |
-| 7770 DNS | 18th of 44 | 12 | 0.66 | 1 in round 313, ranked 5th of 44 |
-| 7761 sanctions | 35th of 46 | 12 | 0.41 | 0.6465 in round 315, ranked 1st of 44 |
+| 7771 certificates | 1st of 56, level with 32 others | 7 | 1.00 | 1 in round 322, ranked 19th of 42 |
+| 7764 email spoofing | 2nd of 42 | 12 | 0.64 | 0.9205 in round 311, ranked 2nd of 19 |
+| 7116 supplier links | 2nd of 17 | 12 | 0.45 | 0.9998 in round 319, ranked 3rd of 8 |
+| 7115 SLA terms | 2nd of 26 | 12 | 0.40 | 0.9619 in round 314, ranked 3rd of 23 |
+| 7141 provider record | 3rd of 17 | 12 | 0.35 | 0.6014 in round 319, ranked 1st of 16 |
+| 7142 outage history | 3rd of 16 | 12 | 0.17 | 0.5 in round 320, ranked 4th of 16 |
+| 7716 SEC filings | 4th of 37 | 12 | 0.30 | 1 in round 319, ranked 1st of 35 |
+| 7780 payment number | 5th of 12 | 12 | 0.50 | 0.9999 in round 314, ranked 4th of 15 |
+| 7778 invoice match | 8th of 21 | 8 | 0.19 | 0.5 in round 322, ranked 4th of 19 |
+| 7762 fix first | 10th of 39 | 12 | 0.25 | 0.9971 in round 322, ranked 5th of 40 |
+| 7765 company register | 11th of 41 | 12 | 0.47 | 0.5929 in round 317, ranked 5th of 39 |
+| 7777 link check | 12th of 27 | 12 | 0.50 | 0.9761 in round 321, ranked 1st of 26 |
+| 7775 security review | 12th of 30 | 10 | 0.28 | 0.9901 in round 314, ranked 8th of 28 |
+| 7723 vendor check | 15th of 25 | 8 | 0.19 | 0.9946 in round 320, ranked 4th of 25 |
+| 7770 DNS | 18th of 45 | 12 | 0.70 | 1 in round 313, ranked 5th of 44 |
+| 7761 sanctions | 35th of 47 | 12 | 0.41 | 0.6465 in round 315, ranked 1st of 44 |
 
-Four of the seventeen are first on their intent, two of them level with others at a full score, and ten are in the first five. Read 2026-12-31 20:36 UTC with `node scripts/intent-places.mjs 12`; the figures are in [intent-places-31dec.json](../evidence/telegraph/intent-places-31dec.json). Each round's question is replayed against the live answer afterwards, and a fault found that way is fixed and tested the same day: the vendor check went from 0 to 0.9946 in round 320 that way.
+Two of the seventeen are first on their intent, level with others at a full score, three are second, and nine are in the first five. Read 2026-12-31 23:18 UTC with `node scripts/intent-places.mjs 12`; the figures are in [intent-places-31dec.json](../evidence/telegraph/intent-places-31dec.json). Each round's question is replayed against the live answer afterwards, and a fault found that way is fixed and tested the same day: the vendor check went from 0 to 0.9946 in round 320 that way.
 
 Scores for every round are public: `https://devnode.telegraphprotocol.com/scores?miner=<slug>&intent=<intent>&limit=100`.
 
