@@ -2,6 +2,7 @@
 // register (USAspending.gov, US Treasury), and an order whose figures are stated in the question is checked
 // on those figures. Every number is copied from the question, read from the register, or worked out here.
 const API = 'https://api.usaspending.gov/api/v2/search/spending_by_award/';
+import { orderRule } from './poterms.js';
 import { orderSheet } from './ordersheet.js';
 import { quotedOrder, askedTotal } from './orderrecords.js';
 import { orderExtract } from './orderextract.js';
@@ -324,6 +325,7 @@ export async function checkOrder({ po_number, vendor, amount, question } = {}, {
   const po = String(po_number || '').trim().slice(0, 80) || (/\b(?:PO|BPO|purchase order)\b[\s#:.-]*([A-Z0-9][A-Z0-9-]*\d[A-Z0-9-]*)/i.exec(question || '') || [])[1] || null;
   const askedVendor = String(vendor || '').trim().slice(0, 200) || null;
   const base = { kind: 'notice', po_number: po, verified: null, status: 'not_checked', amount: null, vendor: askedVendor, checks: [] };
+  const ruled = !awardIn(po) && orderRule(question); if (ruled) return { ...base, ...ruled };
   const id = awardIn(po) || awardIn(question);
   if (id) {
     let a;

@@ -77,6 +77,7 @@ What every file does, and every web address the server answers. For the question
 |---|---|
 | [links.js](../src/links.js) | 7116: who buys from whom |
 | [pocheck.js](../src/pocheck.js) | 7116: purchase order checks |
+| [poterms.js](../src/poterms.js) | 7116: early-payment terms worked out to the day, an invoice in another currency than its order, and why duties are split |
 | [ordersheet.js](../src/ordersheet.js) | 7116: an order quoted as an ERP export |
 | [orderextract.js](../src/orderextract.js) | 7116: an order quoted as a labelled extract |
 | [quotes.js](../src/quotes.js) | 7116: supplier quotes brought to one unit |
@@ -201,6 +202,7 @@ What every file does, and every web address the server answers. For the question
 | [orderrecords](../test/orderrecords.test.js) | orders in the question |
 | [perioddates](../test/perioddates.test.js) | dates and periods |
 | [pocheck](../test/pocheck.test.js) | purchase orders |
+| [poterms](../test/poterms.test.js) | payment terms, currency mismatch and split duties |
 | [prepay](../test/prepay.test.js) | the check before buying |
 | [probe](../test/probe.test.js) | live checks and refused addresses |
 | [proof](../test/proof.test.js) | proof files |
