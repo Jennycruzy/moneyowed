@@ -48,6 +48,8 @@ Each registration record gives the transaction on Ethereum Sepolia and the sha25
 
 Every endpoint takes a plain-English `question`, by GET or POST, and needs no key or wallet when called directly. The same endpoints can be asked from a page: **https://moneyowed.vercel.app/miners**. In the examples, `B=https://moneyowed.vercel.app/miner`.
 
+A POST may carry JSON or a form body. A request with no question gets HTTP 400 and `{"error": {"code": "MISSING_QUESTION", "message": ...}}`, the shape each definition file declares. The miners that fetch an address on request (uptime, API health, certificate, security review, link check) refuse private, internal and reserved addresses such as `10.0.0.5` or `192.168.0.1` and say so, so they cannot be pointed at a network behind the server. IPv4 and IPv6 addresses are both checked.
+
 ## Has the company told its regulator?
 
 US-listed companies must report a cyber incident they judge material on Form 8-K, item 1.05. `/miner/filings` finds it, for one company or for every filer, and answers any other filing question the same way.
