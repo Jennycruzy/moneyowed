@@ -61,6 +61,7 @@ curl -sG $B/filings --data-urlencode "question=Has Tesla filed its latest 10-Q, 
 - **"Is this company up to date with its reports?"** is judged on its newest 10-K or 10-Q, whichever is later, against the date the next one is due. The answer is `CURRENT` or `BEHIND`, with the accession number and, when asked for, the CIK.
 - An incident reported under item 8.01 instead of 1.05 is not counted, and the answer says so. The text of a filing is not read; the link is given.
 - A filing with another regulator (ASX, Companies House and others) is outside this record, and the answer says so.
+- A window can be written as two dates ("2026-12-01 to 2026-12-15") or as "around" a date, which is read as seven days either side. A ticker in front of the name ("CB (Chubb Ltd)") is read as the ticker. For an 8-K the answer gives the date of the report beside the filing date, and for an annual or quarterly report the days between the period's end and the filing.
 
 ## Is this party under sanctions?
 
@@ -75,6 +76,8 @@ curl -sG $B/sanctions --data-urlencode "question=Is wallet 0x098B716B8Aaf2151299
 - The lists are read twice a day by [src/sanctionsbuild.js](../src/sanctionsbuild.js). A file that arrives much shorter than the last one is refused and the last full copy is kept; every answer gives the date read.
 - Names are compared across word order, spelling, transliteration, Cyrillic and listed aliases ([src/sanctions.js](../src/sanctions.js), tests in [test/sanctions.test.js](../test/sanctions.test.js)). Wallets, IMO ship numbers and document numbers must be identical.
 - A birth date or country in the question is held against the entry. The same name with another birth date is a likely false positive, with the reason.
+- **A question that names a list entry** ("is Thibault Yilmaz, born 21-09-1986, the person under UK entry AQD0120?") gets that entry read and compared: the code, the authority that publishes the list, the regime, the listed name and birth date, then yes, no or not settled with the two differences that decide it.
+- **The same names in another order with the same birth date** ("the list has 'laurent pierre', our client is 'pierre laurent'") is treated as a likely true match to hold and escalate, since lists print the family name first. The answer also says whether the lists read today hold such an entry.
 - When the question gives the shares of blocked owners, they are added up under the US 50 percent rule. Owners are not looked up.
 - A name match is for review, not proof of identity. PEP lists, adverse media and other countries' lists are not covered.
 
@@ -175,6 +178,8 @@ curl -sG $B/security-review --data-urlencode "question=Scan these dependencies f
 - **Code and settings** in the question are held against fixed rules, each with its CWE number and a fix. A key that is found is never repeated in the answer.
 - **Faults described in words** are recognised without any code: a CORS reply that sends back any caller's Origin with credentials, a CSRF check that relies on the content type, private records in public storage, file names that can be counted up, and a server that fetches any address a user gives it (SSRF). The safe forms, such as an Origin checked against an allowlist, are not flagged.
 - **A site** gets one ordinary request, and the protective headers it did not send are listed.
+- **More fixed rules for code**: an XML parser left on its default settings (XXE) in Java, PHP, .NET and Python, with nothing reported once DOCTYPE is switched off; a page template built from input; a redirect to an address taken from the request; request fields placed straight into a database query object. **In words**: session tokens kept in browser storage (high when the app also renders HTML from users), a login with no limit on attempts, and uploads stored where the server runs them.
+- **"The scanner flags this package for this advisory: true positive?"** The advisory is read by its number and its affected range held against the pinned version. The release that carries the fix, or a later one, is `FALSE POSITIVE` with the range quoted; an advisory that belongs to another package is named as such; an affected version is `YES, THE ALERT IS VALID` with the fixed release.
 - Verdicts: `fail` (something critical or high), `warn`, `pass`, `no_finding` (no rule matched, which does not show that code is safe) and `not_reviewed`.
 - Scope: the package check covers the eight systems above, not server software such as nginx, and the fixed rules do not replace a full audit.
 
@@ -226,6 +231,7 @@ curl -sG $B/vendor --data-urlencode "question=Vet Microsoft Corporation (EIN 91-
 - The second example fails: the number is valid but belongs to another company.
 - **A payee that is not the company on the contract** is stopped: a named account holder that differs fails the bank check, and a mismatch described in words is `HIGH RISK: do not pay`, with the steps to take before any payment. An account in an offshore centre is pointed out as a further sign.
 - A bare name, or a name several companies share, never counts as confirmation.
+- **A vendor packet written out in the question** (tax number, bank confirmation, registry extract, certificate, sanctions screening) is judged on that evidence ([src/vendorpacket.js](../src/vendorpacket.js)): one combined `PASS` or `FAIL`, the failing check named, and each of the five checks marked passed, failed or not evidenced. A tax number whose form is wrong for its country is listed to confirm before paying. No register is read for a packet, and the answer says so. **Legal name against trading name** (razão social and nome fantasia, and the like) is answered directly.
 - The code is [src/vendor.js](../src/vendor.js), its tests [test/vendor.test.js](../test/vendor.test.js). The service's own log keeps no vendor name, tax number or account.
 
 ## Is this link a trap?
@@ -243,6 +249,8 @@ curl -sG $B/link-check --data-urlencode "question=Is github.com on Quad9's block
 - On hosts that many people share (Google Sites, GitHub, free hosting) only the exact page or customer name counts.
 - A short link is followed to its destination, one step at a time, by asking the shortening service. The destination is then checked, not opened.
 - A bare IP address is also held against the lists of 7776.
+- **Evidence supplied in the question** ("do not replace the supplied evidence with a live scan", followed by the search result for each name) is answered from that evidence alone: which name has an entry, its record number and dates, whether it was still active when the copy was saved, and which name has none. No list is read for it, and the answer says so.
+- **"Answer safe true or false with a reason"** gets `SAFE: TRUE` or `SAFE: FALSE` followed by the reason. **"Should I type my login details there?"** gets a plain no when the name imitates a company or is flagged. About 110 company names are known, banks included.
 - Limits: a new phishing page is on no list for its first hours, and the answer says so. Google Safe Browsing, VirusTotal, URLhaus, Spamhaus DBL and SURBL need an account or a key; when a question names one, the answer says it was not read.
 
 Code: [src/linkcheck.js](../src/linkcheck.js). Tests: [test/linkcheck.test.js](../test/linkcheck.test.js).
@@ -268,6 +276,7 @@ curl -sG $B/invoice-match --data-urlencode 'question=Invoices INV-101 $500, INV-
 - **A payment in the wrong currency** is valued at the stated rate, with the amount still owed.
 - **A transfer between budget lines** is added up on both sides, and its offset checked.
 - **"Can this be paid automatically?"** is answered no while the currency, tax number, order or another needed detail is missing.
+- **Several invoices against several receipts** are tied out one by one, and the invoice that does not tie is named. **Several deliveries** on one order are added up before the invoice is compared. **An order in one currency and an invoice in another** is not a match, with the gap in figures when a rate is given. **An invoice row against a ledger row** is compared field by field. Freight that the order rules out counts as a mismatch, and every answer shows its figures.
 - Limits: the documents are private, so they are never looked up. When figures are missing, the answer says which to send.
 
 Code: [src/invoicematch.js](../src/invoicematch.js) and [src/invoicecases.js](../src/invoicecases.js). Tests: [test/invoicematch.test.js](../test/invoicematch.test.js) and [test/invoicecases.test.js](../test/invoicecases.test.js).
@@ -390,6 +399,7 @@ It fails if a quote is no longer on its page. A page that refuses the request is
 - A link shows two organisations are connected. It does not show that an incident at one harmed the other.
 - **Orders split to stay under an approval limit** are judged together: three orders of USD 4,900 to one supplier on one day, against a limit of USD 5,000, are `split_order`, USD 9,700 over. Amounts in different currencies are never added.
 - **An order export** in the question, with commas or semicolons, is added up line by line and held against its approval limit and budget. **Supplier quotes** are brought to one unit and compared.
+- **Payment terms such as 2/10 Net 30** are worked out to the day ([src/poterms.js](../src/poterms.js)): the amount due on each payment date in the question, the last day of the discount and the final due date. An invoice of USD 5,000 dated 2026-12-01 is USD 4,900 if paid on 2026-12-09, USD 5,000 on 2026-12-15, and due on 2026-12-31. **An invoice in another currency than its order** is `NOT A VALID MATCH`. **Why one person may not set up the vendor, approve the order and release the payment** is explained, and a described case of it is called a conflict.
 
 ## 7141: provider record
 
@@ -404,6 +414,7 @@ It fails if a quote is no longer on its page. A page that refuses the request is
 - **A question with only a web address** gets a live check of that address, with the time it was made. When asked for, the answer adds the remote IP address and the times for the name lookup, connection and TLS handshake.
 - **Probes that alternate between success and failure** are reported as degraded and flapping, with what to check first.
 - **Minutes down in several regions**, given in the question, are counted by the rule stated there and held against the goal.
+- **A reply that arrives after the monitor has stopped waiting** ("200 after 28 seconds, timeout 10 seconds") is classed as a failed check by timeout, with what the working TCP and TLS steps rule out. A reply inside the timeout passes, however slow.
 
 ## 7142: outage history
 
@@ -424,6 +435,8 @@ It handles uptime targets, one or several outages, excluded maintenance, respons
 - **Percentile targets** (p95, p99) are worked out from the listed readings by nearest rank, and the answer shows which reading decided it.
 - **An automatic receipt is not a reply.** With a first-response limit, the clock runs until a person answers.
 - **Tickets nobody answered** count as missed, unless the question says that they do not.
+- **Maintenance that was announced too late** counts as downtime: when the terms leave out planned work only with a stated notice ("at least 5 days ahead") and the notice given was shorter, its minutes are added, and the answer names that rule as the one that decided it.
+- **Incidents quoted from a status page with the minutes each stayed open**: for a provider whose record is held, the month is measured from that record under the provider's own SLA terms, since open time is not outage time; the answer says so and shows the sum of the quoted minutes beside it. For any other provider the quoted minutes are added up and shown.
 
 ```bash
 curl -sG $B/sla-terms --data-urlencode "question=SLA: 98% of tickets answered on time. 360 tickets, 7 answered late, 13 never answered. Met?"
