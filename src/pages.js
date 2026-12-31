@@ -7,7 +7,7 @@ import { listCards } from './cards.js';
 import { NOT_COVERED, RPC_PROVIDERS, CHAIN_NAMES } from './vendors.js';
 import { draftClaim } from './claim.js';
 import { fmtCoin, COINS } from './argus.js';
-import { page, phead, esc, money, pct, dt, dayOnly, longDay, closesAt, badge } from './views.js';
+import { page, phead, esc, money, pct, dt, dayOnly, longDay, closesAt, badge, asset } from './views.js';
 import { lastDay, checkCredit, asOf } from './engine.js';
 import { steadyLine, steadyShort } from './steady.js';
 import { MINERS } from './minerlist.js';
@@ -439,7 +439,7 @@ ${salesSection()}
 <div><dt>How they decide</dt><dd>Fixed rules in code read the source and work out every figure. No language model writes an answer.</dd></div>
 </dl></section>
 <script type="application/json" id="m-data">${JSON.stringify(MINERS).replace(/</g, '\\u003c')}</script>
-<script type="module" src="/static/miners.js"></script>`, { active: 'miners', description: 'Ask any of the eighteen MONEY OWED miners on Telegraph a question in your browser: supplier links, SLA terms, sanctions, security review, link check and more.' });
+<script type="module" src="${asset('miners.js')}"></script>`, { active: 'miners', description: 'Ask any of the eighteen MONEY OWED miners on Telegraph a question in your browser: supplier links, SLA terms, sanctions, security review, link check and more.' });
   }
 
   const notFound = () => page('Not found', `${phead('404', 'Nothing here', 'The page may have moved.')}<p class="actions"><a class="btn" href="/check">Check what you're owed</a><a class="btn ghost" href="/">Home</a></p>`);
@@ -454,7 +454,7 @@ ${salesSection()}
 </section>
 <section class="block" id="billout" aria-live="polite"></section>
 <p class="fine">From a terminal, the same thing: <code>moneyowed bill export.csv</code>. Services the vendor gives no uptime credit for are listed with their amount, so nothing in the bill is dropped silently.</p>
-<script type="module" src="/static/billpage.js"></script>`, { active: 'check', description: 'Check a cloud bill export for SLA credits owed. The file is read in your browser and never uploaded.' });
+<script type="module" src="${asset('billpage.js')}"></script>`, { active: 'check', description: 'Check a cloud bill export for SLA credits owed. The file is read in your browser and never uploaded.' });
   }
 
   return { checkForm, byoForm, renewalForm, renewalPage, pricingPage, checkPage, claimPage, recordPage, evidencePage, sampleInvoice, notFound, errorPage, billPage, minersPage };

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { checkCredit } from './engine.js';
 import { listCards } from './cards.js';
 import { draftClaim } from './claim.js';
-import { esc } from './views.js';
+import { esc, asset } from './views.js';
 import { lastDay } from './engine.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -159,7 +159,7 @@ export function renderLanding(d, { vendorsOptions }) {
 <title>MONEY OWED: the credits your vendors owe you</title>
 <meta name="description" content="When a cloud or software vendor misses its written uptime promise, it owes you a credit, but only if you ask in time. MONEY OWED finds it, proves it and drafts the claim.">
 <link rel="preload" href="/static/fonts/Geist-Variable.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/static/site.css"></head>
+<link rel="stylesheet" href="${asset('site.css')}"></head>
 <body class="landing">
 <header class="nav wrap"><a class="brand" href="/"><span class="mark" aria-hidden="true"></span>MONEY OWED</a>
 <nav><a href="#year">The year</a><a href="#how">How it decides</a><a href="#proof">Proof</a><a href="#plugs">Integrations</a><a href="/miners">Miners</a><a href="/record">Record</a><a class="btn small" href="#check">Check yours</a></nav></header>
@@ -256,6 +256,6 @@ ${openBoard(d)}
 
 <footer class="foot wrap"><p class="statement">The promise is in their contract. The proof is on their status page. The claim is yours to send.</p>
 <p class="fine">MONEY OWED drafts claims and never sends them. A vendor decides each claim; this shows what its published terms and published incidents add up to. Record built ${longDay(d.built_at)}. <a href="/evidence">Method and limits</a></p></footer>
-<script src="/static/landing.js" defer></script>
+<script src="${asset('landing.js')}" defer></script>
 </body></html>`;
 }

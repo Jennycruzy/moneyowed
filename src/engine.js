@@ -243,7 +243,7 @@ export function checkCredit(input, { slaDir = path.resolve(process.env.MONEYOWED
   const kind = plan.period;
   let pb;
   try { pb = periodBounds(input.period); } catch (e) { throw new CheckError('BAD_INPUT', e.message); }
-  if (pb.kind !== kind) throw new CheckError('BAD_INPUT', `${card.name} ${plan.label} is measured per ${kind}; give the period as ${kind === 'quarter' ? 'YYYY-Qn (e.g. 2026-Q3)' : 'YYYY-MM (e.g. 2026-10)'}`);
+  if (pb.kind !== kind) throw new CheckError('BAD_INPUT', `${plan.label.startsWith(card.name) ? plan.label : `${card.name} ${plan.label}`} is measured per ${kind}; give the period as ${kind === 'quarter' ? 'YYYY-Qn (e.g. 2026-Q3)' : 'YYYY-MM (e.g. 2026-10)'}`);
   const off = (plan.period_utc_offset_hours || 0) * 3600000;
   const periodStart = new Date(+pb.start - off), periodEnd = new Date(+pb.end - off);
   termsCover(card, periodEnd);
