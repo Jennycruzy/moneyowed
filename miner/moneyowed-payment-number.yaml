@@ -5,9 +5,9 @@ slug: moneyowed-payment-number
 protocol: generic
 name: MONEY OWED Payment Number (card BIN, routing number, IBAN, SWIFT)
 description: >-
-  Says whether a card prefix, US routing number, IBAN or SWIFT code is valid, and which bank it belongs to. Length,
-  range and check digits are worked out by each number's own rules; the bank comes from an open card list, a copy of
-  the Federal Reserve directory, OpenIBAN or GLEIF, each named with its date or source. Full card and account numbers
+  Says whether a card prefix, US routing number, IBAN or SWIFT code is valid, and for cards, IBANs and SWIFT codes which bank it belongs to. Length,
+  range and check digits are worked out by each number's own rules; the bank comes from an open card list, OpenIBAN
+  or GLEIF, each named as the source. A routing number gets its check digit and district, not a bank name. Full card and account numbers
   are never repeated or sent on, and a valid number is never called an active account. No language model is used.
 base_url: https://moneyowed.38-49-216-59.sslip.io
 

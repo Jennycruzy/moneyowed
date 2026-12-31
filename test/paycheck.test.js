@@ -5,10 +5,9 @@ import path from 'node:path';
 import { tmpDir } from './tmpdir.js';
 
 process.env.MONEYOWED_DATA = tmpDir('moneyowed-pay-');
-const { answerPayment, luhn, abaOk, network, lookup } = await import('../src/paycheck.js'), { binRows, routeRows } = await import('../src/paybuild.js');
+const { answerPayment, luhn, abaOk, network, lookup } = await import('../src/paycheck.js'), { binRows } = await import('../src/paybuild.js');
 const dir = path.join(process.env.MONEYOWED_DATA, 'payment'); fs.mkdirSync(dir, { recursive: true });
 fs.writeFileSync(path.join(dir, 'bins.tsv'), binRows('BIN,Brand,Type,Category,Issuer,IssuerPhone,IssuerUrl,isoCode2,isoCode3,CountryName\n457173,VISA/DANKORT,DEBIT,CLASSIC,"VESTJYSK, BANK",1,,DK,DNK,DENMARK\n411111,VISA,DEBIT,,X BANK,,,PL,POL,POLAND\n607001,RUPAY,DEBIT,,Y BANK,,,IN,IND,INDIA\n999999,RUPAY,DEBIT,,,,,IN,IND,INDIA\n'));
-fs.writeFileSync(path.join(dir, 'routing.tsv'), routeRows(`021000021O0210012081082416000000000${'JPMORGAN CHASE'.padEnd(36)}X\n`, `121000248${'WELLS FARGO NA'.padEnd(18)}${'WELLS FARGO BANK, NA'.padEnd(36)}CA${'SAN FRANCISCO'.padEnd(25)}Y Y20140203\n`));
 const sent = [], json = async (u) => { sent.push(u); return /openiban/.test(u) ? { bankData: { name: 'Commerzbank', bic: 'COBADEFFXXX' } } : { data: [{ attributes: { entity: { legalName: { name: 'DEUTSCHE BANK AG' } } } }] }; }, run = (question, more = {}) => answerPayment({ question, ...more }, { json, now: new Date('2026-12-29T00:00:00Z') });
 
 test('check digits and ranges follow each number\'s own rules', () => {
@@ -16,11 +15,11 @@ test('check digits and ranges follow each number\'s own rules', () => {
 });
 test('a sorted list is read at its start, middle and end, and a missing row is null', () => { for (const k of ['411111', '457173', '607001']) assert.equal(lookup('bins.tsv', [k])[0], k); assert.equal(lookup('bins.tsv', ['000000']), null); assert.equal(lookup('bins.tsv', ['999998']), null); assert.equal(lookup('none.tsv', ['1']), undefined); });
 test('a card prefix and a routing number in one question both get a result', async () => {
-  const a = await run('Is BIN 411111 a valid Visa, which issuer does it belong to, and is routing number 021000021 an active ACH route?'); assert.equal(a.valid, true); assert.equal(a.network, 'Visa'); assert.equal(a.issuing_bank, 'X BANK'); assert.match(a.answer, /^2 of 2 numbers are valid/); assert.match(a.answer, /JPMORGAN CHASE/); assert.match(a.answer, /ACTIVE OR NOT IS NOT SHOWN/);
+  const a = await run('Is BIN 411111 a valid Visa, which issuer does it belong to, and is routing number 021000021 an active ACH route?'); assert.equal(a.valid, true); assert.equal(a.network, 'Visa'); assert.equal(a.issuing_bank, 'X BANK'); assert.match(a.answer, /^2 of 2 numbers are valid/); assert.match(a.answer, /no bank is named here: look the number up in the Federal Reserve's own search at frbservices\.org/); assert.match(a.answer, /ACTIVE OR NOT IS NOT SHOWN/);
   assert.match((await run('Is 378282 a valid Mastercard BIN?')).answer, /IS VALID AS AMERICAN EXPRESS, NOT MASTERCARD/); assert.match((await run('BIN 607001?')).answer, /IN THE OPEN CARD LIST AS RUPAY/); assert.equal((await run('Is BIN 999999 valid?')).valid, false);
 });
-test('the bank named in the question is held against the list', async () => {
-  assert.match((await run('Is 121000248 the ABA routing number for Bank of America?')).answer, /That is not Bank of America/); assert.match((await run('Is 121000248 the ABA routing number for Wells Fargo?')).answer, /agrees with Wells Fargo/); assert.match((await run('Is routing number 021000022 valid?')).answer, /check digit is wrong/); assert.match((await run('ABA routing 02100002 ok?')).answer, /has 8 digits and must have 9/);
+test('a routing number is checked by its digits, and the bank is not guessed', async () => {
+  const r = await run('Is 121000248 the ABA routing number for Bank of America?'); assert.equal(r.valid, true); assert.equal(r.issuing_bank, null); assert.match(r.answer, /do not show which bank holds it/); assert.match((await run('Is routing number 021000022 valid?')).answer, /check digit is wrong/); assert.match((await run('ABA routing 02100002 ok?')).answer, /has 8 digits and must have 9/);
 });
 test('a full card or account number is never repeated or sent on', async () => {
   const card = await run('Is card 5555 5555 5555 4444 exp 12/25 valid?'); assert.ok(!JSON.stringify(card).replace(/\D/g, '').includes('5555555555554444')); assert.match(card.answer, /HAS EXPIRED/); sent.length = 0;

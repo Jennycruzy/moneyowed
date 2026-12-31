@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { answerLink, linksIn, names, LISTS } from '../src/linkcheck.js';
 
-const files = { openphish: 'https://bad-host.net/pay/\nhttps://sites.google.com/view/fake-one\nhttps://faceb00k-login.pages.dev/\n', phishtank: 'phish_id,url,phish_detail_url,submission_time,verified,verification_time,online,target\n77,"https://old-shop.com/x?a=1,2",http://www.phishtank.com/phish_detail.php?phish_id=77,2026-12-01T00:00:00+00:00,yes,2026-12-02T00:00:00+00:00,yes,PayPal\n', cert: 'fraud.pl\n', phishdb: 'fraud.pl\nwww.stolen.org\npages.dev\n', metamask: JSON.stringify({ blacklist: ['drain-wallet.io'] }) };
+const files = { phishtank: 'phish_id,url,phish_detail_url,submission_time,verified,verification_time,online,target\n1,https://bad-host.net/pay/,http://x/1,2026-12-01T00:00:00+00:00,yes,2026-12-02T00:00:00+00:00,yes,Other\n2,https://sites.google.com/view/fake-one,http://x/2,2026-12-01T00:00:00+00:00,yes,2026-12-02T00:00:00+00:00,yes,Other\n3,https://faceb00k-login.pages.dev/,http://x/3,2026-12-01T00:00:00+00:00,yes,2026-12-02T00:00:00+00:00,yes,Other\n77,"https://old-shop.com/x?a=1,2",http://www.phishtank.com/phish_detail.php?phish_id=77,2026-12-01T00:00:00+00:00,yes,2026-12-02T00:00:00+00:00,yes,PayPal\n', cert: 'fraud.pl\n', phishdb: 'fraud.pl\nwww.stolen.org\npages.dev\n', metamask: JSON.stringify({ blacklist: ['drain-wallet.io'] }) };
 const get = async (k) => ({ data: await LISTS[k].read(files[k]) }), calm = async () => ({ cloudflare: false, quad9: false, exists: true }), now = new Date('2026-12-29T22:00:00Z');
 const run = (question, o = {}) => answerLink({ question, ...o.q }, { get, dns: calm, age: async () => '2015-01-01', follow: async () => null, bad: async () => [], now, ...o });
 
@@ -11,7 +11,7 @@ test('links are read in every way people write them, and file names and list nam
   assert.deepEqual(h('open report.pdf and index.html'), []); assert.deepEqual(h('mail from pay@fake-bank.co.uk'), ['fake-bank.co.uk']); assert.deepEqual(h('http://1.2.3.4:8000/x.exe'), ['1.2.3.4']); assert.deepEqual(h('is münchen.de safe'), ['xn--mnchen-3ya.de']);
 });
 test('a listed page, its target and a listed name are found with their source', async () => {
-  const a = await run('Is https://www.bad-host.net/pay listed for phishing?'); assert.equal(a.verdict, 'malicious'); assert.deepEqual(a.flagged_by, ['OpenPhish']); assert.match(a.answer, /^MALICIOUS: .* flagged by 1 of 7 sources/); const b = await run('check https://old-shop.com/x?a=1,2'); assert.match(b.answer, /since 2026-12-01, posing as PayPal \(entry 77\)/);
+  const a = await run('Is https://www.bad-host.net/pay listed for phishing?'); assert.equal(a.verdict, 'malicious'); assert.deepEqual(a.flagged_by, ['PhishTank']); assert.match(a.answer, /^MALICIOUS: .* flagged by 1 of 6 sources/); const b = await run('check https://old-shop.com/x?a=1,2'); assert.match(b.answer, /since 2026-12-01, posing as PayPal \(entry 77\)/);
   const c = await run('Is login.fraud.pl/x safe?'); assert.equal(c.detections, 2); assert.deepEqual(c.flagged_by, ['CERT Polska', 'Phishing.Database']); assert.equal((await run('is stolen.org bad?')).verdict, 'malicious'); assert.equal((await run('https://drain-wallet.io')).verdict, 'malicious');
 });
 test('another page on the same host is a warning; on a host shared by everyone it says nothing', async () => {
@@ -28,10 +28,10 @@ test('the DNS services, a named source, a past date and a stated count', async (
 });
 test('a short link is followed to its destination, and a bare address is held against the address lists', async () => {
   const a = await run('Is https://bit.ly/abc safe?', { follow: async () => 'https://fraud.pl/win' }); assert.equal(a.verdict, 'malicious'); assert.match(a.answer, /MALICIOUS DESTINATION.*leads to https:\/\/fraud\.pl\/win/); assert.equal((await run('Is https://bit.ly/abc safe?')).verdict, 'not_listed');
-  const b = await run('http://45.148.10.5/x.exe', { bad: async () => [{ name: 'Spamhaus DROP', hit: 'its network is run by criminals' }] }); assert.deepEqual(b.flagged_by, ['Spamhaus DROP']); assert.equal((await run('http://192.168.1.4/a')).status, 'reserved_name');
+  const b = await run('http://45.148.10.5/x.exe', { bad: async () => [{ name: 'blocklist.de', hit: 'reported for attacks' }] }); assert.deepEqual(b.flagged_by, ['blocklist.de']); assert.equal((await run('http://192.168.1.4/a')).status, 'reserved_name');
 });
 test('a source that is down is named, no source at all is no answer, and no link is no answer', async () => {
-  const a = await run('Is https://bbc.co.uk safe?', { get: async (k) => { if (k === 'cert') throw new Error('off'); return get(k); }, dns: async () => ({ cloudflare: null, quad9: false, exists: true }) }); assert.match(a.answer, /5 sources read/); assert.match(a.answer, /Could not be read just now: CERT Polska, Cloudflare security DNS/);
+  const a = await run('Is https://bbc.co.uk safe?', { get: async (k) => { if (k === 'cert') throw new Error('off'); return get(k); }, dns: async () => ({ cloudflare: null, quad9: false, exists: true }) }); assert.match(a.answer, /4 sources read/); assert.match(a.answer, /Could not be read just now: CERT Polska, Cloudflare security DNS/);
   const off = async () => { throw new Error('off'); }; assert.equal((await run('Is https://bbc.co.uk safe?', { get: off, dns: off })).status, 'lists_unavailable'); assert.equal((await run('Is this link safe?')).status, 'url_missing'); assert.equal((await run('Check https://login-update.example.com')).status, 'reserved_name');
 });
 test('a long list is searched by fingerprint, and a hostile question is read quickly', async () => {
@@ -40,7 +40,7 @@ test('a long list is searched by fingerprint, and a hostile question is read qui
 });
 
 test('true or false, how many, and why .zip is risky are answered first', async () => {
-  assert.match((await run('Is https://bbc.co.uk safe? Answer safe true or false.')).answer, /^SAFE: TRUE\. Reason: it is on none of the 7 phishing and malware lists read, and the address itself shows no warning sign; bbc\.co\.uk has been registered since 2015-01-01\. NOT LISTED/); assert.match((await run('How many databases flag https://bbc.co.uk?')).answer, /^0 of 7 sources flag it/); assert.match((await run('`https://company.com@invoice-pdf.zip`: Why are `.zip` and `.mov` TLDs flagged as elevated phishing risk?')).answer, /^WHY \.zip/);
+  assert.match((await run('Is https://bbc.co.uk safe? Answer safe true or false.')).answer, /^SAFE: TRUE\. Reason: it is on none of the 6 phishing and malware lists read, and the address itself shows no warning sign; bbc\.co\.uk has been registered since 2015-01-01\. NOT LISTED/); assert.match((await run('How many databases flag https://bbc.co.uk?')).answer, /^0 of 6 sources flag it/); assert.match((await run('`https://company.com@invoice-pdf.zip`: Why are `.zip` and `.mov` TLDs flagged as elevated phishing risk?')).answer, /^WHY \.zip/);
 });
 
 test('evidence supplied in the question is answered from that evidence, with no live reading', async () => {

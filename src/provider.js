@@ -4,7 +4,7 @@
 // No language model and no estimate. Every answer says whose claim it is, what the record covers, and that a provider
 // incident at the same time is not, by itself, evidence that it caused anyone else's incident.
 import { ALL_SOURCES, STATUS_ONLY } from './vendors.js';
-import { readStatus, statuspageEvent, RECORD_NOTE, AZURE_REGIONS } from './statusstore.js';
+import { readStatus, statuspageEvent, RECORD_NOTE, NOT_KEPT, AZURE_REGIONS } from './statusstore.js';
 
 export const PROVIDERS = [...ALL_SOURCES, ...STATUS_ONLY];
 const info = (id) => PROVIDERS.find((v) => v.vendor === id);
@@ -423,6 +423,7 @@ function recordFor(id) {
   const rec = readStatus(id);
   return { v, rec };
 }
+const notHeld = (v, id, tail) => (NOT_KEPT[id] ? `Not known here: ${v.name} does not allow its status history to be used in a paid service, so no record of it is held. Its own page is ${NOT_KEPT[id][1]}. ${tail}` : `No record is held for ${v ? v.name : id}. ${tail}`);
 const heldNames = () => PROVIDERS.filter((v) => readStatus(v.vendor)).map((v) => v.name);
 const CAUSE = 'A provider incident at the same time is not, by itself, evidence that it caused another organisation\'s incident.';
 
@@ -570,7 +571,7 @@ export async function recordAt(q, { now = new Date(), live = liveOpen } = {}) {
   const skipped = ids.slice(MAX_PROVIDERS).map((id) => (info(id) || {}).name || id);
   for (const id of ids.slice(0, MAX_PROVIDERS)) {
     const { v, rec } = recordFor(id);
-    if (!v || !rec) { parts.push({ provider: v ? v.name : id, provider_id: id, status: 'provider_not_held', incident_reported: null, outage_marked: null, incidents: [], incident_count: 0, answer: `No record is held for ${v ? v.name : id}. No status is guessed.` }); continue; }
+    if (!v || !rec) { parts.push({ provider: v ? v.name : id, provider_id: id, status: 'provider_not_held', incident_reported: null, outage_marked: null, incidents: [], incident_count: 0, ...(NOT_KEPT[id] ? { status_page: NOT_KEPT[id][1] } : {}), answer: notHeld(v, id, 'No status is guessed.') }); continue; }
     const liveNow = at.kind === 'now' && cut == null ? await live(v) : null;
     // "now" with no live read of the page is answered as of the last read, and says so
     const last = rec.checked_at ? new Date(rec.checked_at) : now;
@@ -781,7 +782,7 @@ export function outageHistory(q, { now = new Date() } = {}) {
   const skipped = ids.slice(MAX_PROVIDERS).map((id) => (info(id) || {}).name || id);
   for (const id of ids.slice(0, MAX_PROVIDERS)) {
     const { v, rec } = recordFor(id);
-    if (!v || !rec) { parts.push({ provider: v ? v.name : id, provider_id: id, status: 'provider_not_held', sample: { n: 0 }, answer: `No record is held for ${v ? v.name : id}. No figure is guessed.` }); continue; }
+    if (!v || !rec) { parts.push({ provider: v ? v.name : id, provider_id: id, status: 'provider_not_held', sample: { n: 0 }, ...(NOT_KEPT[id] ? { status_page: NOT_KEPT[id][1] } : {}), answer: notHeld(v, id, 'No figure is guessed.') }); continue; }
     parts.push(oneHistory({ v, rec, place, cut, since, service: ask.component || componentIn(ask.question, v, rec), now }));
   }
   const first = parts.find((p) => p.status === 'history') || parts[0];

@@ -17,6 +17,9 @@ export const STATUS_PAGE = {
   gcp: 'https://status.cloud.google.com',
   azure: 'https://azure.status.microsoft/en-us/status/history/',
 };
+// AWS and Microsoft do not allow what their status pages publish to be used in a paid service, so no record of theirs is
+// kept for the miners: a question about either is answered with that, and with the address of its own page.
+export const NOT_KEPT = { aws: ['AWS', 'https://health.aws.amazon.com/health/status'], azure: ['Azure', 'https://azure.status.microsoft/en-us/status/history/'] };
 // What each record can and cannot show, said in every answer that depends on it.
 export const RECORD_NOTE = {
   aws: 'AWS keeps about a year of events on its public history feed; this record holds every event read from it.',

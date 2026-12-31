@@ -461,7 +461,9 @@ const server = http.createServer(async (req, res) => {
           // the question leaves the measurement out: a vendor we hold an incident record for is measured from it
           for (const service of [q.service, q.question || q.query || q.prompt].filter((x) => x && String(x).trim())) {
             try {
-              const m = againstAsked(answerSla({ service: String(service).slice(0, 300), period: q.period || a.period_ask || undefined, plan: q.plan }), a.sla_target_pct);
+              const sla = answerSla({ service: String(service).slice(0, 300), period: q.period || a.period_ask || undefined, plan: q.plan });
+              if (/^(?:AWS|Amazon|Microsoft|Azure)\b/i.test(sla.vendor || '')) break;      // no measured record of these two is kept for the miners
+              const m = againstAsked(sla, a.sla_target_pct);
               if (listed && openMin.length && m.answer) m.answer = `${m.answer} The ${openMin.length === 1 ? 'incident' : `${openMin.length} incidents`} quoted in the question stayed open ${openMin.length > 1 ? `${openMin.join(' + ')} = ` : ''}${openMin.reduce((x, y) => x + y, 0)} minutes; open time on a status page is not outage time, and only what the vendor marked as an outage on a covered service is counted here.`;
               db.minerCall({ service: `terms: ${asked}`, period: q.period, status: 200, uptime_pct: m.uptime_pct, code: 'MEASURED', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
               return send(full ? m : shortView(m));

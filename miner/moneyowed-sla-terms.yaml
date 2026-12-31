@@ -13,7 +13,7 @@ description: >-
   worked out in code with exact calendar lengths: period minutes, counted downtime, uptime percent, the
   downtime the target allows and the minutes over or under. No language model is used and no number is
   guessed: when the question leaves out a fact the answer names it. When a question gives no figures but
-  names one of 17 tracked vendors (GitHub, Atlassian, Vercel, DigitalOcean, Twilio, AWS, Google Cloud, Azure
+  names one of 15 tracked vendors (GitHub, Atlassian, Vercel, DigitalOcean, Twilio, Google Cloud
   and others), the answer is measured from that vendor's own public incident history instead.
 base_url: https://moneyowed.38-49-216-59.sslip.io
 

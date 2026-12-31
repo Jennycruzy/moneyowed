@@ -103,6 +103,7 @@ What every file does, and every web address the server answers. For the question
 | [dnscert.js](../src/dnscert.js) | 7770 and 7771: DNS and certificates |
 | [secreview.js](../src/secreview.js) | 7775: packages, keys, settings, headers |
 | [ipcheck.js](../src/ipcheck.js) | 7776: IP reputation |
+| [ipowner.js](../src/ipowner.js) | 7776: which network an address belongs to, from IPtoASN's public-domain table |
 | [linkcheck.js](../src/linkcheck.js) | 7777: links listed for phishing or malware |
 | [invoicematch.js](../src/invoicematch.js) | 7778: invoice against order, receipt, ledger or payment |
 | [invoicecases.js](../src/invoicecases.js) | 7778: duplicate billing, a payment in the wrong currency, cases against pieces, budget transfers, and invoices that lack what an entry needs |
@@ -125,7 +126,7 @@ What every file does, and every web address the server answers. For the question
 | [check-cards.js](../scripts/check-cards.js) | checks each rule card against its SLA text |
 | [status-build.js](../scripts/status-build.js) | builds the provider status record |
 | [links-austender.js](../scripts/links-austender.js) | pulls Australian contract notices |
-| [links-documents.js](../scripts/links-documents.js) | pulls the AWS and Australia Post lists |
+| [links-documents.js](../scripts/links-documents.js) | pulls the Australia Post list |
 | [links-check.js](../scripts/links-check.js) | re-reads the page behind every company link |
 | [register-miner.js](../scripts/register-miner.js) | registers or updates a miner on Telegraph (dry run unless `--send`) |
 | [judge.mjs](../scripts/judge.mjs) | the judge's check, in one command |

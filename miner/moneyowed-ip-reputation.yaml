@@ -3,12 +3,12 @@ kind: miner
 id: 2612270
 slug: moneyowed-ip-reputation
 protocol: generic
-name: MONEY OWED IP Reputation (Spamhaus, abuse.ch, blocklist.de, CINS, Emerging Threats, Tor)
+name: MONEY OWED IP Reputation (abuse.ch, blocklist.de, CINS, Emerging Threats, Tor)
 description: >-
   Says whether an IP address is known for attacks. It is looked up in open threat lists fetched from their
-  publishers: networks run by criminals, botnet control servers, hosts reported for brute force, machines
+  publishers: botnet control servers, hosts reported for brute force, machines
   that were taken over, and Tor exits. Gives a risk score, the lists that carry it, the network, its owner
-  and where to report abuse. An address on no list is never called safe. No language model is used.
+  and where its abuse contact is published. An address on no list is never called safe. No language model is used.
 base_url: https://moneyowed.38-49-216-59.sslip.io
 
 rate_limit_per_sec: 5
@@ -56,7 +56,7 @@ output_schema:
     risk_score: { type: [number, "null"], description: "0 to 100, from the lists and any evidence in the question" }
     risk_level: { type: [string, "null"], description: "high, medium, low, none_found or not_public" }
     listed_on: { type: array, description: "Names of the lists that carry it" }
-    results: { type: array, description: "Score, lists, network and abuse contact for each address" }
+    results: { type: array, description: "Score, lists, network and where to find the abuse contact for each address" }
     status: { type: string, description: "listed, not_listed, reported_in_question, explained, not_public, address_missing or lists_unavailable" }
     checked_at: { type: string, description: "Time of this check in UTC" }
     answer: { type: string, description: "The result in words" }

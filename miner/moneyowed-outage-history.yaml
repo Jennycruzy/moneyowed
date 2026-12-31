@@ -7,8 +7,8 @@ name: MONEY OWED Outage History (how long a provider's past incidents lasted)
 description: >-
   Answers how long a cloud or software provider's past incidents lasted, from the provider's own published
   status record: how many incidents, the median length, the 90th percentile, the shortest and the longest
-  with its link, and how many ran past 1 hour, 4 hours, 24 hours, 7 days and 30 days. Held: AWS, Google
-  Cloud and Microsoft Azure by region (Sydney, Melbourne and every other region by name or code), GitHub,
+  with its link, and how many ran past 1 hour, 4 hours, 24 hours, 7 days and 30 days. Held: Google
+  Cloud by region (Sydney, Melbourne and every other region by name or code), GitHub,
   Atlassian Jira, Confluence, Jira Service Management and Bitbucket, Vercel, DigitalOcean, Twilio, Linode,
   Mailgun, Yotpo, Bazaarvoice, Xero, Canva, Akamai, Snowflake, MongoDB, Squarespace and others,
   refreshed every hour, each raw page archived with its sha256. Figures are counted, not modelled: nearest
@@ -38,8 +38,8 @@ endpoints:
     description: >-
       Send the complete question as question. For an API address to check now ("Is
       https://api.example.com/v1/status healthy?") the answer is a live health check: healthy,
-      status_code, latency_ms, content_type and one sentence. For a provider ("How long did past Azure
-      incidents in Australia East last?") the answer is the length of its past published incidents:
+      status_code, latency_ms, content_type and one sentence. For a provider ("How long did past Google
+      Cloud incidents in us-central1 last?") the answer is the length of its past published incidents:
       incidents_counted, median_minutes, p90_minutes, longest_minutes, ran_past, the longest incident with
       its link, the dates counted and one sentence. Add component to count one product only, since to
       start later, and as_of to count only what had been published and closed by that moment.
@@ -62,7 +62,7 @@ endpoints:
           - name: provider
             type: string
             intents: ["*"]
-            description: The provider whose past incidents are asked about, for example "AWS", "Google Cloud", "Azure", "GitHub", "Yotpo" or "Xero".
+            description: The provider whose past incidents are asked about, for example "Google Cloud", "GitHub", "Yotpo" or "Xero".
           - name: region
             type: string
             intents: ["*"]

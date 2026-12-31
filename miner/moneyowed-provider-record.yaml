@@ -6,8 +6,8 @@ protocol: generic
 name: MONEY OWED Provider Incident Record (what a provider itself published, at a point in time)
 description: >-
   Answers whether a cloud or software provider was itself reporting an incident at a stated time, in a
-  stated region, from the provider's own published status record. Held: AWS, Google Cloud and Microsoft
-  Azure by region (Sydney, Melbourne and every other region by name or code), GitHub, Atlassian Jira,
+  stated region, from the provider's own published status record. Held: Google Cloud
+  by region (Sydney, Melbourne and every other region by name or code), GitHub, Atlassian Jira,
   Confluence, Jira Service Management and Bitbucket, Vercel, DigitalOcean, Twilio, Linode, Mailgun, Yotpo,
   Bazaarvoice, Xero, Canva, Akamai, Snowflake, MongoDB, Squarespace and others, refreshed every
   hour, each raw page archived with its sha256. A past time is read in the zone given (UTC, AEDT, AEST,
@@ -38,7 +38,7 @@ endpoints:
     description: >-
       Send the complete question as question. For a web address to check now ("Is https://example.com
       up?") the answer is a live check: is_up, status_code, latency_ms and one sentence. For a provider
-      ("Was AWS itself reporting an incident in ap-southeast-2 on 12 March 2026 at 03:00 UTC?") the answer
+      ("Was Google Cloud reporting an incident in us-central1 on 1 September 2026 at 15:00 UTC?") the answer
       is what the provider's own status record shows for that time: status, incident_reported,
       outage_marked, the incidents with start, end, state, impact, regions and link, the dates the record
       covers and one sentence. Add as_of to see only what had been published by that moment.
@@ -52,8 +52,8 @@ endpoints:
             description: >-
               The complete question exactly as it was asked, copied word for word, with every web address,
               provider name, region, date, time and time zone in it. Example: "Is https://api.github.com up
-              right now?" or "Was Azure reporting an incident in Australia East on 31 August 2023 at 9am
-              Sydney time?"
+              right now?" or "Was Google Cloud reporting an incident in London on 20 October 2026 at 9am
+              London time?"
         optional:
           - name: url
             type: string
@@ -62,7 +62,7 @@ endpoints:
           - name: provider
             type: string
             intents: ["*"]
-            description: The provider whose own status record is asked about, for example "AWS", "Google Cloud", "Azure", "GitHub", "Yotpo" or "Xero".
+            description: The provider whose own status record is asked about, for example "Google Cloud", "GitHub", "Yotpo" or "Xero".
           - name: region
             type: string
             intents: ["*"]

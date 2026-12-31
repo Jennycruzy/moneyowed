@@ -148,14 +148,8 @@ test('published lists add named links without values, in both directions', async
   fs.rmSync(dir, { recursive: true });
 });
 
-test('the list pullers keep names and sources only', async () => {
-  const { awsRows, auspostRows } = await import('../scripts/links-documents.js');
-  const rows = awsRows([{ items: [
-    { item: { additionalFields: { 'customer-name': 'National Australia Bank', headline: 'NAB &amp; Q', headlineUrl: 'https://www.youtube.com/watch?v=x&did=cr_card&trk=cr_card', sortDate: '2025-03-17', industry: 'Financial Services', contentType: 'Customer Story' } } },
-    { item: { additionalFields: { 'customer-name': 'National Australia Bank', headline: 'Older', headlineUrl: 'https://aws.amazon.com/old/', sortDate: '2021-01-01' } } },
-    { item: { additionalFields: { headline: 'no name', headlineUrl: 'https://aws.amazon.com/x/' } } }] }]);
-  assert.equal(rows.length, 1);
-  assert.deepEqual([rows[0].detail, rows[0].stories, rows[0].published, rows[0].source_url], ['NAB & Q', 2, '2025-03-17', 'https://www.youtube.com/watch?v=x']);
+test('the list puller keeps names only', async () => {
+  const { auspostRows } = await import('../scripts/links-documents.js');
   const names = auspostRows('<h2>x</h2><span>See all eCommerce partners (in alphabetical order)</span><div><p>.wms</p>\r\n<p>17TRACK</p><p>Shopify&nbsp;</p><p>17TRACK</p></div></div></div><p>Not this one.</p>');
   assert.deepEqual(names.map((n) => n.counterpart), ['.wms', '17TRACK', 'Shopify']);
 });

@@ -3,9 +3,9 @@ kind: miner
 id: 2612271
 slug: moneyowed-link-check
 protocol: generic
-name: MONEY OWED Link Check (OpenPhish, PhishTank, CERT Polska, MetaMask, Quad9, Cloudflare)
+name: MONEY OWED Link Check (PhishTank, Phishing.Database, CERT Polska, MetaMask, Quad9, Cloudflare)
 description: >-
-  Says whether a web address is listed for phishing or malware, and by whom. It is looked up in five open lists,
+  Says whether a web address is listed for phishing or malware, and by whom. It is looked up in four open lists,
   each fetched from its publisher, and in two DNS services that refuse known bad names. Gives the number of
   sources that flag it, the age of the name, where a short link leads, and signs in the address such as a
   borrowed brand. The address is never opened, and one on no list is never called safe. No language model is used.

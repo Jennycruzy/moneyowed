@@ -13,8 +13,7 @@ description: >-
   its supplier links: for a federal agency, each supplier with the number of contract notices, the total
   value and the largest and latest notice; for a company, each agency that buys from it. Every link carries
   the notice number and a link to the public record. More than a year of notices is held and refreshed
-  daily. Three published lists add links that carry no contract value: organisations AWS names as
-  customers in Australia, Australia Post's eCommerce integration partners, and the tenants, licensees and
+  daily. Two published lists add links that carry no contract value: Australia Post's eCommerce integration partners, and the tenants, licensees and
   users of Port of Melbourne berths, each with its source and date. No language model is used and nothing
   is estimated: a purchase order that is not a federal contract notice is reported as not checkable,
   never guessed, and a published link is never presented as proof that one side's incident harmed the
@@ -39,7 +38,7 @@ endpoints:
       question gives them. Returns po_number, verified, status, amount, vendor and one sentence with the
       facts on record and a link to the notice. For supplier links send organisation instead: the answer
       lists who it buys from and who buys from it, with contract counts and totals in AUD, and any
-      published list that names it (AWS customers in Australia, Australia Post partners, Port of
+      published list that names it (Australia Post partners, Port of
       Melbourne tenants).
     intents: [PURCHASE_ORDER_VERIFY_GENERAL]
     params:
@@ -70,7 +69,7 @@ endpoints:
             intents: ["*"]
             description: >-
               Supplier-link questions only, not order checks: the federal agency, company or provider to
-              list links for, for example "Department of Home Affairs", "Telstra", "AWS Sydney" or "Port of
+              list links for, for example "Department of Home Affairs", "Telstra", "Australia Post" or "Port of
               Melbourne". An 11-digit ABN also works.
           - name: direction
             type: string

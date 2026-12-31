@@ -1,4 +1,4 @@
-// Is a web address on a list of phishing or malware sites? It is looked up in five open lists, each fetched from its publisher,
+// Is a web address on a list of phishing or malware sites? It is looked up in four open lists, each fetched from its publisher,
 // and in two DNS services that refuse known bad names. The address itself is never opened. "Not listed" is never called safe.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,7 +15,6 @@ function* rows(t) { let i = 0; while (i < t.length) { let j = t.indexOf('\n', i)
 const key = (u) => { try { const x = new URL(u); return `${x.hostname.replace(/^www\./, '')}${x.port ? `:${x.port}` : ''}${x.pathname.replace(/\/+$/, '')}${x.search}`; } catch { return null; } };
 function pages(list) { const full = new Map(), host = new Map(); for (const [u, info] of list) { const k = key(u); if (!k) continue; full.set(k, info); const h = k.split(/[/:?]/)[0]; host.set(h, (host.get(h) || 0) + 1); } return { size: full.size, full, host }; }
 export const LISTS = {
-  openphish: { name: 'OpenPhish', kind: 'page', url: 'https://openphish.com/feed.txt', every: 6, min: 50, read: (t) => pages([...rows(t)].map((u) => [u.trim(), {}])), what: 'phishing' },
   phishtank: { name: 'PhishTank', kind: 'page', url: 'https://data.phishtank.com/data/online-valid.csv', every: 6, min: 1000, what: 'phishing', read: (t) => pages([...rows(t)].slice(1).map((r) => { const m = /^(\d+),("(?:[^"]|"")*"|[^,]*),[^,]*,(\d{4}-\d\d-\d\d)/.exec(r); return m ? [m[2].replace(/^"|"$/g, '').replace(/""/g, '"'), { id: m[1], since: m[3], target: (/,yes,(?:"([^"]*)"|([^,\r]*))\r?$/.exec(r) || []).slice(1).find(Boolean) || null }] : ['', {}]; })) },
   cert: { name: 'CERT Polska', kind: 'name', url: 'https://hole.cert.pl/domains/v2/domains.txt', every: 6, min: 10000, read: (t) => names(rows(t)), what: 'phishing and fraud' },
   phishdb: { name: 'Phishing.Database', kind: 'name', url: 'https://phish.co.za/latest/phishing-domains-ACTIVE.txt', every: 12, min: 50000, read: (t) => names(rows(t)), what: 'phishing' },
@@ -43,7 +42,7 @@ export async function registered(d) {
 }
 
 // a link to a bare address is held against the address lists too
-export const onAddress = async (ip) => (await Promise.all(['drop', 'feodo', 'et', 'blde', 'cins'].map(async (k) => { try { const d = (await feed(k)).data; return { name: FEEDS[k].name, hit: d.has(ip) ? FEEDS[k].says(d.row ? d.row(ip) : d.get ? d.get(ip) : null) : null }; } catch { return null; } }))).filter(Boolean);
+export const onAddress = async (ip) => (await Promise.all(['feodo', 'et', 'blde', 'cins'].map(async (k) => { try { const d = (await feed(k)).data; return { name: FEEDS[k].name, hit: d.has(ip) ? FEEDS[k].says(d.get ? d.get(ip) : null) : null }; } catch { return null; } }))).filter(Boolean);
 
 // on these, every customer has a name of their own in front, or a page of their own behind
 const HOSTED = /(?:^|\.)(?:blogspot\.com|pages\.dev|workers\.dev|vercel\.app|netlify\.app|web\.app|firebaseapp\.com|github\.io|gitlab\.io|weebly\.com|weeblysite\.com|wixsite\.com|wixstudio\.com|webflow\.io|herokuapp\.com|glitch\.me|r2\.dev|myshopify\.com|000webhostapp\.com|godaddysites\.com|square\.site|wordpress\.com|framer\.(?:app|website)|onrender\.com|fly\.dev|replit\.app|azurewebsites\.net|windows\.net|amazonaws\.com|cloudfront\.net|appspot\.com|ngrok(?:-free)?\.(?:app|io|dev)|trycloudflare\.com|duckdns\.org|mystrikingly\.com|ghost\.io|notion\.site|carrd\.co|surge\.sh|zapto\.org|ipfs\.dweb\.link)$/;
@@ -74,8 +73,8 @@ export function shape(x) {
   if (/^(?:exe|scr|msi|bat|cmd|js|vbs|jar|apk|iso|lnk|hta|ps1)$/.test(file || '') && x.url.includes('/', 8)) out.push([30, `it downloads a program (.${file})`]); if (u?.port && !/^(?:443|80|8080|8443)$/.test(u.port)) out.push([10, `it uses the unusual port ${u.port}`]); if (u?.protocol === 'http:') out.push([5, 'it is not encrypted (http)']); return out;
 }
 const DBL = { 2: ['spam'], 4: ['phishing'], 5: ['malware'], 6: ['botnet control'], 102: ['spam', 1], 103: ['spam, as a redirector', 1], 104: ['phishing', 1], 105: ['malware', 1], 106: ['botnet control', 1] };
-const ASKED = [['openphish', /\bopen ?phish\b/i], ['phishtank', /\bphish ?tank\b/i], ['cert', /\bcert(?:\.pl| polska| poland)\b/i], ['phishdb', /\bphishing\.?\s?database\b(?=[^.?]{0,20}(?:mitchell|list|github)|\s*\?)/i], ['metamask', /\bmetamask(?:'s)?\b[^.?]{0,30}\b(?:list|detect\w*|blocklist)\b/i], ['quad9', /\bquad ?9\b/i], ['cloudflare', /\bcloudflare\b[^.?]{0,30}\b(?:dns|filter|block\w*|1\.1\.1\.2|security)\b/i]];
-const CLOSED = [['Google Safe Browsing', /\bsafe ?browsing\b/i], ['VirusTotal', /\bvirus ?total\b/i], ['URLhaus', /\burl ?haus\b/i], ['Spamhaus DBL', /\bspamhaus\b|\bDBL\b/i], ['SURBL', /\bsurbl\b/i], ['URIBL', /\buribl\b/i], ['urlscan.io', /\burlscan\b/i], ['Microsoft SmartScreen', /\bsmart ?screen\b/i], ['Cisco Talos', /\btalos\b/i]];
+const ASKED = [['phishtank', /\bphish ?tank\b/i], ['cert', /\bcert(?:\.pl| polska| poland)\b/i], ['phishdb', /\bphishing\.?\s?database\b(?=[^.?]{0,20}(?:mitchell|list|github)|\s*\?)/i], ['metamask', /\bmetamask(?:'s)?\b[^.?]{0,30}\b(?:list|detect\w*|blocklist)\b/i], ['quad9', /\bquad ?9\b/i], ['cloudflare', /\bcloudflare\b[^.?]{0,30}\b(?:dns|filter|block\w*|1\.1\.1\.2|security)\b/i]];
+const CLOSED = [['OpenPhish', /\bopen ?phish\b/i], ['Google Safe Browsing', /\bsafe ?browsing\b/i], ['VirusTotal', /\bvirus ?total\b/i], ['URLhaus', /\burl ?haus\b/i], ['Spamhaus DBL', /\bspamhaus\b|\bDBL\b/i], ['SURBL', /\bsurbl\b/i], ['URIBL', /\buribl\b/i], ['urlscan.io', /\burlscan\b/i], ['Microsoft SmartScreen', /\bsmart ?screen\b/i], ['Cisco Talos', /\btalos\b/i]];
 const goes = async (u) => { const r = await fetch(u.replace(/^http:/i, 'https:'), { method: 'HEAD', redirect: 'manual', headers: UA, signal: AbortSignal.timeout(3500) }); return r.headers.get('location'); };
 
 // evidence that the question itself supplies ("do not replace it with a live scan"): a search result per name, null for no match

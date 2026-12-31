@@ -9,7 +9,7 @@ import { Archive, fetchRaw } from '../src/archive.js';
 import { ALL_SOURCES, STATUS_ONLY } from '../src/vendors.js';
 import { collectStatuspage } from '../src/sources/statuspage.js';
 import { readIncidents } from '../src/store.js';
-import { statuspageEvent, awsEvents, gcpEvent, azureEvents, writeStatus, readStatus, STATUS_PAGE } from '../src/statusstore.js';
+import { statuspageEvent, awsEvents, gcpEvent, azureEvents, writeStatus, readStatus, STATUS_PAGE, NOT_KEPT } from '../src/statusstore.js';
 
 const args = process.argv.slice(2);
 const collect = args.includes('--collect');
@@ -123,6 +123,7 @@ for (const r of latest.values()) { if (!byVendor.has(r.vendor)) byVendor.set(r.v
 const earliest = (incidents) => incidents.map((i) => i.start).filter(Boolean).sort()[0] || null;
 
 for (const v of [...ALL_SOURCES, ...STATUS_ONLY].filter(want)) {
+  if (NOT_KEPT[v.vendor]) continue;
   const recs = byVendor.get(v.vendor) || [];
   if (!recs.length) { console.log(`${v.vendor}: nothing archived`); continue; }
   const prev = readStatus(v.vendor);

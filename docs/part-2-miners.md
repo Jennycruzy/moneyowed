@@ -207,7 +207,6 @@ curl -sG $B/ip-reputation --data-urlencode "question=Is 185.220.101.1 malicious?
 | List | What it says | Weight |
 |---|---|---|
 | abuse.ch Feodo Tracker | a botnet's control server | 100, or 80 when offline |
-| Spamhaus DROP, DROPv6 and ASN-DROP | a network run by or for criminals | 95, or 90 for the whole operator |
 | Emerging Threats | a machine that was taken over | 80 |
 | blocklist.de | reported for attacks in the last 48 hours | 72 |
 | CINS Army | attacks and scans seen by its sensors | 65 |
@@ -216,9 +215,9 @@ curl -sG $B/ip-reputation --data-urlencode "question=Is 185.220.101.1 malicious?
 - The score is the heaviest list plus 6 for each further one, at most 100. From 65 the risk is `high`, from 40 `medium`.
 - Each list is fetched from its publisher and kept for 1 to 12 hours. One that cannot be read is named in the answer.
 - `malicious` is `true` when an address is listed for attacks, `false` when every list was read and none carries it, and null when a list could not be read or the only listing is a shared Tor exit. `false` is not proof that an address is safe, and the answer says so.
-- A list named in the question is answered first. A Spamhaus reply code such as 127.0.0.2 is explained. A past date gets today's lists, and the answer says that; for Feodo Tracker it also gives the latest date found in the list.
+- A list named in the question is answered first. Spamhaus lists are not read, and an answer that is asked about one says so first; a Spamhaus reply code such as 127.0.0.2 is explained. A past date gets today's lists, and the answer says that; for Feodo Tracker it also gives the latest date found in the list.
 - Counts in the question (failed logins, abuse reports) raise the risk, and are marked as the asker's own.
-- The network, its owner and its abuse contact come from RIPEstat. A domain is followed to its present addresses.
+- The network and its owner come from [IPtoASN](https://iptoasn.com), a public-domain table kept here ([src/ipowner.js](../src/ipowner.js)), so the address asked about is not sent to anyone for it. For a listed address the answer links the registry record that holds the abuse contact. A question about a whole network (AS number) gets its name and no verdict: the lists hold single addresses. A domain is followed to its present addresses.
 
 Code: [src/ipcheck.js](../src/ipcheck.js). Tests: [test/ipcheck.test.js](../test/ipcheck.test.js).
 
@@ -256,7 +255,7 @@ curl -sG $B/link-check --data-urlencode "question=Is https://paypal.com.secure-l
 curl -sG $B/link-check --data-urlencode "question=Is github.com on Quad9's block list?"
 ```
 
-- **Lists:** OpenPhish and PhishTank (single pages), CERT Polska, Phishing.Database and MetaMask (whole names).
+- **Lists:** PhishTank (single pages), CERT Polska, Phishing.Database and MetaMask (whole names).
 - **DNS services:** Cloudflare's security resolver and Quad9 refuse names known for malware or phishing. Quad9 is compared with its own unfiltered resolver, so a name that simply does not exist is not read as blocked.
 - `malicious` means that a source flags the link; `detections` counts them. `suspicious` means that no source flags it, but the address speaks against it: a borrowed brand, text before an `@`, a bare IP address, a name registered in the last month, or other listed pages on the same host.
 - On hosts that many people share (Google Sites, GitHub, free hosting) only the exact page or customer name counts.
@@ -264,7 +263,7 @@ curl -sG $B/link-check --data-urlencode "question=Is github.com on Quad9's block
 - A bare IP address is also held against the lists of 7776.
 - **Evidence supplied in the question** ("do not replace the supplied evidence with a live scan", followed by the search result for each name) is answered from that evidence alone: which name has an entry, its record number and dates, whether it was still active when the copy was saved, and which name has none. No list is read for it, and the answer says so.
 - **"Answer safe true or false with a reason"** gets `SAFE: TRUE` or `SAFE: FALSE` followed by the reason. **"Should I type my login details there?"** gets a plain no when the name imitates a company or is flagged. About 110 company names are known, banks included.
-- Limits: a new phishing page is on no list for its first hours, and the answer says so. Google Safe Browsing, VirusTotal, URLhaus, Spamhaus DBL and SURBL need an account or a key; when a question names one, the answer says it was not read.
+- Limits: a new phishing page is on no list for its first hours, and the answer says so. Google Safe Browsing, VirusTotal, URLhaus, OpenPhish, Spamhaus DBL and SURBL are not read, because they need an account, a key or a paid licence; when a question names one, the answer says it was not read.
 
 Code: [src/linkcheck.js](../src/linkcheck.js). Tests: [test/linkcheck.test.js](../test/linkcheck.test.js).
 
@@ -307,7 +306,7 @@ curl -sG $B/payment-number --data-urlencode 'question=Verify IBAN DE89 3704 0044
 |---|---|---|
 | Card prefix | the ranges of the international networks | an [open card list](https://github.com/venelinkochev/bin-list-data) (CC BY 4.0, February 2025) |
 | Whole card number | range, length and the Luhn digit | the same, by its first digits |
-| US routing number | 9 digits, the 3-7-1 check digit, the Federal Reserve district | an [open copy](https://github.com/moov-io/fed) of the Federal Reserve directory (January 2019 or before) |
+| US routing number | 9 digits, the 3-7-1 check digit, the Federal Reserve district | not named: the answer points to the Federal Reserve's own search at [frbservices.org](https://www.frbservices.org) |
 | IBAN | the length for its country and the mod 97 check digits | [OpenIBAN](https://openiban.com): Germany, the Netherlands, Austria, Belgium, Switzerland, Liechtenstein, Luxembourg |
 | SWIFT code | its form and country; test codes are named | [GLEIF](https://www.gleif.org) |
 
@@ -396,7 +395,7 @@ Without the endpoint, Telegraph treats the question as a purchase-order check an
 |---|---|---|
 | `suppliers`, `customers` | Australian federal contract notices ([AusTender](https://api.tenders.gov.au), CC BY 3.0 AU), December 2025 onwards | yes: AUD, with the notice number |
 | `company_links` | [links/companies.json](../links/companies.json): 149 links for Woolworths, Coles, Bunnings, Kmart, Officeworks, NAB, Commonwealth Bank, Westpac, ANZ, ALDI, and the retailers hit through Yotpo and Bazaarvoice, each a published sentence with its page and date | only where the source states one |
-| `disclosed` | AWS customer stories tagged Australia, Australia Post's integration partners, and [Port of Melbourne users](../links/port-of-melbourne.json) | no |
+| `disclosed` | Australia Post's integration partners and [Port of Melbourne users](../links/port-of-melbourne.json) | no |
 
 **Inputs:** `question`, or `organisation` with optional `direction` (`suppliers` or `customers`), `since`, `until` and `limit`. A contract notice number (`po_number=CN4292429`) is checked against the register, with the supplier and amount if given.
 
@@ -427,7 +426,7 @@ It fails if a quote is no longer on its page. A page that refuses the request is
 
 ## 7141: provider record
 
-**Held:** AWS, Google Cloud and Azure by region, and 25 status pages, read again every hour. Each raw page is archived with its sha256.
+**Held:** Google Cloud by region, and 25 status pages, read again every hour. Each raw page is archived with its sha256. AWS and Microsoft do not allow their status history to be used in a paid service, so none is held: a question about AWS or Azure gets that reason and the address of the provider's own page.
 
 **Inputs:** `question`, or `provider` with optional `region`, `at` and `as_of`. Times are read in the zone given ("9am Sydney time") and shown in UTC.
 
@@ -479,19 +478,19 @@ Many questions already contain the evidence: probe counts by region, a captured 
 
 ```bash
 npm install
-npm test                                             # 645 tests, about half a minute, no keys needed
+npm test                                             # 647 tests, about half a minute, no keys needed
 npm start                                            # company links and SLA terms answer straight away
 node scripts/links-austender.js 2025-12 2026-12      # federal contract notices, month by month
-node scripts/links-documents.js                      # AWS and Australia Post lists
+node scripts/links-documents.js                      # the Australia Post list
 node scripts/status-build.js --collect               # provider status records
 node src/sanctionsbuild.js data/sanctions            # the four sanctions lists (7761)
 python3 src/ukregister.py data/registry              # UK company register, a large monthly file (7765)
-node src/paybuild.js data/payment                    # card prefixes and US routing numbers (7780)
+node src/paybuild.js data/payment                    # card prefixes (7780)
 ```
 
 The other miners need no preparation: they read their sources live, or fetch and keep a list at the first question. How often each stored set is refreshed on our server is in the [runbook](../RUNBOOK.md#what-runs).
 
-The pulled records go into `data/`, which is not in the repo. AWS, Google Cloud, Azure and the other SLA vendors also need `npm run collect` first.
+The pulled records go into `data/`, which is not in the repo. Google Cloud and the other SLA vendors also need `npm run collect` first.
 
 ## Questions that bring their own record
 
@@ -706,10 +705,10 @@ The web routes of all of them are in [src/server.js](../src/server.js), and [tes
 | 7770 | Google Public DNS and Cloudflare | live |
 | 7771 | the site itself and its issuer's revocation list | live; the list is kept for an hour |
 | 7775 | OSV, public files on GitHub, the site itself | live |
-| 7776 | Spamhaus, abuse.ch, Emerging Threats, blocklist.de, CINS, Tor Project, RIPEstat | lists kept 1 to 12 hours; owner live |
-| 7777 | OpenPhish, PhishTank, CERT Polska, Phishing.Database, MetaMask, Cloudflare security DNS, Quad9, the registry's RDAP service, and the address lists of 7776 | lists kept 6 or 12 hours; the rest live |
+| 7776 | abuse.ch, Emerging Threats, blocklist.de, CINS, Tor Project, IPtoASN | lists kept 1 to 6 hours; the network table for a day |
+| 7777 | PhishTank, CERT Polska, Phishing.Database, MetaMask, Cloudflare security DNS, Quad9, the registry's RDAP service, and the address lists of 7776 | lists kept 6 or 12 hours; the rest live |
 | 7778 | the figures in the question | nothing is fetched |
-| 7780 | an open card list, a copy of the Federal Reserve directory, OpenIBAN, GLEIF | the two lists stored; the rest live |
+| 7780 | an open card list, OpenIBAN, GLEIF | the card list stored; the rest live |
 
 A source that does not answer is named in the reply. It is never read as "no" or "clear".
 
