@@ -108,3 +108,11 @@ test('a quarter named by the month it ended in, and the up-to-date question in o
   assert.equal(readAsk({ question: 'What did Boeing report in its latest 8-K?' }, now).upToDate, false);
   assert.equal(readAsk({ question: 'Give me the current CEO named in Apple filings.' }, now).upToDate, false);
 });
+
+test('the weekday of a filing is written out when the question asks for it', async () => {
+  const { wday } = await import('../src/filings.js');
+  assert.equal(wday('2026-06-18', 'What is the accession number and filing date, and on what weekday was it filed?'), 'Thursday, ');
+  assert.equal(wday('2026-10-30', 'Which day of the week did Apple file its 10-K?'), 'Friday, ');
+  assert.equal(wday('2026-11-02', 'Was the 10-Q filed on a Monday?'), 'Monday, ');
+  assert.equal(wday('2026-06-18', 'When did Honda file its 20-F?'), ''); assert.equal(wday('2026-06-18', 'How many days after the period end was it filed?'), '');
+});
