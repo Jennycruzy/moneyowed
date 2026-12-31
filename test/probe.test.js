@@ -129,3 +129,18 @@ test('a latency limit and a place in the question are both answered', async () =
   assert.match(q('Is https://www.google.com up from our New York edge region, with latency below 500ms?'), /142 ms is within the 500 ms limit.*does not run from New York/); assert.match(q('Is a.com up, under 100 ms?'), /142 ms is over the 100 ms limit/); assert.match(q('response time from your monitoring locations in North America?'), /does not run from North America/);
   assert.equal(q('Is https://a.com up right now?'), ''); assert.equal(askedLimits({ question: 'up within 500 ms?' }, { is_up: null }), '');
 });
+
+test('a site asked about "right now" with no figures gets one live reading, said as what it is', async () => {
+  const { asksSiteNow, siteReading, uptimeAnswer } = await import('../src/probe.js');
+  assert.equal(asksSiteNow({ service: 'https://downproof.vercel.app', question: 'For an SLA compliance record dated 31 December 2026, assess whether https://downproof.vercel.app is currently meeting a basic availability commitment.' }), true);
+  assert.equal(asksSiteNow({ question: 'Is https://shop.example.org up right now, as our SLA requires?' }), true);
+  assert.equal(asksSiteNow({ question: 'Is https://api.example.com responding at present?' }), true);
+  // figures in the question, no address, or no "now": the terms are worked out as before
+  assert.equal(asksSiteNow({ question: 'SLA 99.9% for https://shop.example.org, down 50 minutes this month. Is it currently compliant on availability?' }), false);
+  assert.equal(asksSiteNow({ question: 'Is GitHub currently meeting its availability commitment?' }), false);
+  assert.equal(asksSiteNow({ question: 'Did https://shop.example.org meet its uptime target in November?' }), false);
+  const up = { status: 'up', url: 'https://shop.example.org', is_up: true, status_code: 200, latency_ms: 210, checked_at: '2026-12-31T13:49:35.427Z', check: { reasons: [] } }, a = siteReading(up, uptimeAnswer(up), { period: '31 December 2026' });
+  assert.equal(a.compliant, true); assert.match(a.answer, /^MEETING IT RIGHT NOW, ON ONE LIVE READING: https:\/\/shop\.example\.org answered HTTP 200 in 210 ms at 2026-12-31 13:49 UTC, asked from one location\. That is the evidence for this moment only\. A verdict for the whole of 31 December 2026 needs/);
+  const down = { status: 'down', url: 'https://gone.example.org', is_up: false, status_code: null, latency_ms: null, checked_at: '2026-12-31T13:49:35.427Z', check: { reasons: ['the host name does not resolve'] } }, b = siteReading(down, uptimeAnswer(down), {});
+  assert.equal(b.compliant, false); assert.match(b.answer, /^NOT MEETING IT RIGHT NOW: https:\/\/gone\.example\.org is down at 2026-12-31 13:49 UTC: the host name does not resolve\./); assert.equal((b.answer.match(/does not resolve/g) || []).length, 1);
+});

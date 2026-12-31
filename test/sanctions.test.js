@@ -89,3 +89,15 @@ test('different listed people who share a short alias are not called one party',
   const b = await ask2('Screen Viktor Petrovich Sidorenko against sanctions lists.'); assert.doesNotMatch(b.answer, /different listed people/); assert.match(b.answer, /US OFAC SDN/); assert.match(b.answer, /EU consolidated/);
   const c = await ask2('Is Mohammad Hassan Akhund sanctioned?'); assert.doesNotMatch(c.answer, /different listed people/);
 });
+
+test('a screened name is compared with a list entry quoted in the question', async () => {
+  const { quotedPair } = await import('../src/sanctions.js');
+  const a = quotedPair({ question: "Screening target 'Al-Baraka Trading Ltd', registered in UAE, against EU Sanctions List entry 'Al Baraka Import Export LLC', registered in Syria." });
+  assert.equal(a.status, 'possible_match'); assert.match(a.answer, /^POSSIBLE MATCH, NOT A CONFIRMED HIT: Al-Baraka Trading Ltd shares its distinctive name with the listed Al Baraka Import Export LLC, but 3 things differ/); assert.match(a.answer, /the country of registration differs \(UAE against Syria\)/); assert.match(a.answer, /2 of 5 name words are shared/);
+  const b = quotedPair({ question: 'Compare our customer "Sunrise Shipping LLC" against the OFAC SDN entry "Sunrise Shipping LLC". Both are registered in Panama. Match?' }); assert.equal(b.status, 'match'); assert.match(b.answer, /both are registered in Panama/);
+  assert.equal(quotedPair({ question: 'Is "Northwind Foods GmbH" a hit against the sanctions list entry "Volga Steel OJSC"?' }).status, 'likely_false_positive');
+  assert.equal(quotedPair({ question: 'Screen "Petro Star Trading FZE" registered in UAE versus the listed "Petrostar Energy Trading LLC" registered in Iran.' }).status, 'possible_match');
+  // one name, or no comparison asked: the lists are searched as usual
+  assert.equal(quotedPair({ question: 'Is Sergei Lavrov on the OFAC list?' }), null); assert.equal(quotedPair({ question: 'Check "Acme Ltd" against sanctions lists.' }), null);
+  const c = await ask("Screening target 'Al-Baraka Trading Ltd', registered in UAE, against EU Sanctions List entry 'Al Baraka Import Export LLC', registered in Syria.", 'Al-Baraka Trading Ltd'); assert.equal(c.status, 'possible_match'); assert.equal(c.matched, true);
+});

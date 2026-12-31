@@ -90,3 +90,16 @@ test('a lone CVSS vector is scored and explained; two findings in one sentence a
   assert.equal((await answerTriage({ question: 'Which of our vulnerabilities should we fix first?' }, none)).cvss_base_score, null);
   assert.equal((await answerTriage({ question: 'Rank these findings for me please.' }, none)).status, 'findings_missing');
 });
+
+test('exposure stated as a field of a scanner export is read', async () => {
+  const { facts, answerTriage } = await import('../src/triage.js');
+  assert.equal(facts('asset criticality=low; internet_exposed=false; remediation_available=true').exposed, false);
+  assert.equal(facts('Internet-facing: yes, criticality: high').exposed, true);
+  assert.equal(facts('internet exposed: no').exposed, false);
+  assert.equal(facts('externally_exposed = true').exposed, true);
+  // ordinary prose is read as before
+  assert.equal(facts('It runs on an internet-facing web server').exposed, true); assert.equal(facts('The server is internal only').exposed, false); assert.equal(facts('A flaw in the parser').exposed, null);
+  const kev = { day: '2026-12-30', of: { 'CVE-2019-0708': { added: '2021-11-03', due: '2022-05-03', ransom: true, name: 'Microsoft Remote Desktop Services' } } }, rec = { id: 'CVE-2019-0708', state: 'published', cvss: 9.8, version: '3.1', by: 'NVD', epss: 0.999, epssRead: true, text: 'A remote code execution vulnerability exists in Remote Desktop Services' };
+  const a = await answerTriage({ cve_id: 'CVE-2019-0708', question: 'Review this CVE for the stated hypothetical environment. Finding: CVE-2019-0708; NVD CVSS v3.1 9.8 (CRITICAL); CISA KEV catalog entry added 2021-11-03; asset criticality=low; internet_exposed=false; remediation_available=true.' }, { fetchRecords: async () => ({ out: new Map([['CVE-2019-0708', rec]]), miss: [] }), fetchKev: async () => kev });
+  assert.match(a.answer, /^FIX THIS WEEK: CVE-2019-0708/); assert.match(a.answer, /internal only; lower-value asset/);
+});

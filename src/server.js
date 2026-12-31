@@ -49,7 +49,7 @@ import { sellSettings, createSeller, txUrl } from './sell.js';
 import { byoCard, SlaReadError } from './byosla.js';
 import { renewalPack } from './renewal.js';
 import { PARTNER_PAGES } from './partners.js';
-import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer, askedLimits, apiHealthAnswer, targetFrom } from './probe.js';
+import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer, askedLimits, apiHealthAnswer, targetFrom, asksSiteNow, siteReading } from './probe.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.resolve(process.env.MONEYOWED_DATA || path.join(ROOT, 'data'));
@@ -441,6 +441,11 @@ const server = http.createServer(async (req, res) => {
         // incidents quoted from a status page with the minutes each stayed open: open time is not outage time, so a vendor we hold
         // a record for is still measured from that record, under its own SLA terms; the sum of open minutes is used only for others
         const listed = /\bmin(?:ute)?s?\s+open\b/i.test(String(q.question || q.query || q.prompt || '')), openMin = listed ? [...String(q.question || q.query || q.prompt || '').matchAll(/(\d[\d,]*(?:\.\d+)?)\s*min(?:ute)?s?\s+open\b/gi)].map((x) => +x[1].replace(/,/g, '')) : [];
+        // a site of the asker's own, asked about "right now", with no figures: one live reading answers it
+        if (a.compliant == null && !listed && asksSiteNow(q)) {
+          const site = (/https?:\/\/[^\s"'<>]+/i.exec(`${q.url || ''} ${q.service || ''} ${q.question || q.query || q.prompt || ''}`) || [])[0]?.replace(/[.,;)]+$/, ''), u = site ? await answerUptime({ url: site }).catch(() => null) : null, now1 = u ? siteReading(u, uptimeAnswer(u), q) : null;
+          if (now1) { db.minerCall({ service: `terms: ${asked}`, period: q.period, status: 200, uptime_pct: null, code: 'LIVE_READING', from_telegraph: fromTelegraph, ms: Date.now() - t0 }); return send(now1); }
+        }
         if (a.compliant == null || listed) {
           // the question leaves the measurement out: a vendor we hold an incident record for is measured from it
           for (const service of [q.service, q.question || q.query || q.prompt].filter((x) => x && String(x).trim())) {

@@ -344,6 +344,16 @@ export function uptimeAnswer(a) {
   // the verdict, one sentence for people, then the same facts as fields for programs
   return { verdict: a.is_up ? 'up' : 'down', answer: s, url: a.url, is_up: a.is_up, status_code: a.status_code, latency_ms: a.latency_ms, error: down, source: 'live HTTP request from one location', scope: SCOPE_UPTIME };
 }
+// "is https://shop.example.org currently meeting a basic availability commitment?": a site with no stated figures
+// and no incident record of its own gets one live reading, said as what it is
+export const asksSiteNow = (q) => { const t = String(q.question || q.query || q.prompt || ''), all = `${q.service || ''} ${q.url || ''} ${t}`; return /https?:\/\/[^\s"'<>]+\.[a-z]{2,}/i.test(all) && /\b(?:currently|right\s+now|at\s+present|at\s+this\s+moment|as\s+of\s+now|now|live)\b/i.test(t) && /\b(?:availab\w+|uptime|up|online|reachable|responding|respond)\b/i.test(t) && !/\d(?:\.\d+)?\s*%|\b\d+\s*(?:minutes?|hours?|mins?)\b/i.test(t); };
+export function siteReading(a, v, q = {}) {
+  if (!a || a.status === 'not_checked') return null;
+  const at = String(a.checked_at || '').slice(0, 16).replace('T', ' '), lead = a.is_up ? [`Yes, ${a.url} is up right now.`, `It answered HTTP ${a.status_code} in ${a.latency_ms} ms to a live request from one location.`] : [`No, ${a.url} is down right now: ${v.error}.`], rest = lead.reduce((x, y) => (x.startsWith(y) ? x.slice(y.length).trim() : x), String(v.answer || '').trim()).replace(/\s*The live check is a single point in time\.\s*$/, '').trim();
+  const head = a.is_up ? `MEETING IT RIGHT NOW, ON ONE LIVE READING: ${a.url} answered HTTP ${a.status_code} in ${a.latency_ms} ms at ${at} UTC, asked from one location` : `NOT MEETING IT RIGHT NOW: ${a.url} is down at ${at} UTC: ${v.error || 'it did not answer'}`;
+  return { service: a.url, period: q.period || null, uptime_pct: null, sla_target_pct: null, compliant: !!a.is_up, is_up: !!a.is_up, status_code: a.status_code ?? null, latency_ms: a.latency_ms ?? null, checked_at: a.checked_at, source: 'one live HTTP request from one location',
+    answer: `${head}.${rest ? ` ${rest}` : ''} That is the evidence for this moment only. ${a.is_up ? 'A verdict for the whole' : 'How long it has been down, and a verdict for the whole'} ${q.period ? `of ${q.period}` : 'period'} needs the readings of the period or the incident record of the service, and none is held for this address, so no uptime percentage is stated.` };
+}
 export function apiHealthAnswer(a) {
   if (a.status === 'not_checked') return { answer: `${a.url || 'This request'} was not checked: ${a.check.reasons[0]}. Nothing was measured, so no health verdict is given.` };
   const st = a.check.result;

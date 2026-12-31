@@ -56,4 +56,21 @@ function twoRecords(t) {
     answer: `THEY DO NOT AGREE: ${show(d, c)} APART. The ${a.who} carries ${ref} at ${show(a.x, c)} and the ${b.who} at ${show(b.x, c)}; ${show(hi, c)} − ${show(lo, c)} = ${show(d, c)}.${why} The invoice document itself decides which figure is right: if it says ${show(high.x, c)}, post a further ${show(d, c)} to the ${low.who}; if it says ${show(low.x, c)}, the ${high.who} is overstated by ${show(d, c)} and its owner should correct it. Pay on neither figure until the invoice has been checked.${NOTE}` };
 }
 
-export const sumCase = (t) => severalDeliveries(t) || severalPayments(t) || twoRecords(t);
+// "Receipt: gross weight 540 kg, tare 40 kg, net 500 kg. Invoice bills 540 kg at USD 6.40": goods are bought by net
+// weight, so an invoice for the gross weight charges for the packaging
+function grossBilled(t) {
+  const W = '(kg|kgs|kilograms?|g|grams?|t|tonnes?|tons?|lbs?|pounds?)', g = new RegExp(`\\bgross(?:\\s+\\w+){0,2}?\\s+weight\\b[^\\d.;]{0,20}(${N})\\s*${W}\\b`, 'i').exec(t) || new RegExp(`(${N})\\s*${W}\\s+gross\\b`, 'i').exec(t); if (!g) return null;
+  const n = new RegExp(`\\bnet(?:\\s+\\w+){0,2}?\\s+weight\\b[^\\d.;]{0,20}(${N})\\s*${W}\\b`, 'i').exec(t) || new RegExp(`(${N})\\s*${W}\\s+net\\b`, 'i').exec(t), tt = new RegExp(`\\b(?:total\\s+tare|tare\\s+(?:weight\\s+)?(?:total|in\\s+all|altogether))\\b[^\\d.;]{0,20}(${N})\\s*${W}\\b`, 'i').exec(t), per = new RegExp(`\\btare(?:\\s+weight)?\\b[^\\d.;]{0,20}(${N})\\s*${W}\\s*(?:\\/|per|each|a)\\s*(drum|bag|box|pallet|crate|container|barrel|sack|carton|tote|unit)`, 'i').exec(t), cnt = per ? new RegExp(`(\\d[\\d,]*)\\s+${per[3]}s?\\b`, 'i').exec(t) : null;
+  const G = num(g[1]), unit = g[2].toLowerCase(), tare = tt ? num(tt[1]) : per && cnt ? num(per[1]) * num(cnt[1]) : null, net = n ? num(n[1]) : tare != null ? G - tare : null; if (net == null || !(net < G)) return null;
+  const inv = new RegExp(`\\b(?:invoice[ds]?|bill(?:ed|s)?|charged)\\b[^.;]{0,60}?(${N})\\s*${W}\\s*(?:at|@|x|×)\\s*${C}\\s?(${N})`, 'i').exec(t); if (!inv) return null;
+  const B = num(inv[1]), c = code(inv[3]), P = num(inv[4]), po = new RegExp(`\\b(?:PO|purchase\\s+order|order(?:ed)?)\\b[^.;]{0,60}?(${N})\\s*${W}\\b`, 'i').exec(t), O = po ? num(po[1]) : null, tareSay = tare != null ? `${q4(G)} ${unit} gross less ${q4(tare)} ${unit} tare${per && cnt && !tt ? ` (${q4(num(cnt[1]))} × ${q4(num(per[1]))} ${unit})` : ''} = ${q4(net)} ${unit} net` : `${q4(G)} ${unit} gross, ${q4(net)} ${unit} net`;
+  // other charges that both documents carry at the same amount are left in what is payable
+  const tot = [...t.matchAll(new RegExp(`\\btotal\\b\\s*(?:=|:|is|of)?\\s*${C}\\s?(${N})`, 'gi'))].map((m) => num(m[2])), invTot = tot.length ? Math.max(...tot) : null;
+  if (Math.abs(B - G) < 0.0001 && B > net) { const over = B - net, hold = r2(over * P), goods = r2(net * P), pay = invTot != null && invTot >= r2(B * P) ? r2(invTot - hold) : goods;
+    return { status: 'mismatch', reconciled: false, discrepancy: hold, currency: c, mismatches: [`invoice bills the gross weight ${q4(B)} ${unit}; net received ${q4(net)} ${unit}${O != null ? `, ordered ${q4(O)} ${unit}` : ''}; ${q4(over)} ${unit} of packaging billed as goods (${show(hold, c)})`],
+      answer: `DOES NOT RECONCILE: THE INVOICE BILLS THE GROSS WEIGHT, ${show(hold, c)} TOO MUCH. The receipt shows ${tareSay}${O != null ? (Math.abs(O - net) < 0.0001 ? `, which is the ${q4(O)} ${unit} ordered` : `, against ${q4(O)} ${unit} ordered`) : ''}. The invoice bills ${q4(B)} ${unit}, the weight with the packaging, so ${q4(over)} ${unit} of tare are charged as goods: ${q4(over)} × ${show(P, c)} = ${show(hold, c)}. Goods payable: ${q4(net)} × ${show(P, c)} = ${show(goods, c)}${pay !== goods ? `; with the other charges as invoiced, pay ${show(pay, c)} of the ${show(invTot, c)}` : ''}. Hold ${show(hold, c)} and ask for a credit note or a corrected invoice.${NOTE}` }; }
+  if (Math.abs(B - net) < 0.0001) return { status: 'reconciled', reconciled: true, discrepancy: 0, currency: c, mismatches: [], answer: `THE WEIGHT RECONCILES: the invoice bills ${q4(B)} ${unit}, the net weight received (${tareSay})${O != null && Math.abs(O - net) < 0.0001 ? `, which is also the quantity ordered` : ''}: ${q4(B)} × ${show(P, c)} = ${show(r2(B * P), c)}. The packaging is not charged.${NOTE}` };
+  return null;
+}
+
+export const sumCase = (t) => grossBilled(t) || severalDeliveries(t) || severalPayments(t) || twoRecords(t);

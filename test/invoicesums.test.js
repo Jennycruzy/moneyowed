@@ -27,3 +27,15 @@ test('one invoice carried at two amounts: the difference, and a swap of digits i
   assert.match(await ask('Ledger: INV-77 at EUR 640.00. Supplier statement: INV-77 for EUR 640.00. Do they reconcile?'), /^THEY AGREE: .*EUR 640\.00/);
   assert.equal(sumCase('The ledger shows INV-881 posted at 2,340.00. Is that right?'), null);
 });
+
+test('an invoice for the gross weight is caught against the net weight received', async () => {
+  const { sumCase } = await import('../src/invoicesums.js');
+  const a = sumCase('Check 3-way reconciliation for PO-API-2026-551: PO specifies 500 kg Paracetamol USP Powder @ USD 6.40/kg = USD 3,200.00, Cold-Chain Hazmat Handling = USD 180.00, 0% Zero-Rated Export VAT, Total = USD 3,380.00. Dock Receipt DR-551 records 20 drums received, Gross Weight = 540.0 kg, Tare Weight = 2.0 kg/drum (Total Tare = 40.0 kg, Net API Weight = 500.0 kg), QC Certificate COA-551 passed. Vendor Invoice INV-API-881 bills 540.0 kg @ USD 6.40/kg = USD 3,456.00 + Handling USD 180.00 = Total USD 3,636.00.');
+  assert.equal(a.discrepancy, 256); assert.match(a.answer, /^DOES NOT RECONCILE: THE INVOICE BILLS THE GROSS WEIGHT, USD 256\.00 TOO MUCH/); assert.match(a.answer, /40 × USD 6\.40 = USD 256\.00/); assert.match(a.answer, /pay USD 3,380\.00 of the USD 3,636\.00/);
+  const b = sumCase('Goods receipt: gross weight 1,050 kg, tare 50 kg per pallet, 2 pallets. The supplier invoiced 1,050 kg at EUR 2.00. Order was for 950 kg. Does it match?');
+  assert.equal(b.discrepancy, 200); assert.match(b.answer, /1,050 kg gross less 100 kg tare \(2 × 50 kg\) = 950 kg net, which is the 950 kg ordered/);
+  const c = sumCase('Receiving note: 812 kg gross, 800 kg net. Invoice bills 800 kg at £4.25. Reconcile.'); assert.equal(c.reconciled, true); assert.match(c.answer, /^THE WEIGHT RECONCILES/);
+  // no gross and net weights: the other rules decide
+  assert.equal(sumCase('PO: 500 kg at GBP 3.10. Invoice: 500 kg at GBP 3.10 = GBP 1,550. Receipt: 500 kg. OK to pay?'), null);
+  assert.match(sumCase('PO: 500 kg at GBP 3.10 per kg. Delivery 1: 200 kg received. Delivery 2: 280 kg received. Invoice: 500 kg at GBP 3.10 = GBP 1,550. Should we pay in full?').answer, /^NO, DO NOT PAY IT IN FULL/);
+});

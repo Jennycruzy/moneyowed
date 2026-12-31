@@ -31,3 +31,16 @@ test('SWIFT codes, tokens, rules and missing numbers', async () => {
   const b = await run('Is SWIFT code DEUTDEFF valid?'); assert.equal(b.issuing_bank, 'DEUTSCHE BANK AG'); assert.match((await run('What do the parts of SWIFT code CHASUS33XXX mean?')).answer, /CHAS is the bank, US the country \(United States\), 33 the location, and XXX the head office/); assert.match((await run('Is IBAN FI2112345600000785 valid? Say how you checked.')).answer, /divided by 97 must leave 1/); assert.match((await run('Is SWIFT code DEUTDEF0 valid?')).answer, /IS NOT USABLE.*test code/); assert.equal((await run('Is tok_1AbCdEfGh valid?')).status, 'not_public'); assert.equal((await run('Does passing Luhn mean a card is active?')).status, 'explained'); assert.equal((await run('Check my account 123456789 please')).status, 'number_missing');
 });
 test('a hostile question is read quickly', async () => { for (const x of ['4111 1111 ', '411111XX ', 'X', 'at A', 'A b ', 'DE89 3704 ', '021000021 ', 'BIC ABCDEF12 ', 'IBAN ', '1-', 'ABA 1']) { const t = Date.now(); await run(`BIN card SWIFT routing 411111${x.repeat(Math.ceil(5900 / x.length))}`); assert.ok(Date.now() - t < 1500, `${x} ${Date.now() - t}`); } });
+
+test('a processor\'s stated check results give the verification status', async () => {
+  const { statedChecks, answerPayment } = await import('../src/paycheck.js');
+  const a = await answerPayment({ question: "A payment method verification passes Stripe Radar and 3DS2, returning `card.checks.cvc_check = 'pass'` and `address_postal_code_check = 'pass'`. Verification status?" });
+  assert.equal(a.valid, true); assert.equal(a.status, 'checks_passed'); assert.match(a.answer, /^VERIFIED: every check stated passed \(security code \(CVC\): passed; billing postcode: passed; 3-D Secure: passed; the fraud screen: passed\)/);
+  const b = statedChecks('Stripe returned cvc_check: fail and address_postal_code_check: pass for this card. Is the payment method verified?'); assert.equal(b.valid, false); assert.match(b.answer, /^NOT VERIFIED: security code \(CVC\): failed\. Passed: billing postcode: passed/);
+  const c = statedChecks('The card came back with cvc_check unavailable, AVS match, 3D Secure authenticated. What is the verification status?'); assert.equal(c.valid, null); assert.match(c.answer, /^PARTLY VERIFIED: .*security code \(CVC\): unavailable, which is not a pass/);
+  const d = statedChecks('3DS2 authentication failed but the CVC check passed. Should we accept the payment?'); assert.equal(d.valid, false); assert.match(d.answer, /^NOT VERIFIED: 3-D Secure: failed\. Passed: security code \(CVC\): passed/); assert.match(d.answer, /complete authentication again/);
+  assert.equal(statedChecks('Radar risk level is elevated and the zip check failed. Is this card payment safe to ship?').valid, false);
+  // questions about how a check works, or about a number, are not read as results
+  assert.equal(statedChecks('How does a CVC check work?'), null); assert.equal(statedChecks('What is 3D Secure?'), null); assert.equal(statedChecks('Is BIN 411111 a valid Visa?'), null);
+  assert.equal((await answerPayment({ question: 'Does passing Luhn mean a card is active?' })).status, 'explained');
+});

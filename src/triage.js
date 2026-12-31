@@ -85,7 +85,9 @@ const NONE = { exposed: null, vital: null, used: null, poc: false, shut: false, 
 export function facts(s) {
   const c = /\bCVSS(?:\s*v?[234](?:\.\d)?)?(?:\s+(?:base\s+)?score)?(?:\s*(?:of|is|:|=))?\s*(10(?:\.0)?|\d(?:\.\d)?)(?![\d.]*\d)/i.exec(s) || /\bscor(?:es|ed|e of|ing)\s+(?:it\s+)?(?:at\s+|a\s+)?(10\.0|\d\.\d)\b/i.exec(s) || /(?<![\d.])(10\.0|\d\.\d)\s*(?:CVSS|\/\s*10|\(?(?:critical|high|medium|low)\b)/i.exec(s) || /\b(?:critical|high|medium|low)\b[\s,:(]{0,3}(10\.0|\d\.\d)\b/i.exec(s);
   const e = /\bEPSS(?:\s+(?:score|probability))?(?:\s*(?:of|is|:|=))?\s*(\d+(?:\.\d+)?|\.\d+)\s*(%?)/i.exec(s), bare = s.replace(new RegExp(UNUSED, 'gi'), ' '), shut = SHUT.test(s);
-  const open = EXPOSED.test(s) && !NEG.test(s), inside = !open && INSIDE.test(s), vital = VITAL.test(s), minor = MINOR.test(s);
+  // a scanner export states it as a field: "internet_exposed=false", "Internet-facing: yes", "external exposure = no"
+  const kv = /\b(?:internet|external(?:ly)?|public(?:ly)?)[_ -]?(?:exposed|facing|exposure|accessible|reachable)\b["']?\s*(?:[:=]|\bis\b)\s*["']?(true|yes|y|1|false|no|none|n|0)\b/i.exec(s), kvOpen = kv ? /^(?:true|yes|y|1)$/i.test(kv[1]) : null;
+  const open = kv ? kvOpen : EXPOSED.test(s) && !NEG.test(s), inside = kv ? !kvOpen : !open && INSIDE.test(s), vital = VITAL.test(s), minor = MINOR.test(s);
   const u = /\b(\d[\d,]*)\s+(?:\w+\s+)?(?:users|people|customers|employees|staff|hosts|endpoints|assets|systems|servers|machines|devices|accounts)\b/i.exec(s);
   return { users: u ? +u[1].replace(/,/g, '') : null, exposed: inside || shut ? false : open ? true : null, vital: minor && !/\bcriticality\b/i.test(s) ? false : vital ? true : minor ? false : null, used: USED.test(bare) || EXPLOITING.test(bare) ? true : UNUSED.test(s) ? false : null, poc: POC.test(bare), shut, cvss: c ? +c[1] : null, epss: e ? (e[2] || +e[1] > 1 ? +e[1] / 100 : +e[1]) : null };
 }
