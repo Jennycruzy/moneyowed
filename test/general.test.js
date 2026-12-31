@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { generalAnswer, withGeneral, withPast, pastAsk, filingDeadline, targetsIn } from '../src/general.js';
 import { sumCase } from '../src/invoicesums.js';
 import { fxCase } from '../src/invoicefx.js';
+import { netCase, termCase } from '../src/invoicecalc.js';
 import { deliveryOnTime, orderSums } from '../src/poterms.js';
 import { readQuestion } from '../src/slaterms.js';
 import { statedCert } from '../src/dnscert.js';
@@ -210,4 +211,19 @@ test('invoice in another currency: the realised exchange gain or loss and the po
   const one = fxCase('Invoice USD 20,000.00 was converted at the exchange rate 0.9100 = EUR 18,500.00. Is there a difference?'); assert.equal(one.status, 'mismatch'); assert.equal(one.discrepancy, 300); assert.match(one.answer, /USD 20,000\.00 × 0\.9100 = EUR 18,200\.00, not the EUR 18,500\.00 stated/);
   // no rate, or no question about exchange: left to the ordinary comparison
   assert.equal(fxCase('Invoice INV-1 total EUR 1,200.00, PO total EUR 1,200.00. Any difference?'), null); assert.equal(fxCase('Invoice INV-9 bills USD 10,000.00; ledger entry shows USD 10,000.00 posted. Exchange rate was 1.1000. Is there a loss?'), null);
+});
+
+test('invoice: the net payout after the payer\'s deductions is worked out, in the number format of the question', () => {
+  const a = netCase('Reconcile Running Account Bill #08: Certified Work Done = INR 85,00,000. Contract terms mandate: (1) 5% Retention Money deduction; (2) 10% Mobilization Advance recovery until fully amortized; (3) Statutory TDS under Section 194C @ 2%; (4) GST TDS under CGST/SGST @ 2% (contract value > INR 2.5 Lakhs). Subcontractor Tax Invoice INV-LT-08 bills gross certified amount INR 85,00,000 + 18% GST (INR 15,30,000) = INR 1,00,30,000, without displaying contractual deductions on invoice face. Calculate exact statutory net disbursement.');
+  assert.equal(a.net_payable, 8415000); assert.equal(a.gross_invoice, 10030000); assert.equal(a.discrepancy, 1615000); assert.equal(a.deductions.length, 4); assert.equal(a.reconciled, true);
+  assert.match(a.answer, /^NET DISBURSEMENT: INR 84,15,000\./); assert.match(a.answer, /INR 1,00,30,000 − INR 16,15,000 = INR 84,15,000/);
+  const b = netCase('Contractor invoice INV-22 bills USD 200,000.00 + 10% VAT (USD 21,000.00) = USD 221,000.00. Contract: 10% retention; 5% withholding tax. What is the net payment to the contractor?'); assert.equal(b.net_payable, 190000); assert.equal(b.reconciled, false); assert.match(b.answer, /DOES NOT COMPUTE: 10% of USD 200,000\.00 is USD 20,000\.00, not the USD 21,000\.00 stated/);
+  assert.equal(netCase('Three-way match. PO-4100: 20 x bolts @ $3.25, tax 10%. Invoice total $71.50. Net amount payable?'), null);
+});
+test('invoice: a subscription billed from before it was switched on gives the months and money billed without service and the corrected schedule', () => {
+  const a = termCase('PO includes (1) Hardware: 12x switches @ $3,800.00 = $45,600.00; (2) Software: 12x 3-Year DNA Premier Subscriptions @ $1,800.00 = $21,600.00; Total PO = $67,200.00. All 12 switches received on Oct 1, 2026. The portal confirms DNA subscription licenses activated on Nov 1, 2026. Vendor Invoice INV-CSCO-9020 bills $67,200.00 with software billing start date backdated to Oct 1, 2026. Reconcile the software amortization schedule.');
+  assert.equal(a.monthly_charge, 600); assert.equal(a.term_months, 36); assert.equal(a.discrepancy, 600); assert.equal(a.reconciled, false);
+  assert.match(a.answer, /1 MONTH, USD 600\.00, IS BILLED BEFORE THE SERVICE EXISTED/); assert.match(a.answer, /Correct schedule: 1 November 2026 to 31 October 2029, USD 600\.00 a month \(2026: 2 months USD 1,200\.00; 2027: 12 months USD 7,200\.00; 2028: 12 months USD 7,200\.00; 2029: 10 months USD 6,000\.00\)/);
+  const same = termCase('Subscription invoice INV-5: 12-month licence = USD 1,200.00, activated on 1 Jan 2026, billing start date 1 Jan 2026. Does the schedule reconcile?'); assert.equal(same.reconciled, true); assert.match(same.answer, /^THE SCHEDULE RECONCILES/);
+  assert.equal(termCase('Invoice INV-1 total EUR 1,200.00, PO total EUR 1,200.00. Any difference?'), null);
 });
