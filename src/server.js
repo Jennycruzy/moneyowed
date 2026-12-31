@@ -732,5 +732,12 @@ const PORT = Number(process.env.PORT || 8787);
 if (process.env.MONEYOWED_VENUE_PROBES !== 'off' && !process.env.NODE_TEST_CONTEXT) startVenueProbes();
 // the sanctions lists are read shortly after start and kept fresh, so a question never waits for them
 setTimeout(() => { warmTriage(); setInterval(warmTriage, 6 * 36e5).unref(); try { loadScreen(); } catch (e) { console.error('sanctions lists:', e.message); } warmLists(); setInterval(warmLists, 6 * 36e5).unref(); }, 15000).unref();
-server.listen(PORT, process.env.HOST || '127.0.0.1', () => console.log(`MONEY OWED on http://${process.env.HOST || '127.0.0.1'}:${PORT} (telegraph ${tg ? 'on' : 'off'})`));
+// Under systemd socket activation the listening socket is handed over as descriptor 3 and stays open across a restart,
+// so a request that arrives while the service restarts waits a moment instead of failing.
+const handed = process.env.LISTEN_FDS === '1' && (!process.env.LISTEN_PID || Number(process.env.LISTEN_PID) === process.pid);
+const up = () => console.log(`MONEY OWED on ${handed ? 'the socket handed over by systemd' : `http://${process.env.HOST || '127.0.0.1'}:${PORT}`} (telegraph ${tg ? 'on' : 'off'})`);
+if (handed) server.listen({ fd: 3 }, up); else server.listen(PORT, process.env.HOST || '127.0.0.1', up);
+// On a stop signal, answers that are under way are finished before the process leaves (20 seconds at most).
+let leaving = false;
+for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { if (leaving) return; leaving = true; console.log(`${sig}: finishing the answers under way`); server.close(() => process.exit(0)); server.closeIdleConnections?.(); setTimeout(() => process.exit(0), 20000).unref(); });
 export default server;
