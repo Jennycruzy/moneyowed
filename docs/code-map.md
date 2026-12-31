@@ -85,6 +85,7 @@ What every file does, and every web address the server answers. For the question
 | [orderrecords.js](../src/orderrecords.js) | 7116: order records in the question |
 | [provider.js](../src/provider.js) | 7141 and 7142: a provider's own incident record |
 | [statusstore.js](../src/statusstore.js) | 7141 and 7142: how that record is kept |
+| [worked.js](../src/worked.js) | Several miners: answers worked out from the figures the question states (approval limits, credit bands, business hours, downtime between two times, tax inside a total, two records that differ) |
 | [statedcheck.js](../src/statedcheck.js) | 7141 and 7142: readings given in the question |
 | [slaterms.js](../src/slaterms.js) | 7115: an SLA worked out from the question |
 | [slacases.js](../src/slacases.js) | 7115: incident times and other measures |
@@ -247,5 +248,6 @@ What every file does, and every web address the server answers. For the question
 | [vendor](../test/vendor.test.js) | supplier checks |
 | [vendorpacket](../test/vendorpacket.test.js) | vendor packets and legal name against trading name |
 | [minerlist](../test/minerlist.test.js) | every miner on the /miners page has its yaml, its endpoint and its example questions |
+| [worked](../test/worked.test.js) | answers worked out from the figures in a question, and questions that must not set them off |
 | [venues](../test/venues.test.js) | measured services |
 | [watch](../test/watch.test.js) | the monthly check |

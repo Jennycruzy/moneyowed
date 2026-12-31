@@ -43,6 +43,7 @@ const SIMPLE = { '/miner/cve': ['CVE lookup', answerCve, ['cve_id', 'cve']], '/m
 const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.yaml': 'moneyowed-email-spoof-check.yaml', '/miner-registry.yaml': 'moneyowed-company-register.yaml', '/miner-dns.yaml': 'moneyowed-dns-record.yaml', '/miner-certificate.yaml': 'moneyowed-certificate-check.yaml', '/miner-security.yaml': 'moneyowed-security-review.yaml', '/miner-ip.yaml': 'moneyowed-ip-reputation.yaml', '/miner-link.yaml': 'moneyowed-link-check.yaml', '/miner-invoice.yaml': 'moneyowed-invoice-match.yaml', '/miner-payment.yaml': 'moneyowed-payment-number.yaml' };
 import { answerStated } from './statedcheck.js';
 import { withGeneral, withPast } from './general.js';
+import { worked } from './worked.js';
 import { readRuns, summary as unitSummary } from './unitchecks.js';
 const UNIT = Object.fromEntries([['sla-terms'], ['links', 'supplier-links'], ['provider', 'provider-record'], ['outages', 'outage-history'], ['filings'], ['vendor', 'vendor-check'], ['sanctions', 'sanctions-check'], ['triage', 'fix-first'], ['cve'], ['email-security'], ['registry'], ['dns'], ['certificate'], ['security-review'], ['ip-reputation'], ['link-check'], ['invoice-match'], ['payment-number']].flatMap(([u, alias]) => [[`/miner/${u}`, u], ...(alias ? [[`/${alias}`, u]] : u === 'sla-terms' || u === 'filings' ? [[`/${u}`, u]] : [])]));
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
@@ -296,7 +297,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   // A general question in a miner's subject ("what is a blanket purchase order?") gets a fixed answer when the miner found nothing to check.
   const unit = UNIT[p];
-  if (unit) { const end = res.end.bind(res); res.end = (chunk, ...rest) => { let out = chunk; try { if (res.statusCode === 200 && typeof chunk === 'string' && chunk[0] === '{') { const q = { ...Object.fromEntries(url.searchParams), ...(req.asked || {}) }, text = q.question || q.query || q.prompt || q.q || q.contract || '', body = JSON.parse(chunk), fixed = withPast(unit, text, withGeneral(unit, text, body)); if (fixed !== body) out = JSON.stringify(fixed, null, 2); } } catch {} return end(out, ...rest); }; }
+  if (unit) { const end = res.end.bind(res); res.end = (chunk, ...rest) => { let out = chunk; try { if (res.statusCode === 200 && typeof chunk === 'string' && chunk[0] === '{') { const q = { ...Object.fromEntries(url.searchParams), ...(req.asked || {}) }, text = q.question || q.query || q.prompt || q.q || q.contract || '', body = JSON.parse(chunk), fixed = worked(unit, text, body) || withPast(unit, text, withGeneral(unit, text, body)); if (fixed !== body) out = JSON.stringify(fixed, null, 2); } } catch {} return end(out, ...rest); }; }
   let m0 = null;
   try {
     if (req.method === 'GET' && p === '/') {

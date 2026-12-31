@@ -8,25 +8,25 @@ All eighteen are plain code over public records or the figures in the question, 
 
 | Miner | Place on its intent | Rounds scored | Mean score | Best round |
 |---|---|---|---|---|
-| 7771 certificates | 1st of 56, level with 34 others | 6 | 1.00 | 1.0 in all 6 |
-| 7763 CVE record | 1st of 50, level with 41 others | 9 | 1.00 | 1.0 in all 9 |
-| 7764 email spoofing | 1st of 41 | 12 | 0.71 | 0.9205 in round 311, ranked 2nd of 19 |
-| 7765 company register | 2nd of 40 | 12 | 0.47 | 0.5935 in round 309, ranked 5th of 36 |
+| 7763 CVE record | 1st of 34, level with 32 others | 10 | 1.00 | 1 in round 321, ranked 16th of 35 |
+| 7771 certificates | 1st of 56, level with 34 others | 6 | 1.00 | 1 in round 319, ranked 18th of 41 |
+| 7764 email spoofing | 1st of 41 | 12 | 0.64 | 0.9205 in round 311, ranked 2nd of 19 |
+| 7116 supplier links | 1st of 16 | 12 | 0.53 | 0.9998 in round 319, ranked 3rd of 8 |
 | 7115 SLA terms | 2nd of 25 | 12 | 0.48 | 0.9619 in round 314, ranked 3rd of 23 |
-| 7716 SEC filings | 3rd of 36 | 12 | 0.39 | 1.0 in round 319, ranked 1st of 35 |
-| 7141 provider record | 3rd of 15 | 12 | 0.37 | 0.6014 in round 319, ranked 1st of 16 |
-| 7116 supplier links | 4th of 16 | 12 | 0.45 | 0.9998 in round 319, ranked 3rd of 8 |
-| 7142 outage history | 4th of 15 | 12 | 0.17 | 0.5 in round 320, ranked 4th of 16 |
-| 7778 invoice match | 5th of 19 | 6 | 0.17 | 0.5 in round 319 |
-| 7723 vendor check | 7th of 24 | 6 | 0.17 | 0.9946 in round 320, ranked 4th of 25 |
-| 7780 payment number | 8th of 15 | 12 | 0.62 | 1.0 in round 310, ranked 1st of 13 |
-| 7762 fix first | 9th of 38 | 12 | 0.22 | 0.9961 in round 318, ranked 2nd of 38 |
-| 7777 link check | 12th of 26 | 12 | 0.54 | 0.9574 in round 314 |
-| 7770 DNS | 16th of 44 | 12 | 0.71 | 1.0 in round 313, ranked 5th of 44 |
-| 7775 security review | 19th of 29 | 10 | 0.18 | 0.9901 in round 314 |
-| 7761 sanctions | 23rd of 46 | 12 | 0.45 | 0.6465 in round 315, ranked 1st of 44 |
+| 7765 company register | 2nd of 40 | 12 | 0.47 | 0.5929 in round 317, ranked 5th of 39 |
+| 7716 SEC filings | 3rd of 36 | 12 | 0.38 | 1 in round 319, ranked 1st of 35 |
+| 7141 provider record | 3rd of 16 | 12 | 0.36 | 0.6014 in round 319, ranked 1st of 16 |
+| 7142 outage history | 3rd of 15 | 12 | 0.17 | 0.5 in round 320, ranked 4th of 16 |
+| 7777 link check | 4th of 26 | 12 | 0.57 | 0.9761 in round 321, ranked 1st of 26 |
+| 7778 invoice match | 7th of 20 | 7 | 0.14 | 0.5 in round 319, ranked 8th of 17 |
+| 7723 vendor check | 8th of 24 | 7 | 0.21 | 0.9946 in round 320, ranked 4th of 25 |
+| 7780 payment number | 9th of 15 | 12 | 0.54 | 1 in round 310, ranked 1st of 13 |
+| 7762 fix first | 14th of 38 | 12 | 0.17 | 0.9961 in round 318, ranked 2nd of 38 |
+| 7775 security review | 15th of 29 | 10 | 0.23 | 0.9901 in round 314, ranked 8th of 28 |
+| 7770 DNS | 18th of 44 | 12 | 0.66 | 1 in round 313, ranked 5th of 44 |
+| 7761 sanctions | 35th of 46 | 12 | 0.41 | 0.6465 in round 315, ranked 1st of 44 |
 
-Three of the seventeen are first on their intent, two of them level with others at a full score, and ten are in the first five. Read 2026-12-31 17:18 UTC with `node scripts/intent-places.mjs 12`; the figures are in [intent-places-31dec.json](../evidence/telegraph/intent-places-31dec.json). Each round's question is replayed against the live answer afterwards, and a fault found that way is fixed and tested the same day: the vendor check went from 0 to 0.9946 in round 320 that way.
+Four of the seventeen are first on their intent, two of them level with others at a full score, and ten are in the first five. Read 2026-12-31 20:36 UTC with `node scripts/intent-places.mjs 12`; the figures are in [intent-places-31dec.json](../evidence/telegraph/intent-places-31dec.json). Each round's question is replayed against the live answer afterwards, and a fault found that way is fixed and tested the same day: the vendor check went from 0 to 0.9946 in round 320 that way.
 
 Scores for every round are public: `https://devnode.telegraphprotocol.com/scores?miner=<slug>&intent=<intent>&limit=100`.
 
@@ -478,7 +478,7 @@ Many questions already contain the evidence: probe counts by region, a captured 
 
 ```bash
 npm install
-npm test                                             # 647 tests, about half a minute, no keys needed
+npm test                                             # 654 tests, about half a minute, no keys needed
 npm start                                            # company links and SLA terms answer straight away
 node scripts/links-austender.js 2025-12 2026-12      # federal contract notices, month by month
 node scripts/links-documents.js                      # the Australia Post list
@@ -592,6 +592,8 @@ curl -sG https://moneyowed.vercel.app/miner/ip-reputation --data-urlencode "ques
 ## General questions in a miner's subject
 
 A buyer does not always bring a record. "What is the OFAC 50 percent rule?" names no party to screen, and "How much downtime does 99.95% allow in a year?" brings no outage. Each miner holds fixed answers for the general questions of its own subject, written from the published rules (RFCs, SEC rules, OFAC guidance, the CVSS specification, ISO 13616 and the like), and gives one only when the question holds nothing it could check. An answer of this kind ends with "General answer from the published rules; no record was read for it", and its `status` is `explained`. A question outside the miner's subject still gets the plain reply that there was nothing to check.
+
+A question that states its own figures is worked out from them, with the sum shown ([src/worked.js](../src/worked.js), tests in [test/worked.test.js](../test/worked.test.js)): an order against an approval limit, a short delivery against its tolerance, the service credit from its bands, a reply time in business hours, the uptime left by an outage between two clock times, checks counted by city, the tax inside a total, a closing balance, or two records that differ by swapped digits. If a needed figure is missing or can be read two ways, nothing is worked out and the miner says what to send.
 
 | Miner | Examples of what it explains |
 |---|---|
