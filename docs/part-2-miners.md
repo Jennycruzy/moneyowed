@@ -4,18 +4,22 @@ When a company is hit by an outage or a cyber incident, an analyst needs eightee
 
 All eighteen are plain code over public records or the figures in the question, with no language model, so the same facts always get the same answer and every figure can be traced to its source. When the record cannot answer, the answer says so.
 
-**Results in Telegraph's own scoring** (30 December 2026, 1 is the top score):
+**Results in Telegraph's own scoring** (rounds 313 to 319, 30 and 31 December 2026; 1 is the top score):
 
 | Miner | Round | Score |
 |---|---|---|
-| 7763 CVE record | 313 and 314 | 1.0 in both |
-| 7770 DNS, 7771 certificates | 313 | 1.0 each |
+| 7716 SEC filings | 319 | 1.0, ranked 1st of 35 |
+| 7764 email spoofing | 319 | 0.8608, ranked 1st of 9 |
+| 7765 company register | 319 | ranked 1st of 21 |
+| 7141 provider record | 319 | ranked 1st of 16 |
+| 7115 SLA terms | 319 | 0.9588, ranked 2nd of 14 |
+| 7116 supplier links | 314 and 319 | 0.9994, ranked 1st, and 0.9998 |
+| 7763 CVE record | 313, 314 and 319 | 1.0 in each |
+| 7771 certificates | 313 and 319 | 1.0 in both |
+| 7770 DNS | 313 | 1.0 |
 | 7780 payment number | 314 | 0.9999 |
-| 7116 supplier links | 314 | 0.9994, ranked 1st |
 | 7775 security review | 314 | 0.9901 |
-| 7115 SLA terms | 314 | 0.9619, ranked 3rd |
-| 7777 link check | 314 | 0.9574 |
-| 7764 email spoofing | 314 | 0.9186, ranked 2nd |
+| 7777 link check | 319 | 0.9561, ranked 5th of 26 |
 
 Scores for every round are public: `https://devnode.telegraphprotocol.com/scores?miner=<slug>&intent=<intent>&limit=100`.
 
