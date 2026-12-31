@@ -16,7 +16,7 @@ export function taxForm(id, label = '', country = '') {
   const x = String(id || '').replace(/[\s.]/g, '').toUpperCase(); if (!x) return null;
   if (/GSTIN/i.test(label) || /^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/.test(x)) { if (!/^\d{2}[A-Z]{5}\d{4}[A-Z][0-9A-Z]Z[0-9A-Z]$/.test(x)) return `GSTIN ${x} is not in the form of a GSTIN (15 characters: state code, PAN, entity number, Z, check character)`; const c = gstinCheck(x); return c === x[14] ? null : `the check character of GSTIN ${x} does not compute (it should end in ${c}, not ${x[14]})`; }
   const RULE = { DE: [/^DE\d{9}$/, 'DE and 9 digits'], FR: [/^FR[0-9A-Z]{2}\d{9}$/, 'FR, 2 characters and 9 digits'], IT: [/^IT\d{11}$/, 'IT and 11 digits'], NL: [/^NL\d{9}B\d{2}$/, 'NL, 9 digits, B and 2 digits'], BE: [/^BE[01]\d{9}$/, 'BE and 10 digits'], AT: [/^ATU\d{8}$/, 'ATU and 8 digits'], PL: [/^PL\d{10}$/, 'PL and 10 digits'], SE: [/^SE\d{12}$/, 'SE and 12 digits'], DK: [/^DK\d{8}$/, 'DK and 8 digits'], GB: [/^GB(?:\d{9}|\d{12})$/, 'GB and 9 or 12 digits'] };
-  const k = x.slice(0, 2), r = RULE[k]; if (r && /VAT|tax/i.test(label)) return r[0].test(x) ? null : `VAT number ${x} is not in the form of a ${k} VAT number (${r[1]}); it has ${x.slice(2).length} characters after ${k}`;
+  const k = x.slice(0, 2), r = RULE[k]; if (r && /VAT|tax/i.test(label)) return r[0].test(x) ? null : `VAT number ${x} is not in the form of ${/^[AEFHILMNORSX]/.test(k) ? 'an' : 'a'} ${k} VAT number (${r[1]}); it has ${x.slice(2).length} characters after ${k}`;
   if (/EIN/i.test(label) && !/^\d{2}-?\d{7}$/.test(x)) return `EIN ${id} is not in the form of a US EIN (2 digits, 7 digits)`;
   void country; return null;
 }
