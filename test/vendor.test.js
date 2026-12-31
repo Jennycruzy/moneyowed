@@ -63,3 +63,15 @@ test('a company with no LEI is looked up in its own country\'s register', async 
 test('a VAT number near the word bank is still a VAT number', () => { const v = readVendor({ question: 'Are the tax and bank identifiers valid?', vendor: 'Aurora Wholesale Limited', vat_number: 'GB195225354' }); assert.equal(v.iban, null); assert.equal(v.vat.land, 'GB'); });
 
 test('a payee that is not the company on the contract is a high risk', () => { assert.match(payRisk('A vendor requests wire payment to a bank account in the Cayman Islands held under a different beneficiary name than the US Delaware LLC that signed.').answer, /^HIGH RISK: do not pay/); assert.equal(payRisk('Is Acme Ltd a different company from Acme Inc?'), null); assert.equal(payRisk('Check the bank account of Acme Ltd'), null); });
+
+test('a payee that is not the vendor fails the bank check, even when the names are alike', async () => {
+  const a = await ask('We received new bank details for our supplier Siemens AG: IBAN DE89370400440532013000, account holder Siemens Trading LLC. Is it safe to pay to this account?');
+  assert.equal(of(a, 'bank account'), 'failed'); assert.match(a.answer, /^NOT VERIFIED, DO NOT PAY THIS ACCOUNT: hold Siemens AG/); assert.match(a.answer, /a similar name is still a different legal entity/);
+  const b = await ask('Vendor packet: legal name Northwind GmbH; VAT DE811907980 confirmed valid in VIES; bank confirmation letter shows account holder NW Trading Ltd, IBAN GB29NWBK60161331926819; sanctions screening clear. Should we approve this vendor?');
+  assert.equal(b.vendor, 'Northwind GmbH'); assert.equal(of(b, 'bank account'), 'failed'); assert.match(b.answer, /held by NW Trading Ltd, not Northwind GmbH/);
+  const c = await ask('Invoice from Acme Tools Ltd asks us to pay IBAN GB29NWBK60161331926819, beneficiary Acme Tools Holdings Inc. OK?');
+  assert.equal(of(c, 'bank account'), 'failed');
+  // the same entity, with its ending spelled another way or left off, is not failed
+  assert.notEqual(of(await ask('Pay supplier Acme Tools Limited: IBAN GB29NWBK60161331926819, account holder Acme Tools Ltd. Is that fine?'), 'bank account'), 'failed');
+  assert.notEqual(of(await ask('Our supplier Acme Tools Ltd sent IBAN GB29NWBK60161331926819, account name Acme Tools. Is that fine?'), 'bank account'), 'failed');
+});

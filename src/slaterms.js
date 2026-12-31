@@ -52,6 +52,8 @@ export function readPeriod(text, now = new Date()) {
   }
   if ((m = /\bweek (?:of|starting|beginning|commencing) (?=\d|[a-z]{3})([^.;:,()]{3,24})/.exec(t)) && /\d/.test(m[1])) return { minutes: 10080, label: `the week of ${m[1].trim().replace(/\b[a-z]/, (x) => x.toUpperCase())}`, quote: m[0].trim() };
   if ((m = /(\d+)[- ]?day\s+(?:calendar\s+|billing\s+)?(month|period|window|cycle|quarter|week|span|term|review|report)/.exec(t))) return { minutes: +m[1] * 1440, label: `${m[1]}-day ${m[2]}`, quote: m[0].trim() };
+  // "the month had 31 days", "a billing period of 28 days"
+  if ((m = /\b(month|period|quarter|window|cycle|term)\s+(?:had|has|of|with|was|is|lasted|ran for|counted|contains?|=|:)\s*(\d{1,3})\s+days\b/.exec(t)) && +m[2] >= 1) return { minutes: +m[2] * 1440, label: `${m[2]}-day ${m[1]}`, quote: m[0].trim() };
   if ((m = /\b(?:last|past|previous|prior|trailing|rolling|over|across)\s+(?:the\s+|a\s+)?(?:last\s+|past\s+)?(\d+)[- ]?(day|hour|week|month)s?\b/.exec(t))) {
     const per = { day: 1440, hour: 60, week: 10080, month: 43200 }[m[2]];
     return { minutes: +m[1] * per, label: `${m[1]} ${m[2]}${+m[1] === 1 ? '' : 's'}`, ask: `last ${m[1]} ${m[2]}s`, quote: m[0].trim(), ...(m[2] === 'month' ? { assumed: 'each month taken as 30 days' } : {}) };
@@ -118,6 +120,12 @@ export function readQuestion(question, hints = {}, now = new Date()) {
     while ((m = shareRe.exec(s))) { facts.shares.push({ kind: 'target', pct: +m[1], what: m[2], quote: m[0] }); shareSpans.push([m.index, m.index + m[0].length]); }
     const ofRe = /(\d[\d,]*)\s+(?:out\s+)?of\s+(?:the\s+)?(\d[\d,]*)\b(?!\s*%)/gi;
     while ((m = ofRe.exec(s))) { const a = num(m[1]), b = num(m[2]); if (b > 0 && a <= b) facts.shares.push({ kind: 'actual', met: a, total: b, quote: m[0] }); }
+    // "Of 412 tickets, 380 got a reply in time", "380 tickets out of 412"
+    const WHAT = '(?:tickets?|requests?|incidents?|calls?|cases?|orders?|deliveries|responses?|transactions?|jobs?)';
+    const ofRev = new RegExp(`\\b(?:of|out of|from)\\s+(?:the\\s+|all\\s+|a total of\\s+)?(\\d[\\d,]*)\\s+(?:[a-z0-9-]+\\s+){0,2}?${WHAT}(?:\\s+[a-z]+){0,3}?\\s*[,:;]?\\s*(?:only\\s+|just\\s+)?(\\d[\\d,]*)\\b(?!\\s*(?:%|percent|hours?|minutes?|mins?|days?|h\\b))`, 'gi');
+    while ((m = ofRev.exec(s))) { const b = num(m[1]), a = num(m[2]); if (b > 0 && a <= b && !facts.shares.some((x) => x.kind === 'actual' && x.total === b)) facts.shares.push({ kind: 'actual', met: a, total: b, quote: m[0] }); }
+    const ofMid = new RegExp(`(\\d[\\d,]*)\\s+${WHAT}\\s+(?:out\\s+)?of\\s+(?:the\\s+)?(\\d[\\d,]*)\\b(?!\\s*%)`, 'gi');
+    while ((m = ofMid.exec(s))) { const a = num(m[1]), b = num(m[2]); if (b > 0 && a <= b && !facts.shares.some((x) => x.kind === 'actual' && x.total === b)) facts.shares.push({ kind: 'actual', met: a, total: b, quote: m[0] }); }
 
     PCT.lastIndex = 0;
     while ((m = PCT.exec(s))) {
@@ -155,7 +163,7 @@ export function readQuestion(question, hints = {}, now = new Date()) {
       const unplanned = /^\s*(?:of\s+)?(?:\w+\s+){0,2}(?:unplanned|unscheduled|outage|downtime)\b/i.test(after) && !/^\s*(?:of\s+)?(?:\w+\s+){0,2}(?:scheduled|planned)\b/i.test(after);
       // "max 22.32 min of downtime", "allows 43.2 minutes": what the target leaves room for, not an outage
       if (/(?:\bmax(?:imum)?(?:\s+(?:of|is|allowed|permitted))?|\b(?:allows?|permits?|allowance|budget)(?:\s+(?:of|is|for|only|about|up to|at most))?)\s*[:=]?\s*$/i.test(before) && !CUE.maint.test(before.slice(-30))) continue;
-      const maint = !unplanned && (CUE.maint.test(mine) || /^\s*of (?:them|those|these|which|that)\b[^.;,]{0,25}\b(?:planned|scheduled|maintenance)\b/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:[\w-]+\s+){0,3}(?:scheduled|planned)?\s*maintenance/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:a\s+|the\s+)?(?:scheduled|planned)\s+(?:work|works|upgrade|upgrades|downtime|outage|window|change|migration)\b/i.test(after));
+      const maint = !unplanned && (CUE.maint.test(mine) || /^\s*of (?:them|those|these|which|that)\b[^.;,]{0,25}\b(?:planned|scheduled|maintenance)\b/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:[\w-]+\s+){0,3}(?:scheduled|planned)?\s*maintenance/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:a\s+|the\s+)?(?:scheduled|planned)\s+(?:work|works|upgrade|upgrades|downtime|outage|window|change|migration)\b/i.test(after) || /^\s*(?:(?:fell|fall|falls|were|was|occurred|happened|came|sat|lay)\s+)?(?:inside|within|during)\s+(?:an?\s+|the\s+)?(?:excluded\s+|exempt\s+|agreed\s+|approved\s+|announced\s+|notified\s+)?(?:scheduled\s+|planned\s+)?maintenance/i.test(after));
       if (maint) { facts.maint.push({ ...d, excluded: CUE.excluded.test(s), inside: /\b(of which|including|included|includes)\b/i.test(before) || /^\s*of (?:them|those|these|which|that|it)\b/i.test(after) }); continue; }
       if (isTime && !d.clock && !(/\b(down|downtime|outages?|unavailab\w*|offline)\b/i.test(before.slice(-35)) || /^\s*(?:of\s+)?(?:unplanned\s+|unscheduled\s+|total\s+)?(?:downtime|outage)/i.test(after))) {
         const named = /^\s*-?\s*(?:\w+\s+){0,3}(sla|slo|target|limit|commitment|window|guarantee)\b/i.test(after);

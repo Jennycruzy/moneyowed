@@ -98,3 +98,35 @@ test('a reply that comes after the monitor timeout is a failed check, and one in
   assert.equal(slowReply('What timeout should I set for an uptime monitor?'), null); assert.equal(slowReply('Is https://github.com up? Timeout 10 seconds, it took 28 seconds.'), null);
   assert.equal(answerStated({ question: 'Our probe has a 5 s timeout. The endpoint answered 200 after 12 seconds. Up or down?' }, 'record').is_up, false);
 });
+
+test('probe counts for one run are worked out, never replaced by a live probe', async () => {
+  const { probeCounts, answerStated } = await import('../src/statedcheck.js');
+  const a = probeCounts('Our monitor probed api.acme.io 288 times yesterday and 5 probes failed. What was the uptime, and did it meet a 99% target?');
+  assert.equal(a.uptime_pct, 98.2639); assert.equal(a.met, false); assert.match(a.answer, /^UPTIME 98\.2639%, THE 99% TARGET IS MISSED/); assert.match(a.answer, /at most 2 failed/);
+  const b = probeCounts('A monitor checked https://shop.example.org every minute for 24 hours: 1,440 checks, of which 1,431 returned HTTP 200 and 9 timed out. What was the availability, and does it meet 99.5%?');
+  assert.equal(b.uptime_pct, 99.375); assert.equal(b.met, false); assert.match(b.answer, /about 9 minutes/);
+  const c = probeCounts('Pingdom sent 8,640 pings to the checkout API last month; 8,636 succeeded. Is that above the 99.9% SLO?');
+  assert.equal(c.uptime_pct, 99.9537); assert.equal(c.met, true);
+  const d = probeCounts('Synthetic check ran 720 requests, 4 returned 503 and 2 timed out. Uptime?');
+  assert.equal(d.uptime_pct, 99.1667); assert.equal(d.met, null);
+  const e = probeCounts('Out of 500 health checks 12 errored. Did we keep the 98% availability commitment?');
+  assert.equal(e.uptime_pct, 97.6); assert.equal(e.met, false);
+  assert.equal(answerStated({ question: 'We probed https://shop.example.org 300 times and 3 failed; target 99%.' }, 'record').compliant, true);
+  // not counts of probes: nothing is worked out
+  assert.equal(probeCounts('Is https://api.github.com up right now? Check it 3 times.'), null);
+  assert.equal(probeCounts('Was AWS us-east-1 reporting an incident on 3 March 2026 at 14:00?'), null);
+  assert.equal(probeCounts('How many checks does a monitor need to prove 99.9% uptime?'), null);
+});
+
+test('a reply body that reports trouble is not called healthy on its status code', async () => {
+  const { capturedBody, bodyState } = await import('../src/statedcheck.js');
+  const a = capturedBody('The health endpoint returned HTTP 200 in 4.2 seconds with body {"status":"ok","db":"degraded"}. Our latency threshold is 2 seconds. Is the API healthy?');
+  assert.equal(a.healthy, false); assert.match(a.answer, /^DEGRADED: the body itself reports trouble \(db is "degraded"\)/); assert.match(a.answer, /4\.2 s against a 2 s limit/);
+  const b = capturedBody('Our /status endpoint answers 200 OK but the JSON body is {"healthy": false, "queue_depth": 90211}. Is the API healthy?');
+  assert.equal(b.healthy, false); assert.match(b.answer, /^UNHEALTHY: the body itself reports trouble \(healthy is false\)/);
+  const c = capturedBody('GET /healthz replied 200 with payload {"status":"down","checks":{"cache":{"status":"ok"},"db":{"status":"unreachable"}}}. Healthy?');
+  assert.equal(c.healthy, false); assert.match(c.answer, /^UNHEALTHY/); assert.match(c.answer, /checks\.db\.status is "unreachable"/);
+  const d = capturedBody('The probe returned HTTP 200 in 180 ms with body {"status":"ok","db":"ok","version":"2.1"}. Limit 500 ms. Healthy?');
+  assert.equal(d.healthy, true); assert.match(d.answer, /^HEALTHY: HTTP 200/);
+  assert.deepEqual(bodyState({ status: 'ok', error_rate: 0, name: 'down-detector', region: 'red-1' }), []);
+});

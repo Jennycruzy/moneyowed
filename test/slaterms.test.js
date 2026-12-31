@@ -168,3 +168,19 @@ test('incidents listed with the minutes each stayed open are added up', () => {
   // an open ticket is not an outage
   assert.equal(ask('Service X has a 99.5% SLA. In a 30-day month it was down 3 hours. The ticket stayed open 2 days. Met?').uptime_pct, 99.5833);
 });
+
+test('a stated month length, a share of tickets given as "of N, K", and downtime inside excluded maintenance', async () => {
+  const { answerTerms } = await import('../src/slaterms.js');
+  const up = (q) => { const a = answerTerms({ question: q }); return [a.answer.split(':')[0], (a.checks.find((c) => c.check === 'uptime') || {}).measured_pct ?? (/(\d+(?:\.\d+)?)%/.exec(a.answer) || [])[1]]; };
+  assert.match(answerTerms({ question: 'SLA: 99.95% monthly uptime. The month had 31 days and total downtime was 30 minutes. Was the SLA met?' }).answer, /^SLA NOT MET: .* 31-day month delivered 99\.9328% uptime against a 99\.95% target/);
+  assert.match(answerTerms({ question: 'Uptime commitment 99.9%. The billing period was 28 days and the service was down for 35 minutes in total. Met?' }).answer, /^SLA MET: .*99\.9132%/);
+  assert.match(answerTerms({ question: 'Target 99.99% availability. A month of 30 days, with 10 minutes of downtime. Did they meet it?' }).answer, /^SLA NOT MET: .*99\.9769%/);
+  assert.match(answerTerms({ question: 'Response SLA: 90% of tickets must get a first reply within 4 hours. Of 412 tickets, 380 got a reply within 4 hours. Met?' }).answer, /^SLA MET: .*92\.233% within the limit against a 90% target/);
+  assert.match(answerTerms({ question: 'The contract says 95% of incidents are resolved within 8 hours. Out of 240 incidents last month, only 221 were resolved in time. Compliant?' }).answer, /^SLA NOT MET: .*92\.0833%/);
+  assert.match(answerTerms({ question: 'SLA: 98% of calls answered within 30 seconds. 4,905 calls out of 5,000 were answered in that time. Was it met?' }).answer, /^SLA MET: .*98\.1%/);
+  assert.match(answerTerms({ question: 'In February 2028 there were two outages: one of 1 hour 12 minutes and one of 47 minutes, of which 20 minutes fell inside an excluded maintenance window. The SLA is 99.8% uptime for the calendar month. Met?' }).answer, /^SLA NOT MET: .*99\.7629% uptime against a 99\.8% target/);
+  assert.match(answerTerms({ question: 'June 2026: total downtime 90 minutes, of which 60 minutes were during the agreed maintenance window, which the SLA excludes. Target 99.9%. Met?' }).answer, /^SLA MET: .*99\.9306%/);
+  // a plain length of downtime in days stays downtime, and "380 of 412" as before
+  assert.match(answerTerms({ question: 'Target 99% uptime over a 30-day month. The service was down for 2 days. Met?' }).answer, /^SLA NOT MET: .*93\.3333%/);
+  assert.match(answerTerms({ question: '95% of tickets within 1 hour; 182 of 200 made it. Met?' }).answer, /^SLA NOT MET: .*91%/);
+});

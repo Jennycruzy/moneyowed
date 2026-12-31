@@ -75,3 +75,18 @@ test('a closing sentence is read as being about the finding it names', async () 
   const c = await ask('Which first: finding A, CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H on an internet-facing API, or finding B, CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:U/C:L/I:N/A:N on an internal server?'); assert.deepEqual(c.order, ['finding A', 'finding B']);
   const d = await ask('Two bugs: one in the login page scored CVSS 6.4, one in the backup server scored CVSS 7.9. Both are being exploited. The backup server is internal.'); assert.deepEqual([...d.order].sort(), ['backup server', 'login page']); assert.equal((d.answer.match(/actively exploited as stated/g) || []).length, 2);
 });
+
+test('a lone CVSS vector is scored and explained; two findings in one sentence are ranked', async () => {
+  const { answerTriage } = await import('../src/triage.js'), none = { fetchRecords: async () => ({ out: new Map(), miss: [] }), fetchKev: async () => null, fetchFlaws: async () => [] };
+  const a = await answerTriage({ question: 'Score this vector and say how urgent it is: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H' }, none);
+  assert.equal(a.cvss_base_score, 9.8); assert.match(a.answer, /^CVSS 9\.8, CRITICAL: fix it this week, and now if the system faces the internet/); assert.match(a.answer, /no privileges needed/);
+  const b = await answerTriage({ question: 'What is the base score of CVSS:3.1/AV:L/AC:H/PR:H/UI:R/S:U/C:L/I:N/A:N and when do we need to patch?' }, none);
+  assert.equal(b.cvss_base_score, 1.8); assert.match(b.answer, /^CVSS 1\.8, LOW: put it on the scheduled backlog/);
+  const c = await answerTriage({ question: 'Our internet-facing VPN gateway has a finding with vector CVSS:3.0/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H. How urgent?' }, none);
+  assert.equal(c.cvss_base_score, 10); assert.match(c.answer, /^CVSS 10\.0, CRITICAL: fix it now/);
+  const d = await answerTriage({ question: 'Two findings: a stored XSS in the admin panel with vector CVSS:3.1/AV:N/AC:L/PR:H/UI:R/S:C/C:L/I:L/A:N, and an unauthenticated remote code execution on a lab server that is powered off and unplugged. Which first?' }, none);
+  assert.match(d.answer, /^FIRST: a stored XSS in the admin panel\. .*CVSS 4\.8 medium/); assert.match(d.answer, /No\. 2 cannot be reached while it is off/);
+  // no vector and no figures: still not ranked, nothing is made up
+  assert.equal((await answerTriage({ question: 'Which of our vulnerabilities should we fix first?' }, none)).cvss_base_score, null);
+  assert.equal((await answerTriage({ question: 'Rank these findings for me please.' }, none)).status, 'findings_missing');
+});

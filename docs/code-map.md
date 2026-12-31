@@ -106,6 +106,7 @@ What every file does, and every web address the server answers. For the question
 | [linkcheck.js](../src/linkcheck.js) | 7777: links listed for phishing or malware |
 | [invoicematch.js](../src/invoicematch.js) | 7778: invoice against order, receipt, ledger or payment |
 | [invoicecases.js](../src/invoicecases.js) | 7778: duplicate billing, a payment in the wrong currency, cases against pieces, budget transfers, and invoices that lack what an entry needs |
+| [invoicesums.js](../src/invoicesums.js) | sums a line-by-line match misses: several deliveries, several payments, one invoice carried at two amounts |
 | [paycheck.js](../src/paycheck.js) | 7780: card prefixes, routing numbers, IBANs and SWIFT codes |
 | [paybuild.js](../src/paybuild.js) | 7780: builds the card and routing number lists |
 
@@ -195,6 +196,7 @@ What every file does, and every web address the server answers. For the question
 | [ipcheck](../test/ipcheck.test.js) | IP reputation |
 | [invoicematch](../test/invoicematch.test.js) | the invoice match |
 | [invoicecases](../test/invoicecases.test.js) | the special invoice questions |
+| [invoicesums](../test/invoicesums.test.js) | deliveries and payments added up, a swap of digits named |
 | [paycheck](../test/paycheck.test.js) | the payment number check |
 | [links](../test/links.test.js) | supplier links |
 | [linkcheck](../test/linkcheck.test.js) | the link check |

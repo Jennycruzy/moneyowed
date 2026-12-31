@@ -24,6 +24,36 @@ export function probeTable(t) {
   return { uptime_pct: pct, rows, answer: `Overall uptime was ${pct}%: ${total - failed} of ${total} probes succeeded (${failed} failed) across ${rows.length} regions.${timed && !tie ? ` The slowest ${timed[0].measure} was ${timed[0].place} at ${timed[0].ms} ms.` : ''} Worked out from the probe counts in the question, not from a live check.` };
 }
 
+// One run of probes given as counts: "probed 288 times and 5 probes failed", "1,440 checks, of which 1,431 returned HTTP 200 and 9 timed out"
+export function probeCounts(t) {
+  if (!/\b(?:prob|check|monitor|ping|poll|request|sample|call)/i.test(t)) return null;
+  const N = '(\\d[\\d,]*)', UNIT = '(?:probes?|checks?|requests?|pings?|polls?|calls?|samples?|attempts?)', OF = `(?:(?:of\\s+(?:them|those|these|which)|${UNIT})\\s+)?`;
+  const tot = new RegExp(`${N}\\s+(?:(?:health|synthetic|uptime|http|https|api|monitoring|ping)\\s+)?(?:times|${UNIT})\\b(?!\\s+(?:failed|fail|timed|errored|succeeded|passed|returned|were|got|did))`, 'i').exec(t);
+  const bads = [...t.matchAll(new RegExp(`${N}\\s+${OF}(?:failed|fail|timed out|time-?outs?|errors?|errored|failures?|were (?:down|unsuccessful|lost)|got no (?:reply|answer|response)|did not (?:answer|respond|succeed|return)|returned (?:an? )?(?:HTTP\\s*)?(?:[45]\\d\\d|errors?))`, 'gi'))];
+  const oks = [...t.matchAll(new RegExp(`${N}\\s+${OF}(?:returned (?:an? )?(?:HTTP\\s*)?2\\d\\d|succeeded|passed|were (?:ok|up|successful|fine|good)|came back (?:ok|fine|200))`, 'gi'))];
+  const failedSum = bads.reduce((x, m) => x + n(m[1]), 0), okSum = oks.reduce((x, m) => x + n(m[1]), 0);
+  const total = tot ? n(tot[1]) : oks.length && bads.length ? okSum + failedSum : null; if (!total || total < 2 || !(bads.length || oks.length)) return null;
+  const failed = bads.length ? failedSum : total - okSum, good = total - failed; if (failed < 0 || failed > total) return null;
+  const unclear = oks.length && bads.length && okSum + failedSum !== total;
+  const pct = r(good / total * 100), goalM = /(\d{2,3}(?:\.\d+)?)\s*%\s*(?:uptime\s+|availability\s+)?(?:target|SLA|SLO|objective|commitment|goal|promise|guarantee)/i.exec(t) || /\b(?:target|SLA|SLO|meets?|met|against|objective|commitment|goal|promised?|guaranteed?|threshold|required?)\b[^%\d]{0,30}(\d{2,3}(?:\.\d+)?)\s*%/i.exec(t), goal = goalM ? +goalM[1] : null;
+  const every = /\bevery\s+(?:(\d+(?:\.\d+)?)\s*)?(seconds?|secs?|minutes?|mins?|hours?)\b/i.exec(t), step = every ? (+(every[1] || 1)) * (/^s/i.test(every[2]) ? 1 / 60 : /^h/i.test(every[2]) ? 60 : 1) : null;
+  const what = /checks?\b/i.test(tot ? tot[0] : t) ? 'checks' : 'probes', met = goal == null ? null : pct >= goal, allowed = goal == null ? null : Math.floor(total * (1 - goal / 100) + 1e-9);
+  const head = goal == null ? `UPTIME ${pct}%` : `UPTIME ${pct}%, THE ${goal}% TARGET IS ${met ? 'MET' : 'MISSED'}`;
+  return { uptime_pct: pct, goal, met, answer: `${head}: ${good.toLocaleString('en-US')} of ${total.toLocaleString('en-US')} ${what} succeeded and ${failed.toLocaleString('en-US')} failed, and ${good.toLocaleString('en-US')} / ${total.toLocaleString('en-US')} = ${pct}%.${goal == null ? '' : ` ${met ? `That is ${r(pct - goal)} points above the ${goal}% target` : `That is ${r(goal - pct)} points under the ${goal}% target`}: ${goal}% of ${total.toLocaleString('en-US')} allows at most ${allowed} failed ${what}, and ${failed.toLocaleString('en-US')} failed.`}${step ? ` At one ${what.slice(0, -1)} every ${step === 1 ? 'minute' : step < 1 ? `${Math.round(step * 60)} seconds` : `${step} minutes`}, the failed ones stand for about ${r(failed * step, 1)} minutes without a good reply.` : ''}${unclear ? ` The counts in the question do not add up (${okSum.toLocaleString('en-US')} good and ${failedSum.toLocaleString('en-US')} failed against ${total.toLocaleString('en-US')}); the failed count was used.` : ''} A timeout counts as a failed ${what.slice(0, -1)}. Worked out from the counts in the question; nothing was probed live.` };
+}
+
+// What a reply body says about its own health: "healthy": false, "db": "degraded", "status": "down"
+const BAD_WORD = /^(?:degraded|down|unhealthy|unavailable|error|errors|failed|failing|fail|failure|critical|outage|offline|partial(?:_outage)?|major(?:_outage)?|timeout|unreachable|red|not[ _-]?ok|ko)$/i, HARD = /^(?:down|unhealthy|unavailable|failed|failing|fail|failure|critical|outage|offline|major(?:_outage)?|unreachable|red)$/i;
+export function bodyState(v, depth = 0, at = '') {
+  const out = []; if (!v || typeof v !== 'object' || depth > 3) return out;
+  for (const [k, x] of Object.entries(v).slice(0, 60)) { const name = at ? `${at}.${k}` : k;
+    if (x === false && /^(?:healthy|ok|success|up|alive|ready|available|is_?(?:healthy|up|ok|alive|ready))$/i.test(k)) out.push({ say: `${name} is false`, hard: true });
+    else if (x === true && /^(?:degraded|down|unhealthy|failing|error|maintenance)$/i.test(k)) out.push({ say: `${name} is true`, hard: /^(?:down|unhealthy|failing)$/i.test(k) });
+    else if (typeof x === 'string' && BAD_WORD.test(x.trim())) out.push({ say: `${name} is "${x.trim()}"`, hard: HARD.test(x.trim()) && /^(?:status|state|health|overall)$/i.test(k) });
+    else if (x && typeof x === 'object') out.push(...bodyState(x, depth + 1, name)); }
+  return out.slice(0, 8);
+}
+
 // One captured reply: "HTTP 200, response time 84 ms (limit 500 ms), dependencies [db=ok, redis=ok]",
 // "must return 200 and at most 3 items. Saved reply: 200, {...}"
 export function capturedReply(t) {
@@ -59,7 +89,7 @@ export function capturedReply(t) {
 
 // "HTTP 200, JSON {...}": the captured body itself is read: does it parse, does it report an error, which fields are empty
 export function capturedBody(t) {
-  const logged = /\b(?:answered|returned|replied|responded)\s+(?:with\s+)?(?:HTTP\s*)?([1-5]\d\d)\s*[,;]?\s*(?:with|and)\s+(?:a\s+|the\s+)?(?:JSON\s+)?(?:body|payload|reply)\s*[:=]?\s*(?=[{[])/i.exec(t);
+  const logged = /\b(?:answer(?:s|ed)?|return(?:s|ed)?|repl(?:ies|ied)|respond(?:s|ed)?|gives?|gave|came back)\s+(?:with\s+)?(?:an?\s+)?(?:HTTP\s*)?([1-5]\d\d)(?:\s+OK)?(?:\s+(?:in|after|within)\s+\d[\d.,]*\s*(?:ms|milliseconds?|s|secs?|seconds?))?\s*[,;]?\s*(?:with|and|but)\s+(?:a\s+|the\s+|its\s+)?(?:JSON\s+)?(?:body|payload|reply)\s*(?:is|was|of|says|reads|shows)?\s*[:=]?\s*(?=[{[])/i.exec(t);
   const m = /\bHTTP\s*:?\s*([1-5]\d\d)\s*[,;:]?\s*(?:with\s+|and\s+)?(?:a\s+|valid\s+)?JSON\s*(?:body|payload)?\s*[:=]?\s*(?=[{[])/i.exec(t) || logged; if (!m || !logged && /https?:\/\//i.test(t.slice(0, m.index))) return null;
   const from = m.index + m[0].length; let depth = 0, end = -1, str = false;
   for (let i = from; i < t.length; i++) { const c = t[i]; if (str) { if (c === '\\') i++; else if (c === '"') str = false; continue; } if (c === '"') str = true; else if (c === '{' || c === '[') depth++; else if ((c === '}' || c === ']') && --depth === 0) { end = i + 1; break; } }
@@ -71,10 +101,11 @@ export function capturedBody(t) {
   if (/\bmust\b/i.test(rest) && !rule && !types.length) return null;      // a rule that could not be read is not passed over
   const typeOf = (x) => (Array.isArray(x) ? 'array' : x === null ? 'null' : typeof x), broken = [...(rule && +rule[1] !== code ? [`status ${code} where ${rule[1]} is required`] : []),
     ...types.filter(([, k, w]) => !(k in one) || (w === 'integer' ? !Number.isInteger(one[k]) : typeOf(one[k]) !== w)).map(([, k, w]) => (k in one ? `${k} is ${typeOf(one[k])}, not ${w}` : `${k} is missing`))];
-  const lat = /\b(?:took|in|latency|response time)\s*(?:of|was|:|=)?\s*(\d[\d,]*(?:\.\d+)?)\s*ms\b/i.exec(rest), lim = /\b(?:limit|threshold|under|within|below|at most|max(?:imum)?)\s*(?:of|is|:|=)?\s*(\d[\d,]*(?:\.\d+)?)\s*ms\b/i.exec(rest);
-  if (lat && lim && n(lat[1]) > n(lim[1])) broken.push(`${lat[1]} ms against a ${lim[1]} ms limit`);
-  const ok = code >= 200 && code < 300 && !err && !broken.length, held = rule || types.length ? (broken.length ? ` Rule broken: ${broken.join('; ')}.` : ` The stated rule is met${types.length ? ` (${types.map(([, k, w]) => `${k} is a ${w}`).join(', ')})` : ''}.`) : broken.length ? ` Over the limit: ${broken.join('; ')}.` : '';
-  return { healthy: ok, status_code: code, answer: `${ok ? 'HEALTHY' : code >= 500 ? 'UNHEALTHY' : 'DEGRADED'}: HTTP ${code} with valid JSON, ${list ? `an array of ${v.length} whose items have` : 'an object with'} ${keys.length} field${keys.length === 1 ? '' : 's'} (${keys.slice(0, 14).map((k) => `${k}: ${one[k] === null ? 'null' : Array.isArray(one[k]) ? 'array' : typeof one[k]}`).join(', ')}${keys.length > 14 ? ', and more' : ''}).${held}${err ? ` The body reports an error (${err}).` : ''} Nullability: ${empty.length ? `${empty.join(', ')} ${empty.length === 1 ? 'is' : 'are'} null here, so a client must handle that` : 'no field is null in this reply; a single reply cannot show which fields may be null or missing in others, so a client should still guard for it'}. Judged on the reply quoted in the question, not on a live check.` };
+  const around = t.slice(0, from) + ' ' + t.slice(end), TU = '(ms|milliseconds?|s|secs?|seconds?)\\b', toMs = (m) => n(m[1]) * (/^m/i.test(m[2]) ? 1 : 1000), say = (m) => `${m[1]} ${/^m/i.test(m[2]) ? 'ms' : 's'}`;
+  const lim = new RegExp(`\\b(?:limit|threshold|budget|under|within|below|at most|max(?:imum)?|target|SLO)\\s*(?:of|is|was|:|=)?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*${TU}`, 'i').exec(around), lat = new RegExp(`\\b(?:took|in|after|latency|response time)\\s*(?:of|was|:|=)?\\s*(\\d[\\d,]*(?:\\.\\d+)?)\\s*${TU}`, 'i').exec(lim ? around.replace(lim[0], ' ') : around);
+  if (lat && lim && toMs(lat) > toMs(lim)) broken.push(`${say(lat)} against a ${say(lim)} limit`);
+  const state = bodyState(v), ok = code >= 200 && code < 300 && !err && !broken.length && !state.length, held = rule || types.length ? (broken.length ? ` Rule broken: ${broken.join('; ')}.` : ` The stated rule is met${types.length ? ` (${types.map(([, k, w]) => `${k} is a ${w}`).join(', ')})` : ''}.`) : broken.length ? ` Over the limit: ${broken.join('; ')}.` : '';
+  return { healthy: ok, status_code: code, answer: `${ok ? 'HEALTHY' : code >= 500 || state.some((x) => x.hard) ? 'UNHEALTHY' : 'DEGRADED'}${state.length ? `: the body itself reports trouble (${state.map((x) => x.say).join(', ')}), and a success code does not outweigh that. ` : ': '}HTTP ${code} with valid JSON, ${list ? `an array of ${v.length} whose items have` : 'an object with'} ${keys.length} field${keys.length === 1 ? '' : 's'} (${keys.slice(0, 14).map((k) => `${k}: ${one[k] === null ? 'null' : Array.isArray(one[k]) ? 'array' : typeof one[k]}`).join(', ')}${keys.length > 14 ? ', and more' : ''}).${held}${err ? ` The body reports an error (${err}).` : ''} Nullability: ${empty.length ? `${empty.join(', ')} ${empty.length === 1 ? 'is' : 'are'} null here, so a client must handle that` : 'no field is null in this reply; a single reply cannot show which fields may be null or missing in others, so a client should still guard for it'}. Judged on the reply quoted in the question, not on a live check.` };
 }
 
 // A downtime figure set against an uptime commitment in the same question.
@@ -123,6 +154,7 @@ export function answerStated(q, kind, { now = new Date() } = {}) {
   const up = { is_up: null, url: null, status_code: null, latency_ms: null, error: null }, api = { healthy: null, url: null, status_code: null, latency_ms: null, content_type: null };
   const blank = kind === 'record' ? up : api;
   const p = probeTable(t); if (p) return { ...blank, status: 'calculated', uptime_pct: p.uptime_pct, answer: p.answer, basis };
+  const pc = probeCounts(t); if (pc) return { ...blank, status: 'calculated', uptime_pct: pc.uptime_pct, ...(pc.goal != null && { sla_target_pct: pc.goal, compliant: pc.met }), answer: pc.answer, basis };
   const m = quorumMinutes(t); if (m) return { ...blank, status: 'calculated', uptime_pct: m.uptime_pct, sla_target_pct: m.goal, compliant: m.met, answer: m.answer, basis };
   const v = oneOfMany(t); if (v) return { ...blank, ...(kind === 'record' ? { is_up: true } : { healthy: true }), status_code: v.status_code, status: 'calculated', answer: v.answer, basis };
   const sl = slowReply(t); if (sl) return { ...blank, ...(kind === 'record' ? { is_up: sl.up } : { healthy: sl.up }), status_code: sl.status_code, latency_ms: sl.latency_ms, status: 'calculated', answer: sl.answer, basis };
