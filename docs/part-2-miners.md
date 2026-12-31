@@ -472,7 +472,7 @@ Many questions already contain the evidence: probe counts by region, a captured 
 
 ```bash
 npm install
-npm test                                             # 630 tests, about half a minute, no keys needed
+npm test                                             # 633 tests, about half a minute, no keys needed
 npm start                                            # company links and SLA terms answer straight away
 node scripts/links-austender.js 2025-12 2026-12      # federal contract notices, month by month
 node scripts/links-documents.js                      # AWS and Australia Post lists

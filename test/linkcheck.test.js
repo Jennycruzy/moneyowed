@@ -67,3 +67,12 @@ test('a brand or a whole other address shown in front of an unrelated domain is 
   // a company's own names, and ordinary subdomains, carry no such sign
   assert.ok(w('https://appleid.apple.com/') < 40); assert.ok(w('https://docs.pineapple-farm.org/') < 40); assert.ok(w('https://shop.example.co.uk/') < 40); assert.ok(w('https://www.amazon.com.mx/') < 40);
 });
+
+test('Google\'s Safe Browsing test pages are reported as listed on purpose, under the threat their name gives', async () => {
+  const a = await run('Does http://testsafebrowsing.appspot.com/s/unwanted.html appear on unwanted-software blacklists?');
+  assert.equal(a.verdict, 'malicious'); assert.equal(a.detections, 1); assert.deepEqual(a.flagged_by, ['Google Safe Browsing (test entry, listed on purpose)']);
+  assert.match(a.answer, /^YES, LISTED ON PURPOSE: .*test page for unwanted software.*the page itself is harmless.*was not read live here/);
+  assert.match((await run('Is http://testsafebrowsing.appspot.com/s/phishing.html listed?')).answer, /test page for phishing \(social engineering\)/);
+  // the front page of the test site is not itself a listed page
+  const home = await run('Is https://testsafebrowsing.appspot.com/ safe?'); assert.equal(home.verdict, 'not_listed'); assert.match(home.answer, /^A TEST PAGE:/);
+});

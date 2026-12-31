@@ -44,3 +44,10 @@ test('a processor\'s stated check results give the verification status', async (
   assert.equal(statedChecks('How does a CVC check work?'), null); assert.equal(statedChecks('What is 3D Secure?'), null); assert.equal(statedChecks('Is BIN 411111 a valid Visa?'), null);
   assert.equal((await answerPayment({ question: 'Does passing Luhn mean a card is active?' })).status, 'explained');
 });
+
+test('a whole published test card number is named as one, and is not called a live card', async () => {
+  const a = await run('Checkout form pre-screen for test string `5500000000000004`: valid Luhn check digit and active card proof?');
+  assert.equal(a.valid, true); assert.equal(a.items[0].test_number, true);
+  assert.match(a.answer, /IS VALID AS MASTERCARD.*the check digit \(Luhn\) is right.*THIS EXACT NUMBER IS A PUBLISHED TEST NUMBER.*NOT AN ACTIVE CARD: a test number has no account behind it/);
+  const b = await run('Is 4532015112830366 a valid Visa number?'); assert.equal(b.items[0].test_number, undefined); assert.doesNotMatch(b.answer, /TEST NUMBER/);
+});

@@ -129,3 +129,13 @@ test('a punycode name is decoded and the name it copies is given; an ordinary ac
   const m = lookalike('xn--mnchen-3ya.de'); assert.equal(m.brand, undefined); assert.equal(m.plainIdn, true); assert.match(m.how, /shows as münchen\.de/);
   assert.equal(lookalike('apple.com'), null);
 });
+
+test('filings: statutory filings and their systems outside the SEC are explained, and a named company is still looked up', () => {
+  const f = generalAnswer('filings', 'What is the FGTS and who operates it?'); assert.match(f, /^FGTS \(Fundo de Garantia do Tempo de Serviço\) is Brazil's severance guarantee fund/); assert.match(f, /Caixa Econômica Federal operates it/);
+  assert.match(generalAnswer('filings', 'Which filings does a Brazilian listed company make with the CVM?'), /DFP \(annual financial statements\), the ITR/);
+  assert.match(generalAnswer('filings', 'When are accounts due at Companies House?'), /^Companies House is the UK registrar/);
+  assert.match(generalAnswer('filings', 'What is the deadline for a 10-Q?'), /^SEC deadlines/);
+  assert.equal(generalAnswer('filings', 'Has Tesla filed its latest 10-Q?'), null);
+  const found = { status: 'found', answer: 'Yes: Tesla, Inc. (TSLA) filed its 10-Q.' }; assert.equal(withGeneral('filings', 'What is in the latest EDGAR filing of Tesla?', found), found);
+  const none = { status: 'company_not_found', entity: 'FGTS', answer: 'No company matching "FGTS" is listed on SEC EDGAR, so its filings could not be checked.' }; assert.equal(withGeneral('filings', 'What is the FGTS and who operates it?', none).status, 'explained');
+});
