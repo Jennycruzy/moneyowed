@@ -501,6 +501,41 @@ curl -sG https://moneyowed.vercel.app/miner/sla-terms --data-urlencode "question
 # SLA MET: 1,130 of 1,180 met the standard, which is 95.7627% against a 92% target.
 ```
 
+## Figures stated in a sentence
+
+The same holds when the facts come as plain sentences. Each row below is worked out from what the question states.
+
+| Stated in the question | What the answer gives | Miner |
+|---|---|---|
+| Probe counts ("288 probes, 5 failed") and a target | the uptime, whether the target was met, and how many failures the target allows | 7141 |
+| A health reply with a flag in its body (`"healthy": false`, `"db": "degraded"`) | unhealthy or degraded: the body outranks the 200, and a slow reply is held against the stated limit | 7142 |
+| The length of the month, tickets answered in time, an outage partly inside excluded maintenance | the uptime or the share that met the standard, against the target | 7115 |
+| A site asked about "right now", with no figures | one live reading, said as that, and what a verdict for the period would need | 7115 |
+| Several deliveries, several payments, one invoice at two amounts in two records | what to pay and what to hold, what is still owed, and a swap of two digits named as a typing slip | 7778 |
+| A receipt with gross and net weight | packaging billed as goods, in money | 7778 |
+| Order lines, a stated total and an approval limit | every line multiplied out, the total checked, the limit applied to the right total | 7116 |
+| Who raised an order and who approved it, with the policy threshold | self-approval above the threshold is not a valid approval | 7116 |
+| A supplier's legal name and the holder of the bank account | a payee that is not the supplier fails the check, however similar the name | 7723 |
+| A CVSS vector by itself | its base score by the published formula, what each part says, and how soon to act | 7762 |
+| Findings with exposure given as a field (`internet_exposed=false`) | the order of work, with exposure and the value of the asset counted | 7762 |
+| "The quarter that ended in October 2026" | the report for that period, the days from period end to filing, and a late-filing notice when there was one | 7716 |
+| A DMARC policy named in the question | yes or no on that value, with the policy the domain publishes | 7764 |
+| A package version and a CVE number | the advisory that names the package and the release that fixes it | 7775 |
+| A name and a list entry, both quoted | compared part by part: distinctive name, line of business, legal form, country | 7761 |
+| A card processor's check results (security code, postcode, 3-D Secure, fraud screen) | verified, not verified or partly verified, and what each check does and does not show | 7780 |
+| An address that shows a brand or a whole other site in front of an unrelated domain | suspicious, though it is on no list | 7777 |
+
+```bash
+curl -sG https://moneyowed.vercel.app/miner/provider --data-urlencode "question=Our monitor probed api.acme.io 288 times yesterday and 5 probes failed. What was the uptime, and did it meet a 99% target?"
+# UPTIME 98.2639%, THE 99% TARGET IS MISSED: 283 of 288 probes succeeded and 5 failed ...
+curl -sG https://moneyowed.vercel.app/miner/links --data-urlencode "question=PO-7781 is for 40 laptops at USD 1,150 each and shows a total of USD 48,000. The approval limit is USD 50,000. Is the PO total right and is it within the limit?"
+# THE TOTAL IS WRONG: it should be USD 46,000.00, not USD 48,000.00, which is USD 2,000.00 too high ...
+curl -sG https://moneyowed.vercel.app/miner/invoice-match --data-urlencode "question=Invoice total is USD 5,000. Payments received: USD 2,000 on 1 December and USD 2,500 on 15 December. What is still outstanding?"
+# USD 500.00 IS STILL OUTSTANDING ...
+curl -sG https://moneyowed.vercel.app/miner/triage --data-urlencode "question=Score this vector and say how urgent it is: CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"
+# CVSS 9.8, CRITICAL: fix it this week, and now if the system faces the internet ...
+```
+
 ## Code, tests and definitions
 
 The definition is the file registered with Telegraph, served word for word at the address given. Add it to `https://moneyowed.vercel.app`.
