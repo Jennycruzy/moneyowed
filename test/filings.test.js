@@ -93,3 +93,18 @@ test('a ticker written before the name in brackets finds the listed company, not
   assert.equal((await findCompany('CB (Chubb Ltd)', { fetcher: f })).cik, '896159');
   assert.equal((await findCompany('CB Financial Services', { fetcher: async (u) => ({ ok: true, json: async () => ({ hits: { hits: [E('1', 'CB Financial Services, Inc. (CBFV)', 'CBFV', 50)] } }) }) })).cik, '1');
 });
+
+test('a quarter named by the month it ended in, and the up-to-date question in other words', async () => {
+  const { readAsk } = await import('../src/filings.js'), now = new Date('2026-12-31T12:00:00Z');
+  const a = readAsk({ question: 'Did NVDA file a 10-Q for the quarter that ended in October 2026, and how many days after the period end was it filed?' }, now);
+  assert.equal(a.ended, '2026-10-31'); assert.equal(a.inMonth, true); assert.equal(a.from, null); assert.equal(a.to, null); assert.equal(a.fiscal, null);
+  assert.equal(readAsk({ question: 'Show the 10-Q of Apple for the quarter ending June 2026.' }, now).ended, '2026-06-30');
+  assert.equal(readAsk({ question: 'Has Costco filed its 10-K for the year which closed in August 2026?' }, now).ended, '2026-08-31');
+  const b = readAsk({ question: 'Microsoft 10-Q for the period that ended on 30 September 2026?' }, now); assert.equal(b.ended, '2026-09-30'); assert.equal(b.inMonth, false);
+  // a month a filing was made in is still a filing window, not a period end
+  const c = readAsk({ question: 'Did Tesla file an 8-K in October 2026?' }, now); assert.equal(c.ended, null); assert.equal(c.from, '2026-10-01'); assert.equal(c.to, '2026-10-31');
+  const d = readAsk({ question: 'Which 10-Q did Ford file during November 2026?' }, now); assert.equal(d.ended, null); assert.equal(d.from, '2026-11-01');
+  for (const q of ['Is Boeing up to date with its periodic SEC reports?', 'Is Intel current with its quarterly and annual filings?', 'Is Peloton behind on its SEC reporting?', 'Is GameStop late with its required SEC filings?']) { const r = readAsk({ question: q }, now); assert.equal(r.upToDate, true, q); assert.deepEqual(r.forms, ['10-K', '10-Q'], q); }
+  assert.equal(readAsk({ question: 'What did Boeing report in its latest 8-K?' }, now).upToDate, false);
+  assert.equal(readAsk({ question: 'Give me the current CEO named in Apple filings.' }, now).upToDate, false);
+});
