@@ -107,6 +107,7 @@ What every file does, and every web address the server answers. For the question
 | [invoicematch.js](../src/invoicematch.js) | 7778: invoice against order, receipt, ledger or payment |
 | [invoicecases.js](../src/invoicecases.js) | 7778: duplicate billing, a payment in the wrong currency, cases against pieces, budget transfers, and invoices that lack what an entry needs |
 | [invoicesums.js](../src/invoicesums.js) | sums a line-by-line match misses: several deliveries, several payments and credit notes, one invoice posted or paid twice, a payment after its due date, one invoice carried at two amounts |
+| [unitchecks.js](../src/unitchecks.js) | the public check log behind `/checks` and `/checks.json`: one run asks each miner its first example, the log keeps 30 days, and the summary shows checks, answers, times and every miss |
 | [general.js](../src/general.js) | general questions in a miner's subject (what a blanket order is, what pct=50 does, what three nines allows), answered from the published rule when the miner found nothing to check; SEC filing deadlines worked out from stated dates |
 | [paycheck.js](../src/paycheck.js) | 7780: card prefixes, routing numbers, IBANs and SWIFT codes |
 | [paybuild.js](../src/paybuild.js) | 7780: builds the card and routing number lists |
@@ -126,6 +127,7 @@ What every file does, and every web address the server answers. For the question
 | [links-check.js](../scripts/links-check.js) | re-reads the page behind every company link |
 | [register-miner.js](../scripts/register-miner.js) | registers or updates a miner on Telegraph (dry run unless `--send`) |
 | [judge.mjs](../scripts/judge.mjs) | the judge's check, in one command |
+| [unit-check.mjs](../scripts/unit-check.mjs) | one run of the public check log: asks every Part 2 miner one question at the registered address and appends status and time to `data/checks/log.jsonl` (run every ten minutes on the server) |
 | [answer-times.mjs](../scripts/answer-times.mjs) | asks every example question of every miner twice at the public address and prints each miner's median and slowest answer time |
 | [round-scores.mjs](../scripts/round-scores.mjs) | reads Telegraph's own scoring rounds for every miner and prints the mean of the last rounds, how many reached 0.7, how many scored nothing, and the newest round with its rank |
 | [independent-buyers.js](../scripts/independent-buyers.js) | who paid the miner, from public records |
@@ -199,6 +201,7 @@ What every file does, and every web address the server answers. For the question
 | [invoicematch](../test/invoicematch.test.js) | the invoice match |
 | [invoicecases](../test/invoicecases.test.js) | the special invoice questions |
 | [invoicesums](../test/invoicesums.test.js) | deliveries and payments added up, a swap of digits named |
+| [unitchecks](../test/unitchecks.test.js) | a run keeps status, time and whether an answer came; a 200 with no answer is not counted; the log keeps the newest runs; every miss is shown |
 | [general](../test/general.test.js) | general questions answered only when the miner found nothing to check; filing deadlines; a question about an earlier day told from a dated event; payments with credit notes, a double posting, a late payment; freight in an order total, a budget, delivery in days; nines in words; severity by kind of flaw; evidence about an IP address; old TLS versions and a version banner in a server config; a package name its registry does not hold; supplier names with accented letters |
 | [paycheck](../test/paycheck.test.js) | the payment number check |
 | [links](../test/links.test.js) | supplier links |

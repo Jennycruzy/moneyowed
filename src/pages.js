@@ -406,7 +406,7 @@ ${salesSection()}
   // ---------- /miners: ask any Part 2 miner in the browser; the form posts to the same endpoint Telegraph calls
   function minersPage(q = {}) {
     const cur = MINERS.find((m) => String(m.id) === String(q.m)) || MINERS[0], asked = String(q.question || '').slice(0, 4000);
-    return page('Ask the miners', `${phead('<span class="pill">On Telegraph</span>', 'Ask one of eighteen miners', 'Each one answers a single kind of question from a public source, by rules in code. Pick a miner, start from an example or type your own question, and read the answer a Telegraph buyer gets. No key and no wallet.')}
+    return page('Ask the miners', `${phead('<span class="pill">On Telegraph</span>', 'Ask one of eighteen miners', 'Each one answers a single kind of question from a public source, by rules in code. Pick a miner, start from an example or type your own question, and read the answer a Telegraph buyer gets. No key and no wallet. Each one is asked every ten minutes: <a href="/checks">the check log</a>.')}
 <div class="mlab">
   <nav class="mlist" aria-label="Miners">${MINERS.map((m) => `<a href="/miners?m=${m.id}" data-id="${m.id}"${m === cur ? ' aria-current="true"' : ''}><span class="mono">${m.id}</span><span>${esc(m.name)}</span></a>`).join('')}</nav>
   <label class="mpick"><span>Miner</span><select id="m-pick">${MINERS.map((m) => `<option value="${m.id}"${m === cur ? ' selected' : ''}>${m.id} · ${esc(m.name)}</option>`).join('')}</select></label>
@@ -457,5 +457,17 @@ ${salesSection()}
 <script type="module" src="${asset('billpage.js')}"></script>`, { active: 'check', description: 'Check a cloud bill export for SLA credits owed. The file is read in your browser and never uploaded.' });
   }
 
-  return { checkForm, byoForm, renewalForm, renewalPage, pricingPage, checkPage, claimPage, recordPage, evidencePage, sampleInvoice, notFound, errorPage, billPage, minersPage };
+  // The check log: what the ten-minute checks of every miner show, misses included.
+  function checksPage(s) {
+    const when = (x) => (x ? `${x.slice(0, 10)} ${x.slice(11, 16)} UTC` : ''), misses = s.units.flatMap((u) => u.misses.map((m) => ({ ...m, u }))).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 40);
+    if (!s.runs) return page('Check log', `${phead('<span class="pill">On Telegraph</span>', 'Check log', 'Every ten minutes each miner is asked one question through the address registered on Telegraph. The first run has not been recorded on this server.')}`);
+    return page('Check log', `${phead('<span class="pill">On Telegraph</span>', 'Every miner, asked every ten minutes', `One question to each of the ${s.units.length} miners, through the address registered on Telegraph, with the status and the time kept. This is the record from ${esc(when(s.from))} to ${esc(when(s.to))}, read from the log each time the page loads.`)}
+<section class="block"><div class="stats"><div><p class="big mono">${s.answered.toLocaleString('en-US')} / ${s.checks.toLocaleString('en-US')}</p><p>checks answered (${s.answered_pct}%)</p></div><div><p class="big mono">${s.runs.toLocaleString('en-US')}</p><p>runs, one every ten minutes</p></div><div><p class="big mono">${s.runs_with_a_miss}</p><p>runs in which any miner missed</p></div></div>
+<div class="tscroll"><table class="ev-t"><thead><tr><th>Miner</th><th>Endpoint</th><th class="num">Checks</th><th class="num">Answered</th><th class="num">Share</th><th class="num">Usual time</th><th class="num">Slowest</th></tr></thead><tbody>
+${s.units.map((u) => `<tr><td><a href="/miners?m=${u.id}"><span class="mono">${u.id}</span> ${esc(u.name)}</a></td><td class="mono">${esc(u.endpoint)}</td><td class="num mono">${u.checks}</td><td class="num mono">${u.answered}</td><td class="num mono">${u.answered_pct ?? ''}${u.answered_pct == null ? '' : '%'}</td><td class="num mono">${u.median_ms ?? ''}${u.median_ms == null ? '' : ' ms'}</td><td class="num mono">${u.slowest_ms ?? ''}${u.slowest_ms == null ? '' : ' ms'}</td></tr>`).join('\n')}
+</tbody></table></div></section>
+<section class="block"><div class="block-head"><h2>Every miss</h2><p>${misses.length ? 'Newest first, with the status the check received.' : 'None in this record.'}</p></div>${misses.length ? `<div class="tscroll"><table class="ev-t"><thead><tr><th>When</th><th>Miner</th><th class="num">Status</th><th class="num">After</th></tr></thead><tbody>${misses.map((m) => `<tr><td class="mono">${esc(when(m.at))}</td><td><span class="mono">${m.u.id}</span> ${esc(m.u.name)}</td><td class="num mono">${esc(String(m.status))}</td><td class="num mono">${m.ms} ms</td></tr>`).join('')}</tbody></table></div>` : ''}
+<p class="fine">${esc(s.method)} The same figures as JSON: <a href="/checks.json">/checks.json</a>. The script is <a href="https://github.com/Jennycruzy/moneyowed/blob/build/scripts/unit-check.mjs">scripts/unit-check.mjs</a>; run it against this site and it asks the same questions.</p></section>`);
+  }
+  return { checkForm, byoForm, renewalForm, renewalPage, pricingPage, checkPage, claimPage, recordPage, evidencePage, sampleInvoice, notFound, errorPage, billPage, minersPage, checksPage };
 }

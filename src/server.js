@@ -43,6 +43,7 @@ const SIMPLE = { '/miner/cve': ['CVE lookup', answerCve, ['cve_id', 'cve']], '/m
 const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.yaml': 'moneyowed-email-spoof-check.yaml', '/miner-registry.yaml': 'moneyowed-company-register.yaml', '/miner-dns.yaml': 'moneyowed-dns-record.yaml', '/miner-certificate.yaml': 'moneyowed-certificate-check.yaml', '/miner-security.yaml': 'moneyowed-security-review.yaml', '/miner-ip.yaml': 'moneyowed-ip-reputation.yaml', '/miner-link.yaml': 'moneyowed-link-check.yaml', '/miner-invoice.yaml': 'moneyowed-invoice-match.yaml', '/miner-payment.yaml': 'moneyowed-payment-number.yaml' };
 import { answerStated } from './statedcheck.js';
 import { withGeneral, withPast } from './general.js';
+import { readRuns, summary as unitSummary } from './unitchecks.js';
 const UNIT = Object.fromEntries([['sla-terms'], ['links', 'supplier-links'], ['provider', 'provider-record'], ['outages', 'outage-history'], ['filings'], ['vendor', 'vendor-check'], ['sanctions', 'sanctions-check'], ['triage', 'fix-first'], ['cve'], ['email-security'], ['registry'], ['dns'], ['certificate'], ['security-review'], ['ip-reputation'], ['link-check'], ['invoice-match'], ['payment-number']].flatMap(([u, alias]) => [[`/miner/${u}`, u], ...(alias ? [[`/${alias}`, u]] : u === 'sla-terms' || u === 'filings' ? [[`/${u}`, u]] : [])]));
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
@@ -56,6 +57,9 @@ import { answerUptime, answerApiHealth, uptimeView, apiHealthView, uptimeAnswer,
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.resolve(process.env.MONEYOWED_DATA || path.join(ROOT, 'data'));
 const db = openDb(path.join(DATA, 'moneyowed.sqlite'));
+// the public check log, read again at most once a minute
+let checkCache = { at: 0, v: null };
+const checkSummary = () => { if (Date.now() - checkCache.at > 60000) checkCache = { at: Date.now(), v: unitSummary(readRuns(path.join(DATA, 'checks', 'log.jsonl'))) }; return checkCache.v; };
 learnAnswersAs(db.allPurchases(500));
 const DEFAULT_REGIONS = { aws: ['us-east-1', 'eu-west-1'], gcp: ['us-central1', 'europe-west1'], azure: ['East US', 'West Europe'] };
 const REGION_CHOICES = {
@@ -302,6 +306,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && p === '/check') return html(res, 200, pages.checkForm(Object.fromEntries(url.searchParams)));
     if (req.method === 'GET' && p === '/bill') return html(res, 200, pages.billPage());
     if (req.method === 'GET' && p === '/miners') return html(res, 200, pages.minersPage(Object.fromEntries(url.searchParams)));
+    if (req.method === 'GET' && (p === '/checks' || p === '/checks.json')) { const s = checkSummary(); return p === '/checks' ? html(res, 200, pages.checksPage(s)) : json(res, 200, s); }
     if (req.method === 'GET' && p === '/static/bill.js') { res.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'cache-control': 'public, max-age=600' }); return fs.createReadStream(path.join(ROOT, 'src', 'bill.js')).pipe(res); }
     if (req.method === 'GET' && p.startsWith('/static/')) {
       const rel = path.normalize(p.slice('/static/'.length)).replace(/^(\.\.[/\\])+/, '');
