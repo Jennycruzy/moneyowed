@@ -4,22 +4,29 @@ When a company is hit by an outage or a cyber incident, an analyst needs eightee
 
 All eighteen are plain code over public records or the figures in the question, with no language model, so the same facts always get the same answer and every figure can be traced to its source. When the record cannot answer, the answer says so.
 
-**Results in Telegraph's own scoring** (rounds 313 to 319, 30 and 31 December 2026; 1 is the top score):
+**Results in Telegraph's own scoring, over the last twelve scored rounds of each intent** (rounds 297 to 320, up to 31 December 2026). One round is one question to each miner, so the place over twelve rounds says more than any single round. A place counts the miners scored in at least three of those rounds; 1 is the top score:
 
-| Miner | Round | Score |
-|---|---|---|
-| 7716 SEC filings | 319 | 1.0, ranked 1st of 35 |
-| 7764 email spoofing | 319 | 0.8608, ranked 1st of 9 |
-| 7765 company register | 319 | ranked 1st of 21 |
-| 7141 provider record | 319 | ranked 1st of 16 |
-| 7115 SLA terms | 319 | 0.9588, ranked 2nd of 14 |
-| 7116 supplier links | 314 and 319 | 0.9994, ranked 1st, and 0.9998 |
-| 7763 CVE record | 313, 314 and 319 | 1.0 in each |
-| 7771 certificates | 313 and 319 | 1.0 in both |
-| 7770 DNS | 313 | 1.0 |
-| 7780 payment number | 314 | 0.9999 |
-| 7775 security review | 314 | 0.9901 |
-| 7777 link check | 319 | 0.9561, ranked 5th of 26 |
+| Miner | Place on its intent | Rounds scored | Mean score | Best round |
+|---|---|---|---|---|
+| 7771 certificates | 1st of 56, level with 34 others | 6 | 1.00 | 1.0 in all 6 |
+| 7763 CVE record | 1st of 50, level with 41 others | 9 | 1.00 | 1.0 in all 9 |
+| 7764 email spoofing | 1st of 41 | 12 | 0.71 | 0.9205 in round 311, ranked 2nd of 19 |
+| 7765 company register | 2nd of 40 | 12 | 0.47 | 0.5935 in round 309, ranked 5th of 36 |
+| 7115 SLA terms | 2nd of 25 | 12 | 0.48 | 0.9619 in round 314, ranked 3rd of 23 |
+| 7716 SEC filings | 3rd of 36 | 12 | 0.39 | 1.0 in round 319, ranked 1st of 35 |
+| 7141 provider record | 3rd of 15 | 12 | 0.37 | 0.6014 in round 319, ranked 1st of 16 |
+| 7116 supplier links | 4th of 16 | 12 | 0.45 | 0.9998 in round 319, ranked 3rd of 8 |
+| 7142 outage history | 4th of 15 | 12 | 0.17 | 0.5 in round 320, ranked 4th of 16 |
+| 7778 invoice match | 5th of 19 | 6 | 0.17 | 0.5 in round 319 |
+| 7723 vendor check | 7th of 24 | 6 | 0.17 | 0.9946 in round 320, ranked 4th of 25 |
+| 7780 payment number | 8th of 15 | 12 | 0.62 | 1.0 in round 310, ranked 1st of 13 |
+| 7762 fix first | 9th of 38 | 12 | 0.22 | 0.9961 in round 318, ranked 2nd of 38 |
+| 7777 link check | 12th of 26 | 12 | 0.54 | 0.9574 in round 314 |
+| 7770 DNS | 16th of 44 | 12 | 0.71 | 1.0 in round 313, ranked 5th of 44 |
+| 7775 security review | 19th of 29 | 10 | 0.18 | 0.9901 in round 314 |
+| 7761 sanctions | 23rd of 46 | 12 | 0.45 | 0.6465 in round 315, ranked 1st of 44 |
+
+Three of the seventeen are first on their intent, two of them level with others at a full score, and ten are in the first five. Read 2026-12-31 17:18 UTC with `node scripts/intent-places.mjs 12`; the figures are in [intent-places-31dec.json](../evidence/telegraph/intent-places-31dec.json). Each round's question is replayed against the live answer afterwards, and a fault found that way is fixed and tested the same day: the vendor check went from 0 to 0.9946 in round 320 that way.
 
 Scores for every round are public: `https://devnode.telegraphprotocol.com/scores?miner=<slug>&intent=<intent>&limit=100`.
 
@@ -521,6 +528,17 @@ The same holds when the facts come as plain sentences. Each row below is worked 
 | Several deliveries, several payments, one invoice at two amounts in two records | what to pay and what to hold, what is still owed, and a swap of two digits named as a typing slip | 7778 |
 | A receipt with gross and net weight | packaging billed as goods, in money | 7778 |
 | Order lines, a stated total and an approval limit | every line multiplied out, the total checked, the limit applied to the right total | 7116 |
+| Two or more orders with their amounts, an approval limit for each order and a ceiling with what is already used | the orders added up against the limit (a split order) and against what the ceiling still leaves, with the amount over each | 7116 |
+| An order between two companies of one group at cost plus a percentage | the cost base and the mark-up the total implies, and the internal records that have to confirm it | 7116 |
+| An invoice in another currency with a booking rate and a payment rate | every stated conversion recomputed, the realised exchange gain or loss, and the ledger postings | 7778 |
+| A certified amount, a tax rate and the payer's deductions (retention, advance recovery, tax withheld) | each deduction in money and the net amount paid out, in the number format of the question | 7778 |
+| A subscription total, its term, the day it was switched on and the day billing starts | the monthly charge, the months billed without service, and the corrected schedule by year | 7778 |
+| A list of findings "inside" one named system, one of them filed under a phone system | the order by exploitation and score, with the finding that cannot run on that system put last until it is confirmed | 7762 |
+| Code that makes a token or password with an ordinary random generator | predictable randomness, named as the weakness, with how an attacker uses it and the fix | 7775 |
+| "Does its DMARC record actually stop forged mail?" | yes, partly or no, from what the published policy asks receivers to do | 7764 |
+| A company name that is not listed but opens like the companies of one designated group | no match, with the listed names of that group and the ownership check to make before clearing | 7761 |
+| A published test card number, or one of Google's Safe Browsing test pages | the number or page named as a test entry, so a "valid" or "listed" result is not taken for a live account or a real threat | 7780, 7777 |
+| A request for the TLS or connection time of an address | name lookup, TCP connection and TLS handshake in milliseconds, with the address answered | 7141 |
 | Who raised an order and who approved it, with the policy threshold | self-approval above the threshold is not a valid approval | 7116 |
 | A supplier's legal name and the holder of the bank account | a payee that is not the supplier fails the check, however similar the name | 7723 |
 | A CVSS vector by itself | its base score by the published formula, what each part says, and how soon to act | 7762 |
