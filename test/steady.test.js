@@ -80,7 +80,8 @@ test('the evidence row says Steady checked the payment', () => {
   assert.equal(steadyLine({ verdict: null, error: 'x' }), 'not checked by Steady (Steady could not be reached)');
 });
 
-import { buySecondOpinions, SECOND_OPINION_MINERS } from '../src/evidence.js';
+import { buySecondOpinions, rankedPicks } from '../src/evidence.js';
+const SECOND_OPINION_MINERS = ['7410311', '20260828'];
 const RESULT = { vendor: 'bitbucket', vendor_name: 'Bitbucket', period: '2026-11', period_start: '2026-11-01T00:00:00Z', period_end: '2026-12-01T00:00:00Z', regions: [], services: [{ service: 'Bitbucket', credit_pct: 10, threshold_pct: 99.9, uptime_pct: 99.3618 }] };
 
 test('second opinions: routing first, then the direct picks at the same time, never paying the routed miner twice', async () => {
@@ -92,7 +93,7 @@ test('second opinions: routing first, then the direct picks at the same time, ne
     return { miner_id: minerId ?? routed, status: 200, paid: true, cost_usd: 0.01, answer: { uptime_pct: 99.3618, compliant: false } };
   } };
   const t = Date.now();
-  const r = await buySecondOpinions(tg, RESULT, { bucket: 'b', ownMinerId: '6198' });
+  const r = await buySecondOpinions(tg, RESULT, { bucket: 'b', ownMinerId: '6198', picks: SECOND_OPINION_MINERS.map((id) => ({ id })) });
   assert.equal(log[0], null, 'routing first');
   assert.ok(!log.slice(1).includes(routed), 'routed miner not bought again');
   assert.equal(r.opinions.find((o) => o.label === `direct pick ${routed}`).skipped.startsWith('Telegraph routing already bought'), true);
@@ -109,4 +110,29 @@ test('asks paid at the same time cannot pass the daily limit together', async ()
   assert.equal(out.filter((o) => o.status === 'fulfilled' && o.value.paid).length, 2);
   assert.match(out.find((o) => o.status === 'rejected').reason.message, /daily limit for this user reached/);
   assert.equal(tg.pending.length, 0, 'nothing left counted as under way');
+});
+
+test('second opinions without a fixed list: the best-ranked miners that are not ours, the next one down when a miner cannot be reached or was already paid', async () => {
+  const board = { intents: { SLA_COMPLIANCE_GENERAL: [
+    { miner_slug: 'alpha', score: 0.9, rank: 1, activation_status: 'active' }, { miner_slug: 'gone', score: 0.8, rank: 2, activation_status: 'active' },
+    { miner_slug: 'moneyowed-sla-terms', score: 0.7, rank: 3, activation_status: 'active' }, { miner_slug: 'paused', score: 0.6, rank: 4, activation_status: 'inactive' },
+    { miner_slug: 'beta', score: 0.5, rank: 5, activation_status: 'active' }, { miner_slug: 'zero', score: 0, rank: 6, activation_status: 'active' }, { miner_slug: 'gamma', score: 0.4, rank: 7, activation_status: 'active' }] } };
+  const list = await rankedPicks({ fetchImpl: async () => ({ json: async () => board }), now: 5e12 });
+  assert.deepEqual(list.map((x) => x.id), ['alpha', 'gone', 'beta', 'gamma'], 'ours, the inactive one and the one scoring nothing are left out');
+  const ids = { alpha: '11', beta: '22', gamma: '33' }, log = [];
+  const tg = { ask: async (q, { minerId }) => { log.push(minerId);
+    if (minerId === 'gone') return { miner_id: 'gone', status: 503, paid: false, cost_usd: 0, error: 'could not route this question now, try again later' };
+    return { miner_id: minerId === null ? '11' : ids[minerId] ?? minerId, status: 200, paid: true, cost_usd: 0.01, answer: { uptime_pct: 99.3618, compliant: false } }; } };
+  const rank = async () => list;
+  const a = await buySecondOpinions(tg, RESULT, { bucket: 'b', ownMinerId: '6198', rank });
+  assert.deepEqual(a.opinions.map((o) => o.label), ['Telegraph routing (auto)', 'ranked 1 on Telegraph for SLA answers', 'ranked 5 on Telegraph for SLA answers', 'our scoped SLA miner (disclosed: run by the same team)'], 'the miner that could not be reached gives way to the next');
+  assert.ok(a.opinions.every((o) => !o.error && !o.skipped));
+  // alpha is now known to answer as 11, the miner routing paid: it is not bought again, and the two rows are other miners
+  log.length = 0;
+  const b = await buySecondOpinions(tg, RESULT, { bucket: 'b', ownMinerId: '6198', rank });
+  assert.ok(!log.includes('alpha'), 'the routed miner is not paid twice under its name');
+  assert.deepEqual(b.opinions.map((o) => o.label), ['Telegraph routing (auto)', 'ranked 5 on Telegraph for SLA answers', 'ranked 7 on Telegraph for SLA answers', 'our scoped SLA miner (disclosed: run by the same team)']);
+  // nothing ranked: routing and our own miner still answer
+  const c = await buySecondOpinions(tg, RESULT, { bucket: 'b', ownMinerId: '6198', rank: async () => [] });
+  assert.deepEqual(c.opinions.map((o) => o.label), ['Telegraph routing (auto)', 'our scoped SLA miner (disclosed: run by the same team)']);
 });

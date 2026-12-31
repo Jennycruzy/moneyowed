@@ -581,7 +581,7 @@ A source that does not answer is named in the reply. It is never read as "no" or
 
 The slower ones wait on a live source: SEC EDGAR, a national register, or the certificate handshake with the site in question. Rerun it with `node scripts/answer-times.mjs`; the figures above are in [answer-times-31dec.json](../evidence/telegraph/answer-times-31dec.json).
 
-**Serving.** All eighteen run in one Node process on one small server, beside the site. It held between 280 and 400 MB of memory on the day of the measurement. No answer calls a language model and no source needs a paid key, so an answer costs no fee to anyone but the server's fixed rent: the price is the same for a one-line question and for a pasted invoice. Stored sources are refreshed on a schedule ([the table above](#where-each-miner-reads-its-facts)), so a burst of questions does not turn into a burst of requests to a publisher.
+**Serving.** All eighteen run in one Node process on one small server, beside the site. It stayed under 500 MB of memory through the day of the measurement, with three clients asking every miner at once. No answer calls a language model and no source needs a paid key, so an answer costs no fee to anyone but the server's fixed rent: the price is the same for a one-line question and for a pasted invoice. Stored sources are refreshed on a schedule ([the table above](#where-each-miner-reads-its-facts)), so a burst of questions does not turn into a burst of requests to a publisher.
 
 **Staying up.** The process is restarted by the system if it stops, and a check every ten minutes asks the public address and the local port and logs the result.
 
