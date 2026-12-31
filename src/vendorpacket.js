@@ -36,8 +36,8 @@ export function readPacket(text) {
 export function packetCheck(text, { now = new Date() } = {}) {
   const p = readPacket(text); if (!p || !p.legal) return null;
   const on = p.snapshot || now.toISOString().slice(0, 10), C = [], add = (check, result, say) => C.push({ check, result, detail: say }), notes = [];
-  // tax number
-  if (!p.tax) add('tax number', 'not_evidenced', 'no tax number is in the packet'); else { add('tax number', 'pass', `${p.tax.label} ${p.tax.value} is on file`); const f = taxForm(p.tax.value, p.tax.label, p.country); if (f) notes.push(f); }
+  // tax number: one that breaks its own form or check character cannot be valid, whatever a register would say
+  if (!p.tax) add('tax number', 'not_evidenced', 'no tax number is in the packet'); else { const f = taxForm(p.tax.value, p.tax.label, p.country); if (f) add('tax number', 'fail', `${f}, so it cannot be a valid number as written: a mistyped or made-up identifier`); else add('tax number', 'pass', `${p.tax.label} ${p.tax.value} is on file`); }
   // bank account: the holder named by the bank against the legal name
   if (p.iban && !ibanOk(p.iban)) add('bank account', 'fail', `IBAN ${p.iban} fails its own check digits, so it is mistyped or made up`);
   else if (!p.holder) add('bank account', p.iban || p.account ? 'not_evidenced' : 'not_evidenced', p.iban || p.account ? 'an account is given but no bank confirmation of who holds it' : 'no bank account or holder is in the packet');
@@ -55,9 +55,9 @@ export function packetCheck(text, { now = new Date() } = {}) {
     add('sanctions', clear ? 'pass' : 'fail', clear ? `screening${p.screenDate ? ` of ${p.screenDate}` : ''}: ${v.replace(/\.$/, '')}` : `screening${p.screenDate ? ` of ${p.screenDate}` : ''} reports: ${v.replace(/\.$/, '')}`);
     if (clear && p.screenDate && p.snapshot && p.screenDate < p.snapshot) notes.push(`the screening is dated ${p.screenDate}, ${Math.round((Date.parse(p.snapshot) - Date.parse(p.screenDate)) / 864e5)} days before the snapshot`); }
   const fail = C.filter((c) => c.result === 'fail'), open = C.filter((c) => c.result === 'not_evidenced'), ok = C.filter((c) => c.result === 'pass'), bad = [...fail, ...open];
-  const lead = bad.length ? `COMBINED RESULT: FAIL for ${p.legal}. Failing check${bad.length > 1 ? 's' : ''}: ${bad.map((c) => `${c.check} (${c.detail})`).join('; ')}.` : `COMBINED RESULT: PASS for ${p.legal}: all five checks are evidenced in the packet and none fails.`;
+  const lead = fail.length && open.length ? `COMBINED RESULT: FAIL for ${p.legal}. Failing check${fail.length > 1 ? 's' : ''}: ${fail.map((c) => `${c.check} (${c.detail})`).join('; ')}. Not evidenced: ${open.map((c) => `${c.check} (${c.detail})`).join('; ')}.` : bad.length ? `COMBINED RESULT: FAIL for ${p.legal}. Failing check${bad.length > 1 ? 's' : ''}: ${bad.map((c) => `${c.check} (${c.detail})`).join('; ')}.` : `COMBINED RESULT: PASS for ${p.legal}: all five checks are evidenced in the packet and none fails.`;
   const answer = `${lead}${ok.length ? ` ${bad.length ? 'Passed' : 'Evidence'}: ${ok.map((c) => `${c.check}: ${c.detail}`).join('; ')}.` : ''}${notes.length ? ` To confirm before paying: ${notes.join('; ')}.` : ''}${p.policy ? ' The packet\'s own policy was applied (name endings such as Ltd and Limited count as equal; a certificate is good through its expiry date; any sanctions hit holds the supplier).' : ''} Judged on the packet as written in the question; no register, bank or list was read for it.`;
-  return { vendor: p.legal, vat_number: p.tax?.value || null, valid: null, registered_name: p.regName, registered_address: null, status: bad.length ? 'packet_fail' : 'packet_pass', verified: !bad.length, failing_checks: bad.map((c) => c.check), checks: C, cautions: notes, answer };
+  return { vendor: p.legal, vat_number: p.tax?.value || null, valid: C.some((c) => c.check === 'tax number' && c.result === 'fail') ? false : null, registered_name: p.regName, registered_address: null, status: bad.length ? 'packet_fail' : 'packet_pass', verified: !bad.length, failing_checks: bad.map((c) => c.check), checks: C, cautions: notes, answer };
 }
 
 // which of two names goes on the contract

@@ -19,10 +19,14 @@ test('fields are read whatever their order, and a label with a colon inside it s
   const p = readPacket('Vendor packet: - Legal name: Orchard Chemicals Ltd - Country: India - Snapshot date: 2026-11-23 - ISO 9001:2015 certificate: QMS-2025-18737 - Issued: 2025-03-30 - Bank IFSC: YTKH0586085 - Account number: 992571965440 - Tax ID (GSTIN): 24MBNCA7209F1Z0 - Bank confirmation account holder: Orchard Chemicals Ltd - Expires: 2028-03-29 - CIN: L38913NT2006PTC346494 - Sanctions screening (2026-11-16): no hits on OFAC SDN, EU consolidated or UN lists - Policy: any sanctions hit holds the supplier.');
   assert.equal(p.iso.label, 'ISO 9001:2015 certificate'); assert.equal(p.expires, '2028-03-29'); assert.equal(p.holder, 'Orchard Chemicals Ltd'); assert.equal(p.regNo.label, 'CIN'); assert.equal(p.screenDate, '2026-11-16');
 });
-test('a tax number in the wrong form is reported as a thing to confirm, with the reason', () => {
+test('a tax number in the wrong form or with a wrong check character fails the tax check, with the reason', () => {
   assert.match(taxForm('DE04220716', 'Tax ID (VAT)'), /not in the form of a DE VAT number \(DE and 9 digits\); it has 8/);
   assert.match(taxForm('24MBNCA7209F1Z0', 'Tax ID (GSTIN)'), /should end in E, not 0/); assert.equal(taxForm('24MBNCA7209F1ZE', 'Tax ID (GSTIN)'), null); assert.equal(taxForm('DE136695976', 'VAT'), null);
-  assert.match(packetCheck(P({ vat: 'DE04220716' })).answer, /To confirm before paying: VAT number DE04220716/);
+  const a = packetCheck(P({ vat: 'DE04220716' })); assert.equal(a.status, 'packet_fail'); assert.deepEqual(a.failing_checks, ['tax number']); assert.match(a.answer, /^COMBINED RESULT: FAIL for Brightwell Tools Limited\. Failing check: tax number \(VAT number DE04220716 is not in the form of a DE VAT number/);
+  const b = packetCheck('Does Orchard Chemicals Ltd pass all onboarding checks? Vendor packet: - Legal name: Orchard Chemicals Ltd - Country: India - Snapshot date: 2026-11-23 - ISO 9001:2015 certificate: QMS-2025-18737 - Issued: 2025-03-30 - Bank IFSC: YTKH0586085 - Account number: 992571965440 - Tax ID (GSTIN): 24MBNCA7209F1Z0 - Bank confirmation account holder: Orchard Chemicals Ltd - Expires: 2028-03-29 - CIN: L38913NT2006PTC346494 - Sanctions screening (2026-11-16): no hits on OFAC SDN, EU consolidated or UN lists - Policy: any sanctions hit holds the supplier.');
+  assert.deepEqual(b.failing_checks, ['tax number', 'registration']); assert.match(b.answer, /Failing check: tax number \(the check character of GSTIN 24MBNCA7209F1Z0 does not compute \(it should end in E, not 0\), so it cannot be a valid number as written[^.]*\)\. Not evidenced: registration \(CIN /);
+  // a well-formed number still passes
+  assert.equal(packetCheck(P({ vat: 'GB195225354' })).status, 'packet_pass'); assert.equal(packetCheck(P({ vat: 'DE136695976' })).status, 'packet_pass');
 });
 test('no packet, no packet answer; and the legal name is the one for the contract', () => {
   assert.equal(packetCheck('Quick vendor check before payment. Assess Aurora Wholesale Limited: are the tax and bank identifiers valid?'), null);
@@ -42,4 +46,8 @@ test('who keeps a kind of company or tax number is answered when no number is gi
   // a number to check, or a question about one company, goes to the checks themselves
   assert.equal(whichRegister('Verify CNPJ 11.222.333/0001-81 for Acme Ltda. Which registry says it is active?'), null);
   assert.equal(whichRegister('Is Acme Ltd a real company?'), null); assert.equal(whichRegister("What is our supplier's VAT number?"), null);
+});
+
+test('the valid field is false only when the tax number breaks its own form', () => {
+  assert.equal(packetCheck(P({ vat: 'DE04220716' })).valid, false); assert.equal(packetCheck(P()).valid, null); assert.equal(packetCheck(P({ holder: 'Other Co' })).valid, null);
 });
