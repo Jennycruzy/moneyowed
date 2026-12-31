@@ -3,7 +3,7 @@
 // Australian federal contract register, and the US and UN sanctions lists. Every check ends as passed, failed, or not
 // checked with the reason. Nothing is estimated, a name match is never called proof, and "not checked" is never "clear".
 import fs from 'node:fs';
-import { packetCheck, nameQuestion, whichRegister } from './vendorpacket.js';
+import { packetCheck, nameQuestion, whichRegister, taxForm } from './vendorpacket.js';
 import path from 'node:path';
 import { answerRegistry } from './registry.js';
 import { findCompany } from './filings.js';
@@ -34,7 +34,7 @@ const EU = 'AT|BE|BG|CY|CZ|DE|DK|EE|EL|GR|ES|FI|FR|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL
 
 // ---- what the question gives
 const LAND = { AU: /\b(?:Australian?|Pty)\b/i, US: /\b(?:United States|USA|U\.S\.|US|Delaware|California|New York|Texas)\b/, GB: /\b(?:United Kingdom|UK|England|Scotland|Wales|British)\b/i, DE: /\b(?:Germany|German|GmbH)\b/i, FR: /\b(?:France|French|SARL)\b/i, IE: /\b(?:Ireland|Irish)\b/i, NL: /\b(?:Netherlands|Dutch|B\.?V\.?)\b/, ES: /\b(?:Spain|Spanish)\b/i, IT: /\b(?:Italy|Italian|S\.?r\.?l\.?|S\.p\.A\.?)\b/, SE: /\b(?:Sweden|Swedish)\b/i, SG: /\b(?:Singapore|Pte)\b/i, IN: /\b(?:India|Indian|Pvt)\b/i, CA: /\b(?:Canada|Canadian)\b/i, JP: /\b(?:Japan|Japanese)\b/i, CH: /\b(?:Switzerland|Swiss)\b/i, PL: /\b(?:Poland|Polish)\b/i };
-const NAME = "((?!(?:VAT|ABN|ACN|EIN|LEI|IBAN|TIN|GST|ISO|SOC|OFAC|Tax|ID|This|That|The|Our|A|An|[A-Z]{2}[0-9]{6,})\\b)(?:[A-Z0-9][\\w&.'’-]*)(?:\\s+(?:(?:of|and|&|de|for|the)\\s+)?[A-Z0-9(][\\w&.'’()-]*){0,7})";
+const NAME = "((?!(?:VAT|ABN|ACN|EIN|LEI|IBAN|TIN|GST|ISO|SOC|OFAC|Tax|ID|This|That|The|Our|A|An|[A-Z]{2}[0-9]{6,})\\b)(?:[A-Z0-9À-ɏ][\\wÀ-ɏ&.'’-]*)(?:\\s+(?:(?:of|and|&|de|for|the)\\s+)?[A-Z0-9À-ɏ(][\\wÀ-ɏ&.'’()-]*(?:\\/[A-Z]\\b)?){0,7})";
 const trim = (s) => String(s || '').replace(/\s*\((?=[^)]*(?:\d|\b(?:VAT|ABN|ACN|EIN|LEI|IBAN|TIN|Tax|CIK|ID)\b)).*$/, '').replace(/\s+(?:VAT|ABN|ACN|EIN|LEI|IBAN|TIN|Tax|with|before|for|has|have|is|registered|Check|Verify|Does|Is|OFAC|ISO|SOC|Vendor)\b.*$/, '').replace(/[\s.,;:'’]+$/, (m) => (/\.$/.test(m) ? '' : '')).trim();
 export function readVendor(q = {}) {
   const text = String(q.question || q.query || q.prompt || '').replace(/[‐-―]/g, '-').replace(/\s+/g, ' ').trim().slice(0, 4000), given = (x) => { const s = String(x ?? '').trim(); return s && !/^(?:n\/?a|none|null|unknown|not provided|-)$/i.test(s) ? s : ''; }, vatIn = given(q.vat_number), t = `${text}${vatIn && !text.replace(/\s/g, '').includes(vatIn.replace(/\s/g, '')) ? ` | tax number ${vatIn}` : ''}`;
@@ -132,7 +132,9 @@ export async function answerVendor(q = {}, { fetcher, sanctions, supplier, regis
         add('tax number', 'not_checked', `ABN ${v.abn} has correct check digits, but whether it is issued and to whom is not confirmed: it is not on the federal contract notices held here`);
       } else if (v.ein) add('tax number', 'pending', '', { ein: v.ein });
       else if (v.acn) { if (!acnOk(v.acn)) { taxValid = false; add('tax number', 'failed', `ACN ${v.acn} fails its own check digit, so it cannot be a real ACN`); } else add('tax number', 'not_checked', `ACN ${v.acn} has a correct check digit; whether it is registered is not confirmed here`); }
-      else add('tax number', 'not_checked', 'no tax number is given');
+      else { // a number was written, but in no form a tax office issues: "VAT DE12345"
+        const cand = String(q.vat_number || q.vat || q.tax_id || '').trim() || (/\b(?:VAT|tax)\s*(?:reg(?:istration)?\s*)?(?:number|no\.?|id)?\s*[:#]?\s*((?:AT|BE|BG|CY|CZ|DE|DK|EE|EL|ES|FI|FR|GB|HR|HU|IE|IT|LT|LU|LV|MT|NL|PL|PT|RO|SE|SI|SK)\s?[0-9A-Z]{2,14})\b/.exec(v.text || '') || [])[1] || '', bad = cand ? taxForm(cand, 'VAT') : null;
+        if (bad) { taxValid = false; add('tax number', 'failed', `${bad}, so it cannot be a valid number as written`); } else add('tax number', 'not_checked', 'no tax number is given'); }
     })(),
     (async () => { // ---- legal registration
       if (v.lei && !leiOk(v.lei)) return add('registration', 'failed', `LEI ${v.lei} fails its own check digits`);

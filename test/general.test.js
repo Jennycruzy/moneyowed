@@ -1,0 +1,107 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generalAnswer, withGeneral, withPast, pastAsk, filingDeadline, targetsIn } from '../src/general.js';
+import { sumCase } from '../src/invoicesums.js';
+import { deliveryOnTime, orderSums } from '../src/poterms.js';
+import { readQuestion } from '../src/slaterms.js';
+import { statedCert } from '../src/dnscert.js';
+import { usual } from '../src/triage.js';
+import { stated } from '../src/ipcheck.js';
+
+const now = new Date('2026-12-31T12:00:00Z');
+
+test('a general question in a miner\'s subject gets a fixed answer', () => {
+  assert.match(generalAnswer('links', 'What is a blanket purchase order?'), /one standing order with a supplier/);
+  assert.match(generalAnswer('email-security', 'What does pct=50 do in a DMARC record?'), /pct=50 applies it to half/);
+  assert.match(generalAnswer('sanctions', 'How does the OFAC 50 percent rule work?'), /owned 50% or more/);
+  assert.match(generalAnswer('certificate', 'Does an EV certificate make a site safer than DV?'), /EV does not make a site safer/);
+  assert.match(generalAnswer('payment-number', 'Do US banks use IBAN or SWIFT?'), /US banks do not issue IBANs/);
+  assert.match(generalAnswer('registry', 'Where are Delaware companies registered and are directors public?'), /Delaware Division of Corporations/);
+  assert.match(generalAnswer('provider', 'Should I use ping or an HTTP check for uptime?'), /monitor a web server with an HTTP or HTTPS request/);
+  // two questions in one are both answered
+  const two = generalAnswer('links', 'What should I check before approving a purchase order, and what is a blanket purchase order?'); assert.match(two, /Before approving a purchase order/); assert.match(two, /standing order/);
+});
+test('it is used only when the miner found nothing to check, and never for another subject', () => {
+  assert.equal(generalAnswer('dns', 'What is a blanket purchase order?'), null);
+  assert.equal(generalAnswer('links', 'PO-1 for USD 500 to Acme, approve'), null);
+  const found = { status: 'found', answer: 'TESCO PLC: ACTIVE. Registration number 00445790.' }; assert.equal(withGeneral('registry', 'Which register holds Tesco PLC?', found), found);
+  const empty = { status: 'company_missing', answer: 'NOT LOOKED UP: the question names no company, company number or LEI, so there is no register record to read.' };
+  assert.match(withGeneral('registry', 'Which register holds Delaware corporations?', empty).answer, /Delaware/); assert.equal(withGeneral('registry', 'Look it up please', empty), empty);
+});
+test('what an uptime target allows is worked out', () => {
+  assert.deepEqual(targetsIn('three nines against 99.95%').map((x) => x.pct), [99.9, 99.95]);
+  const a = generalAnswer('sla-terms', "How much downtime per year does 'three nines' allow, and how does that compare with 99.95%?"); assert.match(a, /525\.6 min/); assert.match(a, /262\.8 min/); assert.match(a, /99\.95% allows half what 99\.9% allows/);
+  assert.match(generalAnswer('sla-terms', 'How many minutes of downtime does 99.99% allow in a month?'), /4 min 19 s of downtime in a 30-day month \(4\.32 min\)/);
+});
+test('SEC filing deadlines are counted from the dates in the question', () => {
+  assert.match(filingDeadline('The fiscal quarter ended on 30 September 2026 and the company is a large accelerated filer. It filed its 10-Q on 12 November 2026. Was the filing on time?'), /^LATE: filed 12 November 2026, 3 days after the deadline of 9 November 2026/);
+  assert.match(filingDeadline('Fiscal year ended 31 December 2025. A non-accelerated filer filed its 10-K on 20 March 2026. On time?'), /^ON TIME: filed 20 March 2026, 11 days before the deadline of 31 March 2026/);
+  // day 60 after 31 December 2025 is Sunday 1 March 2026: the deadline moves to Monday
+  assert.match(filingDeadline('Year ended 31 December 2025, large accelerated filer. When is the 10-K due?'), /^DEADLINE: 2 March 2026\..*Day 60 is Sunday, 1 March 2026/);
+  assert.equal(filingDeadline('Has Tesla filed its latest 10-Q?'), null);
+});
+test('a question about an earlier day is recognised; a date that only dates an event is not', () => {
+  assert.equal(pastAsk('Was Oleg Deripaska on the OFAC SDN list as of 1 January 2019?', now).iso, '2019-01-01');
+  assert.equal(pastAsk('What was the A record of github.com on 1 June 2020?', now).say, '1 June 2020');
+  assert.equal(pastAsk('Did yahoo.com have a DMARC policy of p=reject in April 2014?', now).say, 'April 2014');
+  assert.equal(pastAsk('On 9 December 2021, before Log4Shell was known to be exploited, how would CVE-2021-44228 have ranked?', now).iso, '2021-12-09');
+  assert.equal(pastAsk('On 3 March 2026 203.0.113.45 made 1,200 failed SSH logins in 10 minutes. Risk?', now), null);
+  assert.equal(pastAsk('The certificate of example.com expires on 1 March 2027. Is it valid?', now), null);
+  assert.equal(pastAsk('Is github.com signed with DNSSEC?', now), null);
+  const b = withPast('dns', 'What was the A record of github.com on 1 June 2020?', { status: 'found', answer: 'github.com: A: YES, 1 record.' }, now); assert.match(b.answer, /^NOT KNOWN FOR 1 JUNE 2020: DNS keeps no history/); assert.match(b.answer, /today's record, read 2026-12-31\. github\.com: A: YES/);
+  const r = withPast('registry', 'Was Carillion plc an active company on 1 January 2018?', { status: 'found', legal_name: 'CARILLION PLC', incorporated: '1999-05-28', active: false, company_status: 'liquidation', answer: 'CARILLION PLC: NOT ACTIVE.' }, now); assert.match(r.answer, /^ON 1 JANUARY 2018: ON THE REGISTER, STATUS THAT DAY NOT CONFIRMED/);
+});
+test('invoices: payments and credit notes summed, a double posting, a late payment', () => {
+  assert.match(sumCase('Invoice total is EUR 8,420.00. The ledger shows payments of EUR 4,000.00 on 3 March and EUR 4,240.00 on 17 March against it. Is it reconciled?').answer, /^EUR 180\.00 IS STILL OUTSTANDING/);
+  const c = sumCase('Invoice INV-88 is for GBP 6,000.00. The ledger shows a payment of GBP 6,250.00 and a credit note of GBP 250.00 issued by the supplier. Does it tie out?'); assert.match(c.answer, /^DOES NOT TIE OUT: OVERPAID BY GBP 500\.00/); assert.equal(c.discrepancy, 500);
+  assert.match(sumCase('Invoice INV-9 for USD 1,000.00. We paid USD 900.00 and hold a credit note of USD 100.00. Does it tie out?').answer, /^TIES OUT/);
+  const d = sumCase('The ledger has invoice INV-7781 for $2,310.00 posted on 2 May and posted again on 9 May. The vendor sent only one invoice. What is wrong and by how much?'); assert.match(d.answer, /^DUPLICATE POSTING: THE LEDGER IS OVERSTATED BY USD 2,310\.00\. INV-7781 for USD 2,310\.00 is in the ledger twice \(2 May and 9 May\)/);
+  const l = sumCase('Invoice dated 14 January 2025 for $12,000 on net 30 terms. It was paid in full on 20 February 2025. Was it paid late, and does it reconcile?'); assert.match(l.answer, /^PAID LATE BY 7 DAYS\. Net 30 from the invoice date of 14 January 2025 gives a due date of 13 February 2025/); assert.equal(l.reconciled, true);
+  assert.match(sumCase('Invoice dated 1 March 2026 for EUR 900, net 45. Paid EUR 900 on 10 April 2026. Late?').answer, /^PAID ON TIME/);
+  // a three-way match is left to the line-by-line check
+  assert.equal(sumCase('Invoice: 100 units at $12.50. PO: 100 units at $12.00. Receipt: 95 units. We paid $1,250. Does it reconcile?'), null);
+});
+test('purchase orders: charges added to the total, a budget, delivery within a number of days', () => {
+  const a = orderSums('PO-3310 orders 250 office chairs at AUD 189.00 each plus AUD 1,200 freight, and states a total of AUD 48,450. The budget left on the cost centre is AUD 48,000. Is the total right and can it be approved?'); assert.match(a.answer, /^THE TOTAL IS RIGHT: 250 × AUD 189\.00 = AUD 47,250\.00; AUD 47,250\.00 \+ AUD 1,200\.00 freight = AUD 48,450\.00/); assert.match(a.answer, /Against the budget of AUD 48,000\.00: over it by AUD 450\.00/); assert.equal(a.verified, false);
+  assert.match(orderSums('PO-4402: 30 monitors at USD 220 each and USD 150 shipping, total shown USD 6,900. Is the total correct?').answer, /^THE TOTAL IS WRONG: it should be USD 6,750\.00/);
+  assert.match(deliveryOnTime('PO-8841 was raised on 3 March 2026 and requires delivery within 45 days. The goods arrived on 20 April 2026. Was delivery on time?').answer, /^NO: DELIVERED 3 DAYS LATE\. 3 March 2026 \+ 45 days = Friday, 17 April 2026/);
+  assert.match(deliveryOnTime('Order placed 2026-06-01, delivery within 10 business days. Goods delivered on 2026-06-15. On time?').answer, /^YES: DELIVERED ON TIME/);
+  assert.equal(deliveryOnTime('PO-1 for USD 500 dated 3 March 2026. Approve?'), null);
+});
+test('SLA: nines in words, a second clock range, excluded minutes inside the downtime', () => {
+  const a = readQuestion('so basically vendor swears four nines, yeah? thing fell over from 02:14 to 02:21 UTC on the 3rd and again 14:50-14:58 on the 19th, march 2025. they in breach or nah', {}, now); assert.deepEqual(a.facts.down.map((d) => d.minutes), [7, 8]);
+  const b = readQuestion('A storage service had three outages in April 2025: 12 minutes, 7 minutes and 9 minutes. 6 of those minutes fell inside an announced maintenance window that the contract excludes. The target is 99.95% for the month. Compliant?', {}, now); assert.equal(b.facts.maint[0].minutes, 6); assert.equal(b.facts.maint[0].inside, true);
+  // support hours are not downtime
+  assert.deepEqual(readQuestion('Support is staffed 09:00-17:00. Uptime target 99.9%, measured 99.95% in May 2026. Met?', {}, now).facts.down, []);
+});
+test('certificate dates given as a span; severity by kind of flaw; evidence about an IP address', () => {
+  assert.match(statedCert('A certificate is valid from 10 October 2026 to 8 January 2027. Today is 31 December 2026. Is it still valid and how many days are left?', now).answer, /^IN DATE: it ends on 8 January 2027, 8 days after 31 December 2026/);
+  assert.equal(usual('unauthenticated SQL injection on the public checkout page').score, 9.8); assert.equal(usual('stored XSS in an internal admin panel').score, 5.4); assert.equal(usual('an outdated jQuery with no known exploit path').score, 3.7); assert.equal(usual('a typo on the pricing page'), null);
+  assert.equal(stated('45.155.205.233 requested /wp-login.php 4,000 times in one hour with rotating user agents. How risky is it?')[0][0], 85);
+  assert.equal(stated('198.51.100.7 ran a port scan against our gateway. Block it?')[0][0], 60);
+  assert.deepEqual(stated('Is 8.8.8.8 safe? It handles 4,000 requests for us every hour.'), []);
+});
+import { weakIn, rightIn, answerReview } from '../src/secreview.js';
+import { readVendor } from '../src/vendor.js';
+import { taxForm } from '../src/vendorpacket.js';
+
+test('server settings: old TLS versions and a version banner are findings; current settings are named as right', () => {
+  const w = weakIn("Our nginx config has 'ssl_protocols TLSv1 TLSv1.1 TLSv1.2;' and 'server_tokens on;'. Any security problems?"); assert.deepEqual(w.map((x) => [x.severity, x.id]), [['medium', 'CWE-327'], ['low', 'CWE-200']]); assert.match(w[0].title, /RFC 8996/);
+  assert.equal(weakIn('Apache: SSLProtocol all +TLSv1 +TLSv1.1 and ServerTokens Full').length, 2);
+  assert.equal(weakIn('ssl_protocols SSLv3 TLSv1.2;')[0].severity, 'high');
+  const ok = 'ssl_protocols TLSv1.2 TLSv1.3; server_tokens off;'; assert.deepEqual(weakIn(ok), []); assert.equal(rightIn(ok).length, 2);
+});
+test('a package name the registry does not hold is a warning, not a clean result', async () => {
+  const none = async () => [];
+  const a = await answerReview({ question: 'Is the npm package zzqx-not-a-real-pkg 1.0.0 safe to install?' }, { ask: none, exists: async () => false, now }); assert.match(a.answer, /^NOT SAFE AS IT IS: 1 finding \(1 high\)\. 1\. High: zzqx-not-a-real-pkg is not on the npm registry/); assert.equal(a.verdict, 'fail');
+  const b = await answerReview({ question: 'Is the npm package left-pad 1.3.0 safe to install?' }, { ask: none, exists: async () => true, now }); assert.equal(b.verdict, 'pass');
+  // the registry not answering changes nothing
+  const c = await answerReview({ question: 'Is the npm package left-pad 1.3.0 safe to install?' }, { ask: none, exists: async () => null, now }); assert.equal(c.verdict, 'pass');
+});
+test('supplier names keep accented letters; a tax number in no issued form is named', () => {
+  assert.equal(readVendor({ question: 'Check vendor Lumière SARL, VAT FR12.' }).vendor, 'Lumière SARL');
+  assert.equal(readVendor({ question: 'Is Ørsted A/S a legitimate vendor?' }).vendor, 'Ørsted A/S');
+  assert.match(readVendor({ question: 'Verify supplier Škoda Auto a.s. before we pay.' }).vendor, /^Škoda Auto/);
+  assert.equal(readVendor({ question: 'Verify the vendor before we pay them.' }).vendor, '');
+  assert.match(taxForm('DE12345', 'VAT'), /not in the form of a DE VAT number \(DE and 9 digits\)/); assert.equal(taxForm('DE811569869', 'VAT'), null);
+});

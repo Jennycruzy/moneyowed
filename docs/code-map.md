@@ -199,6 +199,7 @@ What every file does, and every web address the server answers. For the question
 | [invoicematch](../test/invoicematch.test.js) | the invoice match |
 | [invoicecases](../test/invoicecases.test.js) | the special invoice questions |
 | [invoicesums](../test/invoicesums.test.js) | deliveries and payments added up, a swap of digits named |
+| [general](../test/general.test.js) | general questions answered only when the miner found nothing to check; filing deadlines; a question about an earlier day told from a dated event; payments with credit notes, a double posting, a late payment; freight in an order total, a budget, delivery in days; nines in words; severity by kind of flaw; evidence about an IP address; old TLS versions and a version banner in a server config; a package name its registry does not hold; supplier names with accented letters |
 | [paycheck](../test/paycheck.test.js) | the payment number check |
 | [links](../test/links.test.js) | supplier links |
 | [linkcheck](../test/linkcheck.test.js) | the link check |

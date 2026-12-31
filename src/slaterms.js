@@ -22,9 +22,9 @@ const DUR = new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)\\s*-?\\s*(?:business\\s+|workin
 const PCT = /(\d{1,3}(?:\.\d+)?)\s*(?:%|percent\b|per cent\b)/gi;
 
 const CUE = {
-  target: /\b(sla|slo|target|guarante\w*|commit\w*|promis\w*|requir\w*|threshold|at least|minimum|no less than|objective|agreed|contract\w*|must|shall)\b/i,
+  target: /\b(sla|slo|target|guarante\w*|commit\w*|promis\w*|swears?|swore|pledg\w*|requir\w*|threshold|at least|minimum|no less than|objective|agreed|contract\w*|must|shall)\b/i,
   measured: /\b(measured|actual\w*|achiev\w*|record\w*|deliver\w*|observed|report\w*|logged|came in|was|were|hit|reached|uptime of|availability of|stood at)\b/i,
-  down: /\b(down|downtime|outages?|unavailab\w*|offline|interrupt\w*|disrupt\w*|unreachable|incidents?|fail\w*|lost (?:power|connection|connectivity|service)|out of service)\b/i,
+  down: /\b(down|downtime|outages?|unavailab\w*|offline|interrupt\w*|disrupt\w*|unreachable|incidents?|fail\w*|fell over|fallen over|falls over|crash\w*|went dark|dropped out|lost (?:power|connection|connectivity|service)|out of service)\b/i,
   maint: /\b(maintenance|scheduled|planned)\b/i,
   excluded: /\b(exclud\w*|exempt\w*|not count\w*|does not count|do not count|carved?[- ]out|outside the sla|allowed)\b/i,
   time: /\b(respon\w*|resol\w*|acknowledg\w*|restor\w*|repl\w*|fix\w*|first reply|turnaround)\b/i,
@@ -94,13 +94,17 @@ function durations(sent) {
   // clock ranges on one day: "from 02:00 to 03:30"
   const cr = /\b(?:from|between)\s+(\d{1,2}):(\d{2})\s*(?:utc|gmt)?\s*(?:to|and|until|-|–)\s*(\d{1,2}):(\d{2})/gi;
   while ((m = cr.exec(sent))) { let d = (+m[3] * 60 + +m[4]) - (+m[1] * 60 + +m[2]); if (d < 0) d += 1440; out.push({ minutes: d, quote: m[0].trim(), at: m.index, end: m.index + m[0].length, clock: true }); }
+  // a second range with no "from": "and again 14:50-14:58 on the 19th", counted only beside words that say the service was down
+  if (CUE.down.test(sent) || out.some((x) => x.clock)) { const bare = /(?<![\d:])(\d{1,2}):(\d{2})\s*(?:utc|gmt)?\s*(?:to|until|-|–)\s*(\d{1,2}):(\d{2})(?![\d:])/gi; while ((m = bare.exec(sent))) { if (out.some((x) => x.clock && m.index >= x.at && m.index < x.end)) continue; let d = (+m[3] * 60 + +m[4]) - (+m[1] * 60 + +m[2]); if (d < 0) d += 1440; out.push({ minutes: d, quote: m[0].trim(), at: m.index, end: m.index + m[0].length, clock: true }); } }
   return out;
 }
 
 const near = (s, at, end, re, before = 70, after = 45) => re.test(s.slice(Math.max(0, at - before), at)) || re.test(s.slice(end, end + after));
 
 export function readQuestion(question, hints = {}, now = new Date()) {
-  const raw = [question, hints.service, hints.period].filter((x) => x && String(x).trim()).join('. ');
+  // "four nines" is 99.99%; "6 of those minutes" is 6 minutes of the ones just named
+  const plain = (x) => String(x).replace(/\b(?:five|5) nines\b/gi, '99.999%').replace(/\b(?:four|4) nines\b/gi, '99.99%').replace(/\bthree and a half nines\b/gi, '99.95%').replace(/\b(?:three|3) nines\b/gi, '99.9%').replace(/\b(?:two|2) nines\b/gi, '99%').replace(/(\d+(?:\.\d+)?)\s+of\s+(those|these|the)\s+(minutes|mins|hours|hrs|seconds)\b/gi, '$1 $3 of $2');
+  const raw = [question && plain(question), hints.service, hints.period].filter((x) => x && String(x).trim()).join('. ');
   // "down 809 minutes, 60 of them planned": the second figure has the first one's unit
   const units = (t) => t.replace(/(\d[\d,.]*\s*(minutes?|mins?|hours?|hrs?)\b[^.;?]{0,40}?[\s,(])(\d+(?:\.\d+)?)\s+(of (?:them|those|these|which|that)\b)/gi, '$1$3 $2 $4');
   const text = expandLists(units(String(raw).replace(/[`*]/g, '').replace(/\s+/g, ' ').trim())).slice(0, 8000);
@@ -163,7 +167,7 @@ export function readQuestion(question, hints = {}, now = new Date()) {
       const unplanned = /^\s*(?:of\s+)?(?:\w+\s+){0,2}(?:unplanned|unscheduled|outage|downtime)\b/i.test(after) && !/^\s*(?:of\s+)?(?:\w+\s+){0,2}(?:scheduled|planned)\b/i.test(after);
       // "max 22.32 min of downtime", "allows 43.2 minutes": what the target leaves room for, not an outage
       if (/(?:\bmax(?:imum)?(?:\s+(?:of|is|allowed|permitted))?|\b(?:allows?|permits?|allowance|budget)(?:\s+(?:of|is|for|only|about|up to|at most))?)\s*[:=]?\s*$/i.test(before) && !CUE.maint.test(before.slice(-30))) continue;
-      const maint = !unplanned && (CUE.maint.test(mine) || /^\s*of (?:them|those|these|which|that)\b[^.;,]{0,25}\b(?:planned|scheduled|maintenance)\b/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:[\w-]+\s+){0,3}(?:scheduled|planned)?\s*maintenance/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:a\s+|the\s+)?(?:scheduled|planned)\s+(?:work|works|upgrade|upgrades|downtime|outage|window|change|migration)\b/i.test(after) || /^\s*(?:(?:fell|fall|falls|were|was|occurred|happened|came|sat|lay)\s+)?(?:inside|within|during)\s+(?:an?\s+|the\s+)?(?:excluded\s+|exempt\s+|agreed\s+|approved\s+|announced\s+|notified\s+)?(?:scheduled\s+|planned\s+)?maintenance/i.test(after));
+      const maint = !unplanned && (CUE.maint.test(mine) || /^\s*of (?:them|those|these|which|that)\b[^.;,]{0,45}\b(?:planned|scheduled|maintenance)\b/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:[\w-]+\s+){0,3}(?:scheduled|planned)?\s*maintenance/i.test(after) || /^\s*(?:of\s+|was\s+|were\s+|for\s+)?(?:a\s+|the\s+)?(?:scheduled|planned)\s+(?:work|works|upgrade|upgrades|downtime|outage|window|change|migration)\b/i.test(after) || /^\s*(?:(?:fell|fall|falls|were|was|occurred|happened|came|sat|lay)\s+)?(?:inside|within|during)\s+(?:an?\s+|the\s+)?(?:excluded\s+|exempt\s+|agreed\s+|approved\s+|announced\s+|notified\s+)?(?:scheduled\s+|planned\s+)?maintenance/i.test(after));
       if (maint) { facts.maint.push({ ...d, excluded: CUE.excluded.test(s), inside: /\b(of which|including|included|includes)\b/i.test(before) || /^\s*of (?:them|those|these|which|that|it)\b/i.test(after) }); continue; }
       if (isTime && !d.clock && !(/\b(down|downtime|outages?|unavailab\w*|offline)\b/i.test(before.slice(-35)) || /^\s*(?:of\s+)?(?:unplanned\s+|unscheduled\s+|total\s+)?(?:downtime|outage)/i.test(after))) {
         const named = /^\s*-?\s*(?:\w+\s+){0,3}(sla|slo|target|limit|commitment|window|guarantee)\b/i.test(after);
@@ -187,6 +191,8 @@ export function readQuestion(question, hints = {}, now = new Date()) {
   }
   // "scheduled maintenance excluded" is a term of the whole contract, up to its allowance and only with the notice it asks for
   if (/\bmaintenance\b[^.]{0,25}\bexclud|\bexclud\w*[^.]{0,25}\bmaintenance\b/i.test(text)) for (const x of facts.maint) x.excluded = true;
+  // "6 minutes of those fell inside a maintenance window that the contract excludes": part of the downtime just listed
+  { const mm = /(\d+(?:\.\d+)?)\s*(minutes?|mins?|hours?|hrs?)\s+of\s+(?:those|these|them|which|the\s+(?:outage|downtime))\b[^.;]{0,80}\bmaintenance\b/i.exec(text); if (mm && !facts.maint.length && CUE.excluded.test(text)) facts.maint.push({ minutes: +mm[1] * (/^h/i.test(mm[2]) ? 60 : 1), quote: mm[0], excluded: true, inside: true }); }
   // warning given against the warning the terms ask for: too short and the maintenance counts as downtime
   if (facts.noticeMin != null && facts.noticeGiven != null) {
     if (facts.noticeGiven < facts.noticeMin) { facts.noticeShort = { given: facts.noticeGiven, min: facts.noticeMin, minutes: facts.maint.filter((x) => !x.inside).reduce((a, x) => a + x.minutes, 0) }; facts.down.push(...facts.maint.filter((x) => !x.inside).map((x) => ({ ...x, total: false }))); facts.maint = facts.maint.filter((x) => x.inside); }
