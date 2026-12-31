@@ -1,0 +1,151 @@
+{
+ "base": "https://moneyowed.vercel.app",
+ "at": "2026-12-31T11:57:49.443Z",
+ "questions": "the example questions in src/minerlist.js, each asked twice",
+ "miners": [
+  {
+   "id": 7116,
+   "name": "Supplier links and orders",
+   "n": 6,
+   "median": 287,
+   "slowest": 640,
+   "bad": 0
+  },
+  {
+   "id": 7141,
+   "name": "Provider record",
+   "n": 6,
+   "median": 143,
+   "slowest": 218,
+   "bad": 0
+  },
+  {
+   "id": 7142,
+   "name": "Outage history",
+   "n": 4,
+   "median": 106,
+   "slowest": 111,
+   "bad": 0
+  },
+  {
+   "id": 7115,
+   "name": "SLA terms",
+   "n": 6,
+   "median": 103,
+   "slowest": 110,
+   "bad": 0
+  },
+  {
+   "id": 7716,
+   "name": "SEC filings",
+   "n": 4,
+   "median": 894,
+   "slowest": 904,
+   "bad": 0
+  },
+  {
+   "id": 7723,
+   "name": "Supplier check",
+   "n": 6,
+   "median": 121,
+   "slowest": 1341,
+   "bad": 0
+  },
+  {
+   "id": 7761,
+   "name": "Sanctions check",
+   "n": 6,
+   "median": 202,
+   "slowest": 513,
+   "bad": 0
+  },
+  {
+   "id": 7762,
+   "name": "Which flaw to fix first",
+   "n": 4,
+   "median": 192,
+   "slowest": 324,
+   "bad": 0
+  },
+  {
+   "id": 7763,
+   "name": "CVE record",
+   "n": 4,
+   "median": 120,
+   "slowest": 196,
+   "bad": 0
+  },
+  {
+   "id": 7764,
+   "name": "Email spoofing",
+   "n": 4,
+   "median": 202,
+   "slowest": 301,
+   "bad": 0
+  },
+  {
+   "id": 7765,
+   "name": "Company register",
+   "n": 4,
+   "median": 1161,
+   "slowest": 1478,
+   "bad": 0
+  },
+  {
+   "id": 7770,
+   "name": "DNS record",
+   "n": 4,
+   "median": 169,
+   "slowest": 214,
+   "bad": 0
+  },
+  {
+   "id": 7771,
+   "name": "Certificate check",
+   "n": 4,
+   "median": 1530,
+   "slowest": 2441,
+   "bad": 0
+  },
+  {
+   "id": 7775,
+   "name": "Security review",
+   "n": 6,
+   "median": 313,
+   "slowest": 419,
+   "bad": 0
+  },
+  {
+   "id": 7776,
+   "name": "IP reputation",
+   "n": 4,
+   "median": 205,
+   "slowest": 653,
+   "bad": 0
+  },
+  {
+   "id": 7777,
+   "name": "Link check",
+   "n": 6,
+   "median": 139,
+   "slowest": 380,
+   "bad": 0
+  },
+  {
+   "id": 7778,
+   "name": "Invoice match",
+   "n": 4,
+   "median": 151,
+   "slowest": 470,
+   "bad": 0
+  },
+  {
+   "id": 7780,
+   "name": "Payment number",
+   "n": 4,
+   "median": 105,
+   "slowest": 155,
+   "bad": 0
+  }
+ ]
+}

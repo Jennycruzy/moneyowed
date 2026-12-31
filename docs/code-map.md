@@ -124,6 +124,7 @@ What every file does, and every web address the server answers. For the question
 | [links-check.js](../scripts/links-check.js) | re-reads the page behind every company link |
 | [register-miner.js](../scripts/register-miner.js) | registers or updates a miner on Telegraph (dry run unless `--send`) |
 | [judge.mjs](../scripts/judge.mjs) | the judge's check, in one command |
+| [answer-times.mjs](../scripts/answer-times.mjs) | asks every example question of every miner twice at the public address and prints each miner's median and slowest answer time |
 | [independent-buyers.js](../scripts/independent-buyers.js) | who paid the miner, from public records |
 | [model-bench.js](../scripts/model-bench.js) | the SLA decision test on any model |
 | [resolve-eval.js](../scripts/resolve-eval.js) | scores `moneyowed resolve` on fixed messages |

@@ -552,6 +552,39 @@ The web routes of all of them are in [src/server.js](../src/server.js), and [tes
 
 A source that does not answer is named in the reply. It is never read as "no" or "clear".
 
+## Price, speed and what it costs to serve
+
+**Price.** A buyer pays $0.01 in USDC for an answer through Telegraph, and every receipt in the [MCP evidence](#through-the-telegraph-mcp) shows that amount. Called directly at its address, a miner answers free, with no key and no wallet.
+
+**Speed.** On 31 December 2026 every example question on the [miners page](https://moneyowed.vercel.app/miners) was asked twice at the public address, from another network: 86 answers, 0 failed.
+
+| Miner | | Answers | Median | Slowest |
+|---|---|---|---|---|
+| 7116 | Supplier links and orders | 6 | 287 ms | 640 ms |
+| 7141 | Provider record | 6 | 143 ms | 218 ms |
+| 7142 | Outage history | 4 | 106 ms | 111 ms |
+| 7115 | SLA terms | 6 | 103 ms | 110 ms |
+| 7716 | SEC filings | 4 | 894 ms | 904 ms |
+| 7723 | Supplier check | 6 | 121 ms | 1341 ms |
+| 7761 | Sanctions check | 6 | 202 ms | 513 ms |
+| 7762 | Which flaw to fix first | 4 | 192 ms | 324 ms |
+| 7763 | CVE record | 4 | 120 ms | 196 ms |
+| 7764 | Email spoofing | 4 | 202 ms | 301 ms |
+| 7765 | Company register | 4 | 1161 ms | 1478 ms |
+| 7770 | DNS record | 4 | 169 ms | 214 ms |
+| 7771 | Certificate check | 4 | 1530 ms | 2441 ms |
+| 7775 | Security review | 6 | 313 ms | 419 ms |
+| 7776 | IP reputation | 4 | 205 ms | 653 ms |
+| 7777 | Link check | 6 | 139 ms | 380 ms |
+| 7778 | Invoice match | 4 | 151 ms | 470 ms |
+| 7780 | Payment number | 4 | 105 ms | 155 ms |
+
+The slower ones wait on a live source: SEC EDGAR, a national register, or the certificate handshake with the site in question. Rerun it with `node scripts/answer-times.mjs`; the figures above are in [answer-times-31dec.json](../evidence/telegraph/answer-times-31dec.json).
+
+**Serving.** All eighteen run in one Node process on one small server, beside the site. It held between 280 and 400 MB of memory on the day of the measurement. No answer calls a language model and no source needs a paid key, so an answer costs no fee to anyone but the server's fixed rent: the price is the same for a one-line question and for a pasted invoice. Stored sources are refreshed on a schedule ([the table above](#where-each-miner-reads-its-facts)), so a burst of questions does not turn into a burst of requests to a publisher.
+
+**Staying up.** The process is restarted by the system if it stops, and a check every ten minutes asks the public address and the local port and logs the result.
+
 ## Entry tests
 
 Telegraph asks a new miner up to five questions and needs three good answers. **Fifteen have passed:** 7116, 7141, 7142, 7716, 7761, 7762, 7763, 7764, 7765, 7770, 7771, 7775, 7777, 7778 and 7780. 7115 and 7723 are live as well, which makes seventeen serving on Telegraph; 7776 is registered and answers at its address. When a definition is improved, the same registration is updated and the transaction is kept as `update_tx` in its record.
