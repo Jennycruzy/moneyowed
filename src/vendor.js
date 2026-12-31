@@ -3,7 +3,7 @@
 // Australian federal contract register, and the US and UN sanctions lists. Every check ends as passed, failed, or not
 // checked with the reason. Nothing is estimated, a name match is never called proof, and "not checked" is never "clear".
 import fs from 'node:fs';
-import { packetCheck, nameQuestion } from './vendorpacket.js';
+import { packetCheck, nameQuestion, whichRegister } from './vendorpacket.js';
 import path from 'node:path';
 import { answerRegistry } from './registry.js';
 import { findCompany } from './filings.js';
@@ -101,7 +101,7 @@ const HOME = { GB: 'the United Kingdom', IE: 'Ireland', NO: 'Norway', FR: 'Franc
 export async function answerVendor(q = {}, { fetcher, sanctions, supplier, register = fetcher ? null : answerRegistry, now = new Date() } = {}) {
   const v = readVendor(q), checks = [], add = (check, result, say, more = {}) => checks.push({ check, result, say, ...more }); let abnName = null, regName = null, regAddr = null, regId = null, taxValid = null;
   const named = v.vendor, down = (e) => `did not answer (${/abort|timeout/i.test(e.message) ? 'timed out' : e.message})`;
-  const packet = packetCheck(v.text, { now }) || nameQuestion(v.text); if (packet) return { ...packet, checked_at: `${now.toISOString().slice(0, 19)}Z` };
+  const packet = packetCheck(v.text, { now }) || nameQuestion(v.text) || whichRegister(v.text); if (packet) return { ...packet, checked_at: `${now.toISOString().slice(0, 19)}Z` };
   const pasted = pastedEntries(v.text); if (pasted) {
     const cut = Math.min(...pasted.map((x) => x.lei.length)), ids = new Set(pasted.map((x) => x.lei.slice(0, cut))), one = ids.size === 1, word = named && pasted.filter((x) => ` ${flat(x.name)} `.includes(` ${core(named)} `)), old = pasted.filter((x) => x.reg === 'LAPSED');
     return { vendor: named || null, vat_number: null, valid: null, registered_name: null, registered_address: null, status: one ? 'one_entity' : 'distinct_entities', checks: [{ check: 'registration', result: 'not_checked', detail: 'judged from the register entries quoted in the question' }], checked_at: `${now.toISOString().slice(0, 19)}Z`,

@@ -30,3 +30,16 @@ test('no packet, no packet answer; and the legal name is the one for the contrac
   assert.match(nameQuestion("A supplier's trading name (nome fantasia) differs from its razão social. Which one is the registered legal name for contracting?").answer, /^THE RAZÃO SOCIAL\./);
   assert.match(nameQuestion('Our vendor invoices under a DBA. Which name goes on the contract, the DBA or the legal name?').answer, /^THE REGISTERED LEGAL NAME\./);
 });
+
+test('who keeps a kind of company or tax number is answered when no number is given', async () => {
+  const { whichRegister } = await import('../src/vendorpacket.js'), { answerVendor } = await import('../src/vendor.js');
+  const a = await answerVendor({ question: 'Which registry must a Brazilian company consult to confirm a CNPJ is active (situação cadastral ativa)?' });
+  assert.equal(a.status, 'explained'); assert.match(a.answer, /^THE RECEITA FEDERAL DO BRASIL\. For a CNPJ, /); assert.match(a.answer, /has to read ATIVA/);
+  assert.match(whichRegister("How do we verify that an Indian supplier's GSTIN is active?").answer, /^THE GST PORTAL OF INDIA/);
+  assert.match(whichRegister('Where can I check that an EU VAT number is valid before zero-rating an invoice?').answer, /^VIES, the European Commission's VAT Information Exchange System\. For an EU VAT number/);
+  assert.match(whichRegister('Who issues an EIN and can we look one up?').answer, /there is no public lookup of an EIN/);
+  assert.match(whichRegister('Which registry shows whether a UK company is still active?').answer, /^COMPANIES HOUSE\./);
+  // a number to check, or a question about one company, goes to the checks themselves
+  assert.equal(whichRegister('Verify CNPJ 11.222.333/0001-81 for Acme Ltda. Which registry says it is active?'), null);
+  assert.equal(whichRegister('Is Acme Ltd a real company?'), null); assert.equal(whichRegister("What is our supplier's VAT number?"), null);
+});
