@@ -263,16 +263,30 @@ export function uptimeView(a) {
 
 // the server is up and turned this check away: that is about access, and says nothing about an outage
 const REFUSED = { 401: 'the server is up and asks for credentials this check does not have; not an outage', 403: 'the server is up and refused this automated check; not an outage, and it does not show whether other visitors are served', 429: 'the server is up and is limiting the rate of requests; not an outage' };
+// What the question asks to see from the reply itself: a named field of the JSON body ("the args object") or a response
+// header ("what ETag does it return"). The value is copied from the live reply, cut at 300 characters.
+export function askedOfReply(asked, v, headers = {}) {
+  const t = String(asked || ''), out = [], show = (x) => { const j = JSON.stringify(x); return j.length > 300 ? `${j.slice(0, 300)}… (cut here)` : j; };
+  if (v && typeof v === 'object' && !Array.isArray(v)) for (const k of Object.keys(v)) {
+    const e = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (out.length < 4 && /^[A-Za-z_][\w-]{0,40}$/.test(k) && new RegExp(`\\b(?:field|key|property|entry|value\\s+of)\\s+(?:named\\s+|called\\s+)?[\`'"‘“]?${e}\\b|[\`'"‘“]${e}[\`'"’”]|\\b${e}[\`'"’”]?\\s+(?:object|field|key|property|array|value|entry|list)\\b`, 'i').test(t)) out.push(`${k} = ${show(v[k])}`);
+  }
+  const wantsHeader = /\bheaders?\b/i.test(t), heads = [...new Set([...t.matchAll(/\b(etag|cache-control|last-modified|retry-after|strict-transport-security|content-encoding|content-length|x-[a-z][a-z0-9-]+)\b/gi)].map((m) => m[1].toLowerCase()))].filter((h) => h === 'etag' || wantsHeader).slice(0, 3);
+  const hs = heads.map((h) => { const val = headers[h], n = h === 'etag' ? 'ETag' : h.replace(/(^|-)([a-z])/g, (_, d, c) => d + c.toUpperCase()); return val == null ? `there is no ${n} header` : `the ${n} header is ${String(val).slice(0, 200)}`; });
+  const why = heads.includes('etag') && /\b(?:good\s+for|used?\s+for|purpose|why|what\s+(?:is|does)\s+(?:it|that|an?\s+etag)|mean)\b/i.test(t) ? ' An ETag names one version of the resource: a client sends it back in If-None-Match and gets 304 Not Modified with no body when nothing changed, which saves the transfer, and If-Match with it stops an update from overwriting a newer version.' : '';
+  if (!out.length && !hs.length) return null;
+  return `In the live reply ${[out.length ? `the JSON body has ${out.join(' and ')}` : '', ...hs].filter(Boolean).join('; ')}.${why}`;
+}
 export async function answerApiHealth(q, { now = new Date() } = {}) {
   const { url, text } = targetFrom(q);
   if (!url) return notChecked('API HEALTH', q, 'no endpoint address was given to check');
   const r = await probe(url, { headers: { accept: 'application/json, */*;q=0.5' } });
   if (r.refused) return notChecked('API HEALTH', { url }, 'the address is private or internal');
   const ctype = String(r.headers?.['content-type'] || '').split(';')[0] || null;
-  let json = null;
+  let json = null, body = null;
   // only the first 64 KB is read: a longer body cannot be judged, so its JSON is not marked invalid
   if (r.body && /json/.test(ctype || '') && r.truncated) json = { valid: null, truncated: true, bytes: r.bytes };
-  else if (r.body && /json/.test(ctype || '')) { try { const v = JSON.parse(r.body); json = { valid: true, error: bodyError(v), type: Array.isArray(v) ? 'array' : typeof v, all: v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v) : null, keys: v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).slice(0, 8) : undefined }; } catch { json = { valid: false }; } }
+  else if (r.body && /json/.test(ctype || '')) { try { const v = JSON.parse(r.body); body = v; json = { valid: true, error: bodyError(v), type: Array.isArray(v) ? 'array' : typeof v, all: v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v) : null, keys: v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).slice(0, 8) : undefined }; } catch { json = { valid: false }; } }
   const vendor = vendorFor(r.final_url || url, text);
   const vs = vendor ? await withLive(vendorStatus(vendor, now), vendor) : null;
   const reasons = [];
@@ -296,14 +310,15 @@ export async function answerApiHealth(q, { now = new Date() } = {}) {
   const reachable = r.status != null && r.status < 500;
   const healthy = reachable && r.status < 400 && !faults.length && !(json && json.valid === false) && !(r.latency_ms > SLOW_MS) && !(vs && vs.open_incidents.length);
   const state = healthy ? 'HEALTHY' : reachable ? 'DEGRADED' : 'UNHEALTHY';
+  const said = r.status != null && !r.error ? askedOfReply(asked, body, r.headers || {}) : null;
   const line = r.error ? r.error : `HTTP ${r.status} in ${r.latency_ms} ms${ctype ? `, ${ctype}` : ''}${json ? (json.valid ? ', valid JSON' : json.valid === false ? ', invalid JSON' : ', JSON not checked (body over 64 KB)') : ''}`;
   return {
     summary: `${url} is ${state}: ${line}, checked ${r.checked_at}.${vs ? ` ${vs.vendor} status page: ${vs.open_incidents.length ? `${vs.open_incidents.length} open incident(s)` : 'no open incidents'}.` : ''}`,
     check: { result: healthy ? 'healthy' : reachable ? 'degraded' : 'unhealthy', reasons, summary: `${state}: ${line}` },
     service: vs ? vs.vendor : (() => { try { return new URL(url).hostname; } catch { return url; } })(), url,
     healthy, is_up: reachable, status_code: r.status ?? null, latency_ms: r.error ? null : r.latency_ms, ttfb_ms: r.ttfb_ms ?? null,
-    content_type: ctype, ...(json ? { json } : {}),
-    answer: `${url}: ${line} at ${r.checked_at}.${reasons.length ? ` ${reasons.join('; ')}.` : ' No problems found.'}`,
+    content_type: ctype, ...(json ? { json } : {}), ...(said ? { asked_of_reply: said } : {}),
+    answer: `${said ? `${said} ` : ''}${url}: ${line} at ${r.checked_at}.${reasons.length ? ` ${reasons.join('; ')}.` : ' No problems found.'}`,
     final_url: r.final_url, redirects: r.redirects,
     ...(vs ? { vendor_status: { status_page: vs.status_page, open_incidents: vs.open_incidents.slice(0, 5), ...(vs.last_30_days ? { uptime_pct_last_30_days: vs.last_30_days.uptime_pct } : {}) } } : {}),
     status: 'checked', data_source: vs ? 'live HTTP request plus the vendor\'s own public status page' : 'live HTTP request from one location',
@@ -329,13 +344,17 @@ export function askedLimits(q, a) {
   if (place && a?.is_up != null) s += ` This check does not run from ${place}, so the ${a.is_up ? 'time seen' : 'result'} there is not known.`;
   return s;
 }
+// A certificate fault is not a dead server: the machine accepted the connection and presented a certificate, and the client
+// refused it. The check still fails, and the sentence says which of the two it is.
+const CERT_FAULT = /certificate|self[- ]signed|altnames?|unable to verify|hostname\/ip does not match/i;
+const certLine = (reason) => (CERT_FAULT.test(String(reason || '')) ? ' The server itself is running: it accepted the connection and presented its certificate, and the check stopped there because the certificate does not pass, so no HTTP status was read. A browser or any client that checks certificates refuses it the same way; putting a valid certificate on the server fixes it.' : '');
 export function uptimeAnswer(a) {
   if (a.status === 'not_checked') return { answer: `${a.url || 'This request'} was not checked: ${a.check.reasons[0]}. Nothing was measured, so no up or down verdict is given.` };
   const slow = a.is_up && a.latency_ms > SLOW_MS;
   const down = a.is_up ? null : a.check.reasons[0];
   let s = a.is_up
     ? `Yes, ${a.url} is up right now. It answered HTTP ${a.status_code} in ${a.latency_ms} ms to a live request from one location.${slow ? ` That is slow (over ${SLOW_MS} ms).` : ''}`
-    : `No, ${a.url} is down right now: ${a.check.reasons[0]}.${dnsLine(a)}`;
+    : CERT_FAULT.test(a.check.reasons[0] || '') ? `No, ${a.url} fails an uptime check right now: ${a.check.reasons[0]}.${certLine(a.check.reasons[0])}` : `No, ${a.url} is down right now: ${a.check.reasons[0]}.${dnsLine(a)}`;
   const g = a.timing, ms = (x) => `${x.toFixed(1)} ms`; if (a.is_up && g?.ip) s = `SNAPSHOT of ${a.url} at ${a.checked_at.slice(0, 19)}Z: HTTP ${a.status_code}; remote IP ${g.ip}${g.tls != null && g.tcp != null ? `; TLS handshake ${ms(g.tls - g.tcp)}` : ''}${g.tcp != null ? `; TCP connection ${ms(g.tcp - (g.dns ?? 0))}` : ''}${g.dns != null ? `; name lookup ${ms(g.dns)}` : ''}; whole answer ${a.latency_ms} ms. It is up. Measured from one location; the address can differ elsewhere.`;
   s += incidentsLine(a);
   s += a.uptime_pct != null
@@ -358,13 +377,14 @@ export function apiHealthAnswer(a) {
   if (a.status === 'not_checked') return { answer: `${a.url || 'This request'} was not checked: ${a.check.reasons[0]}. Nothing was measured, so no health verdict is given.` };
   const st = a.check.result;
   let s = a.status_code == null
-    ? `${a.url} is ${st}: it did not answer (${a.check.reasons[0]}).${dnsLine(a)}`
+    ? `${a.url} is ${st}: ${CERT_FAULT.test(a.check.reasons[0] || '') ? `the secure connection failed (${a.check.reasons[0]}).${certLine(a.check.reasons[0])}` : `it did not answer (${a.check.reasons[0]}).`}${dnsLine(a)}`
     : `${a.url} ${REFUSED[a.status_code] && st === 'degraded' ? 'is reachable, but its health is not confirmed' : `is ${st}`}: it answered HTTP ${a.status_code} in ${a.latency_ms} ms${a.content_type ? ` with ${a.content_type}` : ''}${a.json ? (a.json.valid ? `, and the body is valid JSON${a.json.type === 'object' && a.json.keys ? `: an object with ${a.json.keys.length}${a.json.keys.length >= 8 ? ' or more' : ''} top-level field${a.json.keys.length === 1 ? '' : 's'} (${a.json.keys.join(', ')})` : a.json.type === 'array' ? ' (an array)' : ''}` : a.json.valid === false ? ', but the body is not valid JSON' : `; the body is ${Math.round(a.json.bytes / 1024)} KB, longer than the 64 KB read, so its JSON was not checked`) : ''}.`;
   const other = a.check.reasons.filter((r) => !(a.status_code == null && r === a.check.reasons[0]));
   if (other.length) s += ` Problems: ${other.join('; ')}.`;
   else if (a.status_code != null) s += ' No problems found.';
   s += incidentsLine(a);
   s += ` ${SCOPE_HEALTH}`;
+  if (a.asked_of_reply) s = `${a.asked_of_reply} ${s}`;
   return { answer: s, url: a.url, healthy: a.healthy, status_code: a.status_code, latency_ms: a.latency_ms, content_type: a.content_type ?? null };
 }
 

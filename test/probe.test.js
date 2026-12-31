@@ -144,3 +144,37 @@ test('a site asked about "right now" with no figures gets one live reading, said
   const down = { status: 'down', url: 'https://gone.example.org', is_up: false, status_code: null, latency_ms: null, checked_at: '2026-12-31T13:49:35.427Z', check: { reasons: ['the host name does not resolve'] } }, b = siteReading(down, uptimeAnswer(down), {});
   assert.equal(b.compliant, false); assert.match(b.answer, /^NOT MEETING IT RIGHT NOW: https:\/\/gone\.example\.org is down at 2026-12-31 13:49 UTC: the host name does not resolve\./); assert.equal((b.answer.match(/does not resolve/g) || []).length, 1);
 });
+
+test('a field of the body or a response header asked about is copied from the live reply', async () => {
+  const { askedOfReply: f } = await import('../src/probe.js'), b = { args: { probe: 'health', service: 'telegraph' }, headers: { Host: 'httpbin.org' }, origin: '1.2.3.4', url: 'https://httpbin.org/get' };
+  assert.equal(f('Which query arguments does httpbin.org/get echo back in the args object of this capture?', b), 'In the live reply the JSON body has args = {"probe":"health","service":"telegraph"}.');
+  assert.match(f('What ETag does httpbin.org/etag/healthcheck-v1 return in this capture, and what is it good for?', b, { etag: 'healthcheck-v1' }), /^In the live reply the ETag header is healthcheck-v1\. An ETag names one version of the resource/);
+  assert.equal(f('What is the value of origin in the reply?', b), 'In the live reply the JSON body has origin = "1.2.3.4".');
+  assert.equal(f('Does the reply carry a Cache-Control header?', b), 'In the live reply there is no Cache-Control header.');
+  assert.equal(f('Show the "url" and the Retry-After header.', b, { 'retry-after': '30' }), 'In the live reply the JSON body has url = "https://httpbin.org/get"; the Retry-After header is 30.');
+  // an ordinary health question, or a word that only happens to be a field name, gets nothing
+  for (const q of ['Is https://httpbin.org/get healthy?', 'Check the url https://x.test returns 200 with JSON headers', 'Does it return a 200 OK status code and a JSON response?']) assert.equal(f(q, b), null, q);
+});
+
+test('a certificate fault is a failed check on a running server, not an outage', async () => {
+  const { uptimeAnswer: u, apiHealthAnswer: h } = await import('../src/probe.js'), base = { url: 'https://expired.example', is_up: false, healthy: false, status_code: null, latency_ms: null, status: 'checked' };
+  for (const reason of ['certificate has expired', 'self-signed certificate', 'unable to verify the first certificate', "Hostname/IP does not match certificate's altnames"]) {
+    const a = u({ ...base, check: { result: 'down', reasons: [reason] } });
+    assert.equal(a.is_up, false); assert.equal(a.verdict, 'down'); assert.match(a.answer, /^No, https:\/\/expired\.example fails an uptime check right now: /); assert.match(a.answer, /The server itself is running: it accepted the connection and presented its certificate/);
+    assert.match(h({ ...base, check: { result: 'unhealthy', reasons: [reason] } }).answer, /is unhealthy: the secure connection failed \(/);
+  }
+  // a server that does not answer at all is still called down
+  for (const reason of ['DNS lookup failed', 'connection refused', 'timed out after 8 s']) { const a = u({ ...base, check: { result: 'down', reasons: [reason] } }); assert.match(a.answer, /is down right now/); assert.doesNotMatch(a.answer, /server itself is running/); }
+});
+
+test('"a span of 30 days" is read as the period, so stated downtime is judged even with a cloud region named', async () => {
+  const { answerTerms } = await import('../src/slaterms.js'), { answerStated } = await import('../src/statedcheck.js'), now = new Date('2026-12-31T12:00:00Z');
+  const a = answerTerms({ question: 'SRE reliability check on Virginia core auth fleet (us-east-1): 3.0 minutes unavailable over a four-nines span of 30 days (43200 min) vs contractual floor 99.99%.' }, { now });
+  assert.equal(a.compliant, true); assert.equal(a.checks[0].uptime_pct, 99.9931); assert.equal(a.checks[0].allowed_downtime_minutes, 4.32);
+  assert.equal(answerTerms({ question: 'Reliability check on the Frankfurt queue (eu-central-1): 6.5 minutes unavailable over an interval of 30 days against a 99.99% floor.' }, { now }).compliant, false);
+  assert.equal(answerTerms({ question: 'Over a stretch of 31 days the API was down 50 minutes. Target 99.9%. Met?' }, { now }).checks[0].allowed_downtime_minutes, 44.64);
+  assert.match(answerStated({ question: 'SRE reliability check on Virginia core auth fleet (us-east-1): 3.0 minutes unavailable over a four-nines span of 30 days (43200 min) vs contractual floor 99.99%.' }, 'record', { now }).answer, /^SLA MET/);
+  // a question about the provider's own incidents is left to the incident record
+  assert.equal(answerStated({ question: 'How long did past AWS incidents in us-east-1 last?' }, 'record', { now }), null);
+  assert.equal(answerStated({ question: 'Was AWS us-east-1 reporting an incident on 15 December 2026?' }, 'record', { now }), null);
+});

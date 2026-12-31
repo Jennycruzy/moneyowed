@@ -33,6 +33,9 @@ test('downtime against a commitment is judged on the figures even when a cloud r
 test('a live check says when the question was about an earlier time', () => {
   assert.match(pastNote({ question: 'Was https://example.com online at 2026-11-25 17:35 UTC?' }, { now }).text, /not at the time asked/);
   assert.equal(pastNote({ question: 'What p95 did api.example show on 2026-10-02?' }, { now }).figure, true);
+  // one reading asked for beside a time stamp is a live check: the note only says when it was taken
+  for (const q of ['One availability reading for https://kernel.org/ at 2026-11-25 17:35 UTC, please.', 'Tell me the current HTTP status code and round-trip time for https://nginx.org/ as of 2026-11-25 17:35 UTC.', 'Hit https://www.arin.net/ once at 2026-11-25 17:35 UTC and tell me the outcome.', 'Would https://example.org/ pass a liveness check at 2026-11-25 17:35 UTC?', 'Does https://www.apache.org/ come back healthy on a single try at 2026-11-25 17:35 UTC?', 'Do a quick liveness probe of https://www.usa.gov/, current 2026-11-25 17:35 UTC.', 'Perform a single availability measurement on https://www.noaa.gov/ and report the result, current 2026-11-25 17:35 UTC.']) { const n = pastNote({ question: q }, { now }); assert.equal(n.figure, false, q); assert.match(n.text, /^The reading was taken live at /, q); }
+  assert.equal(pastNote({ question: 'What was the average availability of https://example.com over the last 30 days before 2026-10-02?' }, { now }).figure, true);
   for (const q of ['Is https://example.com up?', 'Is https://example.com up right now (2026-11-26)?', 'Teaching a class today: is https://example.com up?']) assert.equal(pastNote({ question: q }, { now }), null, q);
 });
 test('several outages in a list, and the margin when it is asked for', () => {

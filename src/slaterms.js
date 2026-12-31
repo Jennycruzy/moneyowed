@@ -53,7 +53,7 @@ export function readPeriod(text, now = new Date()) {
   if ((m = /\bweek (?:of|starting|beginning|commencing) (?=\d|[a-z]{3})([^.;:,()]{3,24})/.exec(t)) && /\d/.test(m[1])) return { minutes: 10080, label: `the week of ${m[1].trim().replace(/\b[a-z]/, (x) => x.toUpperCase())}`, quote: m[0].trim() };
   if ((m = /(\d+)[- ]?day\s+(?:calendar\s+|billing\s+)?(month|period|window|cycle|quarter|week|span|term|review|report)/.exec(t))) return { minutes: +m[1] * 1440, label: `${m[1]}-day ${m[2]}`, quote: m[0].trim() };
   // "the month had 31 days", "a billing period of 28 days"
-  if ((m = /\b(month|period|quarter|window|cycle|term)\s+(?:had|has|of|with|was|is|lasted|ran for|counted|contains?|=|:)\s*(\d{1,3})\s+days\b/.exec(t)) && +m[2] >= 1) return { minutes: +m[2] * 1440, label: `${m[2]}-day ${m[1]}`, quote: m[0].trim() };
+  if ((m = /\b(month|period|quarter|window|cycle|term|span|stretch|interval|review|horizon)\s+(?:had|has|of|with|was|is|lasted|ran for|counted|contains?|=|:)\s*(\d{1,3})\s+days\b/.exec(t)) && +m[2] >= 1) return { minutes: +m[2] * 1440, label: `${m[2]}-day ${m[1]}`, quote: m[0].trim() };
   if ((m = /\b(?:last|past|previous|prior|trailing|rolling|over|across)\s+(?:the\s+|a\s+)?(?:last\s+|past\s+)?(\d+)[- ]?(day|hour|week|month)s?\b/.exec(t))) {
     const per = { day: 1440, hour: 60, week: 10080, month: 43200 }[m[2]];
     return { minutes: +m[1] * per, label: `${m[1]} ${m[2]}${+m[1] === 1 ? '' : 's'}`, ask: `last ${m[1]} ${m[2]}s`, quote: m[0].trim(), ...(m[2] === 'month' ? { assumed: 'each month taken as 30 days' } : {}) };

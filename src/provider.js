@@ -831,10 +831,15 @@ export function pastNote(q, { now = new Date() } = {}) {
   let w = given ? readParam(given, { now }) : readWhen(addressesIn(text).rest, { now });
   if (w.kind === 'unclear' && given) w = readWhen(addressesIn(text).rest, { now });
   if (w.kind === 'unclear' || w.kind === 'now' || +w.start > +now - NEAR_MS) return null;
-  const once = /\b(?:single|one|one-off|live|spot)\s+(?:availability\s+|uptime\s+|health\s+)?(?:measurement|check|probe|test|request)\b/i.test(text);
+  // one reading asked for ("one availability reading", "hit it once", "a liveness check", "current status code") is a live check
+  const once = /\b(?:single|one|one-off|live|spot|quick|an?)\s+(?:availability\s+|uptime\s+|health\s+|liveness\s+)?(?:measurement|check|probe|test|request|reading|try|ping)\b|\b(?:once|liveness|live\s+check)\b|\bcurrent\b[^.?]{0,40}\b(?:status|code|latency|time|\d{4}-\d\d-\d\d)\b/i.test(text);
   const figure = !once && /\b(p\d{2}|percentile|mean|average|median|how available|availability|uptime (?:percent\w*|report)|over the last)\b/i.test(text);
   if (!figure && +w.end >= +now - NEAR_MS) return null;      // "today": the live check is inside the time asked
-  return { figure, text: `This check was made now (${fmtUtc(now)}), not at the time asked: no earlier measurement of this address is held${figure ? ', so the figure asked for cannot be given' : ''}.` };
+  // "was it up at that time?" is about then, and the reply says no reading from then is held; a reading asked for with a time
+  // stamp beside it ("a liveness check, current 2026-11-25 17:35 UTC") is a live check, and the reply says when it was taken
+  const then = /\b(?:was|were|did|had)\b/i.test(text);
+  if (!figure && then) return { figure, text: `This check was made now (${fmtUtc(now)}), not at the time asked: no earlier measurement of this address is held.` };
+  return { figure, text: figure ? `This check was made now (${fmtUtc(now)}), not at the time asked: no earlier measurement of this address is held, so the figure asked for cannot be given.` : `The reading was taken live at ${fmtUtc(now)}; it is not a reading from the earlier time written in the question.` };
 }
 
 // A past figure asked about an address that is not there now: being down today says nothing about that day, so the
