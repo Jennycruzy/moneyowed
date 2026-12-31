@@ -17,6 +17,8 @@
       plan.parentNode.style.display = plans.length > 1 ? '' : 'none';
       var quarterly = o.getAttribute('data-period') === 'quarter';
       per.placeholder = quarterly ? lastQ : lastMonth;
+      // the last finished period is filled in, so a first press of Check works; a period the visitor typed is left alone
+      if (!per.value || per.value === per.getAttribute('data-auto')) { per.value = quarterly ? lastQ : lastMonth; per.setAttribute('data-auto', per.value); }
       hint.textContent = quarterly ? 'This SLA is measured per quarter, written like ' + lastQ + '.' : 'A month, written like ' + lastMonth + '.';
       reg.classList.toggle('hidden', !o.getAttribute('data-region'));
     }
