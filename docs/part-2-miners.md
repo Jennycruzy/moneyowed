@@ -712,6 +712,22 @@ The web routes of all of them are in [src/server.js](../src/server.js), and [tes
 
 A source that does not answer is named in the reply. It is never read as "no" or "clear".
 
+## Licences of the sources
+
+Read from each publisher's own page on 31 December 2026. The code in this repo is MIT.
+
+| Terms | Sources (miners) |
+|---|---|
+| Public domain or CC0 | SEC EDGAR (7716, 7723, 7765), GLEIF (7723, 7765, 7780), CISA KEV (7762, 7763), abuse.ch Feodo Tracker and the Tor Project (7776), IPtoASN, PDDL 1.0 (7776), IANA's RDAP list (7777), Latvia's register, and the Colorado, Connecticut and Texas registers (7765) |
+| CC BY 4.0, credited here | EU VIES (7723) and the EU sanctions list (7761): © European Union. Irish Companies Registration Office and the Estonian e-Business Register (7765). [BIN List Data](https://github.com/venelinkochev/bin-list-data) by Venelin Kochev (7780) |
+| Open government licences | UK Sanctions List, [OGL v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) (7761). Corporations Canada, [Open Government Licence – Canada](https://open.canada.ca/en/open-government-licence-canada); ACRA on data.gov.sg, [Singapore Open Data Licence](https://data.gov.sg/open-data-licence); Brønnøysund, NLOD 2.0; source: PRH, Finland (7765). AusTender, CC BY 3.0 AU (7116, 7723) |
+| The publisher's own terms allow it | CVE records: © The MITRE Corporation (7762, 7763). EPSS scores by FIRST (7762). UK Companies House sets no rules on use (7765). CERT Polska, any use including commercial (7777). CINS Army, any use (7776). PhishTank, commercial use allowed (7777). Phishing.Database, MIT (7777). MetaMask's phishing list (7777) |
+| Per record | OSV: each advisory keeps its origin's licence, and its number names the origin (7775, 7762) |
+| Published for anyone to read, no reuse licence on the page | OFAC and UN sanctions lists (7761, 7723), NVD (7762, 7763), USAspending (7116), the registers of France, Czechia, Switzerland, Poland, Slovakia, Brazil, New York and Oregon (7765), Emerging Threats and blocklist.de (7776), OpenIBAN (7780), the providers' public status pages and Google Cloud's incident feed (7141, 7142, 7115). Answers state the facts and name or link the page |
+| No outside source | the figures and documents in the question (7115, 7116, 7778) |
+
+Sources whose terms rule out a paid service are not used by these eighteen miners: OpenPhish, Spamhaus, RIPEstat, the Federal Reserve's routing directory, and the status histories of AWS and Microsoft Azure.
+
 ## Price, speed and what it costs to serve
 
 **Price.** A buyer pays $0.01 in USDC for an answer through Telegraph, and every receipt in the [MCP evidence](#through-the-telegraph-mcp) shows that amount. Called directly at its address, a miner answers free, with no key and no wallet.
