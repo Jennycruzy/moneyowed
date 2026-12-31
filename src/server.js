@@ -42,6 +42,8 @@ import { answerPayment } from './paycheck.js';
 const SIMPLE = { '/miner/cve': ['CVE lookup', answerCve, ['cve_id', 'cve']], '/miner/email-security': ['email security', answerMail, ['domain']], '/miner/registry': ['company registry', answerRegistry, ['company', 'company_name']], '/miner/dns': ['DNS lookup', answerDns, ['name', 'domain']], '/miner/certificate': ['certificate check', answerCert, ['host', 'domain', 'url']], '/miner/security-review': ['security review', answerReview, ['target']], '/miner/ip-reputation': ['IP reputation', answerIp, ['ip']], '/miner/link-check': ['link check', answerLink, ['url']], '/miner/invoice-match': ['invoice match', answerInvoice, ['invoice']], '/miner/payment-number': ['payment number check', answerPayment, ['bin']] };
 const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.yaml': 'moneyowed-email-spoof-check.yaml', '/miner-registry.yaml': 'moneyowed-company-register.yaml', '/miner-dns.yaml': 'moneyowed-dns-record.yaml', '/miner-certificate.yaml': 'moneyowed-certificate-check.yaml', '/miner-security.yaml': 'moneyowed-security-review.yaml', '/miner-ip.yaml': 'moneyowed-ip-reputation.yaml', '/miner-link.yaml': 'moneyowed-link-check.yaml', '/miner-invoice.yaml': 'moneyowed-invoice-match.yaml', '/miner-payment.yaml': 'moneyowed-payment-number.yaml' };
 import { answerStated } from './statedcheck.js';
+import { withGeneral, withPast } from './general.js';
+const UNIT = Object.fromEntries([['sla-terms'], ['links', 'supplier-links'], ['provider', 'provider-record'], ['outages', 'outage-history'], ['filings'], ['vendor', 'vendor-check'], ['sanctions', 'sanctions-check'], ['triage', 'fix-first'], ['cve'], ['email-security'], ['registry'], ['dns'], ['certificate'], ['security-review'], ['ip-reputation'], ['link-check'], ['invoice-match'], ['payment-number']].flatMap(([u, alias]) => [[`/miner/${u}`, u], ...(alias ? [[`/${alias}`, u]] : u === 'sla-terms' || u === 'filings' ? [[`/${u}`, u]] : [])]));
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
 import { buildProof } from './proof.js';
 import { stamp, stampSettings } from './stamp.js';
@@ -86,9 +88,10 @@ async function minerBody(req, textKey) {
   const b = await readRaw(req);
   const type = req.headers['content-type'] || '';
   if (!b.trim()) return {};
-  try { const j = JSON.parse(b); if (j && typeof j === 'object' && !Array.isArray(j)) return j; } catch {}
-  if (type.includes('application/x-www-form-urlencoded')) return Object.fromEntries(new URLSearchParams(b));
-  return textKey ? { [textKey]: b } : {};
+  const out = (() => { try { const j = JSON.parse(b); if (j && typeof j === 'object' && !Array.isArray(j)) return j; } catch {}
+    if (type.includes('application/x-www-form-urlencoded')) return Object.fromEntries(new URLSearchParams(b));
+    return textKey ? { [textKey]: b } : {}; })();
+  req.asked = out; return out;
 }
 
 function parseInput(src) {
@@ -287,6 +290,9 @@ const pages = makePages({ db, jobs, loadRecord, loadAccuracy, ROOT, DEFAULT_REGI
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
+  // A general question in a miner's subject ("what is a blanket purchase order?") gets a fixed answer when the miner found nothing to check.
+  const unit = UNIT[p];
+  if (unit) { const end = res.end.bind(res); res.end = (chunk, ...rest) => { let out = chunk; try { if (res.statusCode === 200 && typeof chunk === 'string' && chunk[0] === '{') { const q = { ...Object.fromEntries(url.searchParams), ...(req.asked || {}) }, text = q.question || q.query || q.prompt || q.q || q.contract || '', body = JSON.parse(chunk), fixed = withPast(unit, text, withGeneral(unit, text, body)); if (fixed !== body) out = JSON.stringify(fixed, null, 2); } } catch {} return end(out, ...rest); }; }
   let m0 = null;
   try {
     if (req.method === 'GET' && p === '/') {

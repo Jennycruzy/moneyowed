@@ -4,6 +4,7 @@
 // identity; "no match" is said only for the lists that were read, with their dates.
 import fs from 'node:fs';
 import path from 'node:path';
+import { pastAsk } from './general.js';
 
 const DIR = path.join(process.env.MONEYOWED_DATA || path.join(import.meta.dirname, '..', 'data'), 'sanctions');
 export const LISTS = [['ofac', /\b[Oo][Ff][Aa][Cc]\b|\bSDN\b|\bUSA?\b|\bU\.S\.|\bUnited States\b|\bAmerican\b/, 'US OFAC (SDN and non-SDN)'], ['eu', /\bEU\b|\bEuropean\s+Union/, 'EU consolidated'], ['un', /\bUN(?:SC)?\b|\bUnited\s+Nations|\bSecurity Council\b/, 'UN Security Council'], ['uk', /\bUK\b|\bOFSI\b|\bHMT\b|\bUnited\s+Kingdom|\bBritish\s+sanctions/, 'UK']];
@@ -243,5 +244,9 @@ export async function answerScreen(q = {}, { ix = load(), now = new Date() } = {
   // the list the question names is answered first
   const miss = any && a.names.length < 2 ? asked.filter((k) => !hitOn.has(k) && !nearby.some((x) => x.entry.k === k)) : [], sdnOnly = any && /\bSDN\b/.test(a.text) && !/non-SDN/i.test(a.text) && asked.includes('ofac') && hitOn.has('ofac') && !/^US OFAC SDN$/.test(named('ofac')), first = miss.length || sdnOnly ? `${[...(sdnOnly ? ['NOT ON THE OFAC SDN LIST, but on OFAC\'s separate non-SDN list'] : []), ...(miss.length ? [`NOT ON the ${miss.map((k) => LISTS.find((l) => l[0] === k)[2]).join(' or ')} list${hitOn.size && miss.length === asked.length ? ', but found on another list' : ''}`] : [])].join('. ')}. ` : '';
   const nonSdn = sure.length && sure.every((m) => /non-SDN/.test(m.e.l)) ? ' The OFAC non-SDN list restricts certain dealings; it is not a full asset block.' : '', own2 = !any && a.names.length && a.type !== 'individual' ? ' A company not on a list can still be blocked through its owners, which is not checked here.' : '';
-  return { ...base, matched: any, matches: sure.slice(0, 12).map((m) => m.say), match_score: Math.round(top * 100) / 100, status, answer: `${first}${lines.join('. ')}.${byList}${nonSdn}${pos && !unproved || idHit ? '' : any ? ' A name match alone does not prove it is the same party.' : ''}${own2} Lists checked: ${read}.${tail}`.replace(/\.\.+/g, '.') };
+  // asked about an earlier day: the listing dates the lists carry are set against it
+  const past = sure.length ? pastAsk(a.text, now) : null; let then = '';
+  if (past) { const dated = sure.filter((m) => m.e.d), un = [...new Set(sure.filter((m) => !m.e.d).map((m) => m.e.l))], on = dated.filter((m) => m.e.d <= past.end), off = dated.filter((m) => m.e.d > past.end), L = (ms) => [...new Set(ms.map((m) => `the ${m.e.l} (listed ${sayDay(m.e.d)})`))].join(', ');
+    then = `AS OF ${past.say.toUpperCase()}: ${[on.length && `already on ${L(on)}`, off.length && `not yet on ${L(off)}`, un.length && `not shown either way for ${un.map((l) => `the ${l}`).join(', ')}, whose file carries no listing date, so the publisher's own notice of the designation is the proof for that day`].filter(Boolean).join('; ')}. Today's lists: `; }
+  return { ...base, matched: any, matches: sure.slice(0, 12).map((m) => m.say), match_score: Math.round(top * 100) / 100, status, ...(past ? { asked_about: past.iso } : {}), answer: `${then}${first}${lines.join('. ')}.${byList}${nonSdn}${pos && !unproved || idHit ? '' : any ? ' A name match alone does not prove it is the same party.' : ''}${own2} Lists checked: ${read}.${tail}`.replace(/\.\.+/g, '.') };
 }

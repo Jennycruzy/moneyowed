@@ -106,7 +106,8 @@ What every file does, and every web address the server answers. For the question
 | [linkcheck.js](../src/linkcheck.js) | 7777: links listed for phishing or malware |
 | [invoicematch.js](../src/invoicematch.js) | 7778: invoice against order, receipt, ledger or payment |
 | [invoicecases.js](../src/invoicecases.js) | 7778: duplicate billing, a payment in the wrong currency, cases against pieces, budget transfers, and invoices that lack what an entry needs |
-| [invoicesums.js](../src/invoicesums.js) | sums a line-by-line match misses: several deliveries, several payments, one invoice carried at two amounts |
+| [invoicesums.js](../src/invoicesums.js) | sums a line-by-line match misses: several deliveries, several payments and credit notes, one invoice posted or paid twice, a payment after its due date, one invoice carried at two amounts |
+| [general.js](../src/general.js) | general questions in a miner's subject (what a blanket order is, what pct=50 does, what three nines allows), answered from the published rule when the miner found nothing to check; SEC filing deadlines worked out from stated dates |
 | [paycheck.js](../src/paycheck.js) | 7780: card prefixes, routing numbers, IBANs and SWIFT codes |
 | [paybuild.js](../src/paybuild.js) | 7780: builds the card and routing number lists |
 

@@ -25,7 +25,7 @@ test('lists of entries are matched by number, with what is missing and what is t
 test('the invoice\'s own arithmetic, tax, tolerance, discount, fee and double posting', async () => {
   await is('Invoice subtotal $1,000, VAT 20% $200, total $1,250. Is it right?', false, 50); await is('Invoice 3 line items: hosting 1 x $99, support 5 hours x $80, setup 1 x $250; tax 8.25%; total $810.79. Correct?', true, 0, /^ADDS UP/); await is('Invoice INV-5 is $1,080 including $80 tax; the ledger has $1,000. Why?', false, 80, /exactly the tax/);
   await is('Invoice: $5,250. PO: $5,000. Tolerance 5%. Pass?', true, 0); await is('Invoice: $5,300. PO: $5,000. Tolerance 5%. Pass?', false, 300); await is('Invoice INV-9 total $10,000; ledger shows $9,800; payment terms 2/10 net 30.', true, 0, /early-payment discount/);
-  await is('Invoice INV-77 for $2,400 was paid $2,375 because of a $25 wire fee.', false, 25, /exactly the fee/); await is('AP says invoice INV-55 = $700. GL shows $700 posted twice.', false, 700, /reverse one entry/);
+  await is('Invoice INV-77 for $2,400 was paid $2,375 because of a $25 wire fee.', false, 25, /exactly the fee/); await is('AP says invoice INV-55 = $700. GL shows $700 posted twice.', false, 700, /Reverse the second posting/);
 });
 test('nothing is guessed: no figures, one side only, or two currencies without a rate', async () => {
   assert.equal((await run('Three-way match invoice INV-8841 against PO-2231 and the goods receipt.')).status, 'figures_missing'); assert.equal((await run('Invoice INV-1 is $500. Does it match the ledger?')).reconciled, null); assert.equal((await run('Invoice EUR 1,000 vs PO USD 1,080')).status, 'currency_differs');

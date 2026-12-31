@@ -1,6 +1,7 @@
 // Sums that a line-by-line match misses: goods that arrived in several deliveries, an invoice paid in several payments,
 // and one document carried at two different amounts in two records.
 import { num, show, SIGN } from './invoicematch.js';
+import { datesIn, addDays, daysBetween, sayDate } from './general.js';
 
 const N = '\\d{1,3}(?:,\\d{3})+(?:\\.\\d{1,2})?|\\d+(?:\\.\\d{1,4})?', C = '(US\\$|C\\$|A\\$|\\$|€|£|¥|₹|\\b(?:USD|EUR|GBP|CAD|AUD|CHF|INR|JPY|SGD|NZD|SEK|NOK|DKK|PLN|ZAR|NGN|AED)\\b)';
 const U = '(kg|kgs|kilograms?|grams?|tonnes?|tons?|units?|pcs|pieces?|items?|boxes|box|cases?|cartons?|pallets?|litres?|liters?|metres?|meters?|rolls?|bags?|sets?|drums?|barrels?|packs?|reams?|sheets?|bottles?|laptops?|licen[cs]es?|seats?)';
@@ -29,15 +30,50 @@ function severalDeliveries(t) {
 
 // "Invoice total is USD 5,000. Payments received: USD 2,000 on 1 December and USD 2,500 on 15 December. What is still outstanding?"
 function severalPayments(t) {
-  if (!/\b(?:outstanding|balance|remain\w*|still\s+(?:owed|owing|due|open|unpaid|to\s+pay)|left\s+to\s+pay|short(?:fall|\s+paid)?|fully\s+paid|paid\s+in\s+full|settled|overpaid|under-?paid)\b/i.test(t)) return null;
+  const asked = /\b(?:outstanding|balance|remain\w*|still\s+(?:owed|owing|due|open|unpaid|to\s+pay)|left\s+to\s+pay|short(?:fall|\s+paid)?|fully\s+paid|paid\s+in\s+full|settled|overpaid|under-?paid)\b/i.test(t), loose = !asked && /\b(?:reconcil\w*|ties?\s+out|tied\s+out|cleared|fully\s+covered|square[ds]?)\b/i.test(t); if (!asked && !loose) return null;
   const at = /\b(?:payments?|paid|remittances?|instal+ments?|transfers?|receipts?\s+of\s+payment|we\s+(?:have\s+)?(?:received|sent))\b/i.exec(t); if (!at) return null;
+  // asked only "does it reconcile": the figures must be payments and credit notes, with no order or receipt among them
+  if (loose && /\b(?:purchase\s+orders?|P\.?O\.?\b|ordered|goods\s+rece\w+|GRN|units?|pcs|each|@|statement)\b/i.test(t)) return null;
   const total = new RegExp(`\\b(?:invoice[ds]?|INV[-/#]?\\s?\\d[\\w/-]*|bill|amount\\s+due|total\\s+due)(?![\\w-])[^.;]{0,50}?${C}\\s?(${N})`, 'i').exec(t.slice(0, at.index)) || new RegExp(`\\b(?:invoice[ds]?|INV[-/#]?\\s?\\d[\\w/-]*|bill|amount\\s+due|total\\s+due)(?![\\w-])[^.;]{0,50}?${C}\\s?(${N})`, 'i').exec(t); if (!total) return null;
   const from = total.index < at.index ? at.index : 0, tail = total.index < at.index ? t.slice(at.index) : t.slice(0, total.index);
-  const pays = [...tail.matchAll(new RegExp(`${C}\\s?(${N})`, 'gi'))].map((m) => num(m[2])); if (pays.length < 2 || from < 0) return null;
-  const c = code(total[1]), T = num(total[2]), S = r2(pays.reduce((a, x) => a + x, 0)), left = r2(T - S), sum = `${pays.map((x) => show(x, c)).join(' + ')} = ${show(S, c)}`;
+  const cr = [...tail.matchAll(new RegExp(`\\bcredit\\s+(?:note|memo)s?\\b[^.;\\d$€£]{0,30}?${C}\\s?(${N})|${C}\\s?(${N})\\s+credit\\s+(?:note|memo)`, 'gi'))], crAt = new Set(cr.map((m) => m.index + m[0].search(new RegExp(`${C}\\s?(?:${N})`, 'i')))), credits = cr.map((m) => num(m[2] || m[4]));
+  const pays = [...tail.matchAll(new RegExp(`${C}\\s?(${N})`, 'gi'))].filter((m) => !crAt.has(m.index)).map((m) => num(m[2])); if ((pays.length < 2 && !(pays.length === 1 && credits.length)) || from < 0) return null;
+  const c = code(total[1]), T0 = num(total[2]), CR = r2(credits.reduce((a, x) => a + x, 0)), T = r2(T0 - CR), S = r2(pays.reduce((a, x) => a + x, 0)), left = r2(T - S), sum = pays.length > 1 ? `${pays.map((x) => show(x, c)).join(' + ')} = ${show(S, c)}` : show(S, c);
+  if (credits.length) { const owed = `A supplier's credit note lowers what is owed: ${show(T0, c)} − ${show(CR, c)} = ${show(T, c)}.`, paid = `Paid: ${sum}.`, base = { currency: c };
+    if (left > 0.005) return { ...base, status: 'mismatch', reconciled: false, discrepancy: left, mismatches: [`invoice ${show(T0, c)} less credit note ${show(CR, c)} = ${show(T, c)}; paid ${show(S, c)}; ${show(left, c)} outstanding`], answer: `DOES NOT TIE OUT: ${show(left, c)} IS STILL OUTSTANDING. ${owed} ${paid} ${show(T, c)} − ${show(S, c)} = ${show(left, c)} still to pay.${NOTE}` };
+    if (left < -0.005) return { ...base, status: 'mismatch', reconciled: false, discrepancy: -left, mismatches: [`invoice ${show(T0, c)} less credit note ${show(CR, c)} = ${show(T, c)}; paid ${show(S, c)}; overpaid by ${show(-left, c)}`], answer: `DOES NOT TIE OUT: OVERPAID BY ${show(-left, c)}. ${owed} ${paid} ${show(S, c)} − ${show(T, c)} = ${show(-left, c)} paid too much, to be refunded or held as a credit on the account. (The payment alone is ${show(Math.abs(r2(S - T0)), c)} ${S >= T0 ? 'over' : 'under'} the invoice${Math.abs(Math.abs(S - T0) - CR) < 0.005 ? '; if the credit note was raised only to record that overpayment, the two cancel, so ask the supplier which it is' : ''}.)${NOTE}` };
+    return { ...base, status: 'reconciled', reconciled: true, discrepancy: 0, mismatches: [], answer: `TIES OUT: nothing is outstanding. ${owed} ${paid} The payment${pays.length > 1 ? 's equal' : ' equals'} the reduced amount.${NOTE}` }; }
   if (left > 0.005) return { status: 'mismatch', reconciled: false, discrepancy: left, currency: c, mismatches: [`invoice ${show(T, c)}, ${pays.length} payments ${show(S, c)}, ${show(left, c)} outstanding`], answer: `${show(left, c)} IS STILL OUTSTANDING: the invoice is ${show(T, c)} and the ${pays.length} payments add up to ${sum}, so ${show(T, c)} − ${show(S, c)} = ${show(left, c)}. The invoice is part paid (${+(S / T * 100).toFixed(2)}%), not settled: keep it open for ${show(left, c)}, and check for a deduction, a credit note or bank charges before chasing it.${NOTE}` };
   if (left < -0.005) return { status: 'mismatch', reconciled: false, discrepancy: -left, currency: c, mismatches: [`invoice ${show(T, c)}, ${pays.length} payments ${show(S, c)}, overpaid by ${show(-left, c)}`], answer: `NOTHING IS OUTSTANDING: IT IS OVERPAID BY ${show(-left, c)}. The invoice is ${show(T, c)} and the ${pays.length} payments add up to ${sum}. Hold the extra ${show(-left, c)} as a credit on the account or refund it; check first that one payment was not meant for another invoice.${NOTE}` };
   return { status: 'reconciled', reconciled: true, discrepancy: 0, currency: c, mismatches: [], answer: `NOTHING IS OUTSTANDING: the invoice is ${show(T, c)} and the ${pays.length} payments add up to ${sum}, so it is paid in full.${NOTE}` };
+}
+
+// "INV-7781 for $2,310.00 posted on 2 May and posted again on 9 May. The vendor sent only one invoice."
+function postedTwice(t) {
+  const m = /\b(posted|booked|entered|recorded|paid|keyed|logged)\b[^.?]{0,70}?\b(?:twice|two\s+times|again|a\s+second\s+time|in\s+duplicate)\b|\bduplicate\s+(posting|entry|payment)\b|\b(?:appears?|shows?\s+up|is\s+listed|sits)\s+twice\b/i.exec(t); if (!m) return null;
+  if (/\b(?:purchase\s+orders?|P\.?O\.?\b|goods\s+rece\w+|GRN|units?|pcs|each|@)\b/i.test(t)) return null;
+  const all = [...t.matchAll(new RegExp(`${C}\\s?(${N})`, 'gi'))], amounts = [...new Set(all.map((x) => num(x[2])))]; if (amounts.length !== 1) return null;
+  const c = code(all[0][1]), X = amounts[0], ref = (/\b((?:INV|BILL|SINV)[-/#]?\s?\d[\w/-]*)/i.exec(t) || [])[1] || 'the invoice', paid = /^paid$/i.test(m[1] || '') || /payment/i.test(m[2] || '');
+  const days = [...t.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b/gi)].map((x) => `${x[1]} ${x[2]}`), when = days.length === 2 ? ` (${days[0]} and ${days[1]})` : '';
+  return { status: 'mismatch', reconciled: false, discrepancy: X, currency: c, mismatches: [`${ref}: ${show(X, c)} ${paid ? 'paid' : 'posted'} twice, ${show(X, c)} too much`],
+    answer: paid ? `PAID TWICE: ${show(X, c)} OVERPAID. ${ref} for ${show(X, c)} was paid two times${when}, and there is one invoice: 2 × ${show(X, c)} = ${show(2 * X, c)} paid against ${show(X, c)} due. Recover ${show(X, c)} from the supplier as a refund or a credit note, and find how the second payment passed the duplicate check.${NOTE}`
+      : `DUPLICATE POSTING: THE LEDGER IS OVERSTATED BY ${show(X, c)}. ${ref} for ${show(X, c)} is in the ledger twice${when}, and the supplier sent one invoice: 2 × ${show(X, c)} = ${show(2 * X, c)} booked against ${show(X, c)} owed. Reverse the second posting. If both postings were paid, ${show(X, c)} has to come back as a refund or a credit note.${NOTE}` };
+}
+
+// "Invoice dated 14 January 2025 for $12,000 on net 30 terms. It was paid in full on 20 February 2025. Was it paid late?"
+function paidLate(t) {
+  const term = /\bnet[\s-]?(\d{1,3})\b|\b(\d{1,3})\s+days?\s+(?:net|terms|credit|from\s+(?:the\s+)?(?:invoice|date))|\b(?:due|payable|payment)\s+(?:is\s+)?(?:within|in)\s+(\d{1,3})\s+days/i.exec(t); if (!term || /\b\d{1,2}\s?\/\s?\d{1,2},?\s*n(?:et)?/i.test(t)) return null;
+  if (!/\b(?:late|on\s+time|overdue|past\s+due|due\s+date|when\s+(?:is|was)\s+it\s+due|in\s+time|timely)\b/i.test(t)) return null;
+  const D = datesIn(t); if (!D.length) return null; const n = +(term[1] || term[2] || term[3]);
+  const invD = (D.find((d) => /\b(?:dated|date[d]?\s+of|issued|invoice\s+date|raised)\b[^.;]{0,12}$/i.test(t.slice(Math.max(0, d.at - 30), d.at))) || D[0]).iso;
+  const payM = D.find((d) => d.iso !== invD && /\b(?:paid|payment|settled|remitted|cleared|received)\b[^.;]{0,40}$/i.test(t.slice(Math.max(0, d.at - 60), d.at))), payD = payM?.iso || null;
+  const due = addDays(invD, n), all = [...t.matchAll(new RegExp(`${C}\\s?(${N})`, 'gi'))], c = all.length ? code(all[0][1]) : null, X = all.length ? num(all[0][2]) : null, P = all.length > 1 ? num(all[1][2]) : null;
+  const full = /\bin\s+full\b|\bfull\s+(?:amount|payment)\b|\bfully\b/i.test(t) || (P != null && Math.abs(P - X) < 0.005), rule = `Net ${n} from the invoice date of ${sayDate(invD)} gives a due date of ${sayDate(due)}.`;
+  if (!payD) return { status: 'explained', reconciled: null, discrepancy: null, currency: c, mismatches: [], answer: `DUE ${sayDate(due).toUpperCase()}. ${rule} Payment after that date is late.${NOTE}` };
+  const late = daysBetween(due, payD), amt = X == null ? '' : full ? ` The amount reconciles: it was paid in full, ${show(X, c)} against ${show(X, c)}, so nothing is outstanding.` : P != null ? ` The amount does not reconcile: ${show(P, c)} paid against ${show(X, c)} invoiced, ${show(Math.abs(X - P), c)} ${P < X ? 'still outstanding' : 'overpaid'}.` : '';
+  const short = P != null && !full;
+  if (late > 0) return { status: short ? 'mismatch' : 'reconciled', reconciled: !short, discrepancy: short ? r2(Math.abs(X - P)) : 0, currency: c, mismatches: [`paid ${late} day${late === 1 ? '' : 's'} late: due ${due}, paid ${payD}`], days_late: late, due_date: due, answer: `PAID LATE BY ${late} DAY${late === 1 ? '' : 'S'}. ${rule} It was paid on ${sayDate(payD)}, ${late} day${late === 1 ? '' : 's'} after.${amt} Check the contract for late-payment interest or a lost discount.${NOTE}` };
+  return { status: short ? 'mismatch' : 'reconciled', reconciled: !short, discrepancy: short ? r2(Math.abs(X - P)) : 0, currency: c, mismatches: [], days_late: 0, due_date: due, answer: `PAID ON TIME. ${rule} It was paid on ${sayDate(payD)}, ${late === 0 ? 'on the due date' : `${-late} day${late === -1 ? '' : 's'} before`}.${amt}${NOTE}` };
 }
 
 // "The ledger shows INV-881 posted at 2,340.00. The supplier statement lists INV-881 at 2,430.00."
@@ -73,4 +109,4 @@ function grossBilled(t) {
   return null;
 }
 
-export const sumCase = (t) => grossBilled(t) || severalDeliveries(t) || severalPayments(t) || twoRecords(t);
+export const sumCase = (t) => grossBilled(t) || severalDeliveries(t) || postedTwice(t) || paidLate(t) || severalPayments(t) || twoRecords(t);
