@@ -344,6 +344,17 @@ The same questions, asked and paid for from an AI agent. On 26 December 2026 Cla
 
 Total $0.09 in testnet USDC, under a limit of $1 a day. **[Every request, answer and receipt](../evidence/telegraph/mcp-yotpo-incident.json)**.
 
+On 31 December 2026 the same client worked through a second job, an accounts team about to pay a supplier:
+
+| Asked | Answered by | Result | Cost |
+|---|---|---|---|
+| Should anyone type login details into the link in the supplier's email? | Telegraph's own routing, which chose another group's miner | "Safe": on none of its six lists | $0.01 |
+| The same question | 7777 | `NO: do not type your login details there`: on no list, but the name borrows a bank's name and does not resolve | $0.01 |
+| 2/10 Net 30 on an invoice of $5,000 dated 2026-12-01: what is due on 9 and on 15 December? | 7116 | USD 4,900.00, USD 5,000.00, final due date 2026-12-31, with the working | $0.01 |
+| Is the payee the person under UK entry AQD0120? | 7761 | No: the entry's name and birth date, both differences, the code and the authority | $0.01 |
+
+Total $0.04, each with its receipt and signal hash, in rounds scored by Telegraph the same day. Three earlier wordings were refused by the node before any payment, because the intent requires an order number and a vendor, or does not take the field sent; they are listed in the file as the error cases. **[Every request, answer and receipt](../evidence/telegraph/mcp-supplier-payment-31dec.json)**.
+
 **Repeat it.** Connect the MCP with your own Anjoman key:
 
 ```bash

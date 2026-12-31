@@ -1,0 +1,160 @@
+{
+ "objective": "An accounts team is about to pay a supplier after an incident: is the link in the supplier's email safe to sign in to, what do the payment terms come to on each date, and is a screening hit on the payee the listed person?",
+ "date": "2026-12-31",
+ "client": "Claude Code 2.1.358",
+ "server": "@telegraphprotocol/telegraph-protocol-mcp 2.4.4 (stdio, Anjoman API key)",
+ "network": "Telegraph testnet (Sepolia)",
+ "payment": "escrow",
+ "spending_limit_usd_per_day": 1,
+ "total_cost_usd": 0.04,
+ "note": "Requests in the order made, with the answers returned. Request 1 was routed by Telegraph's ranking; requests 2 to 4 name the miner. Left out: the API key, and the other provider's unedited reply in request 1. Three earlier attempts were refused by the node before any payment because the question did not carry the fields the intent requires (an order number and vendor) or sent a field the intent does not take; they cost nothing and are listed at the end.",
+ "requests": [
+  {
+   "tool": "telegraph_ask",
+   "request": {
+    "question": "A supplier emailed our accounts team a link to \"confirm our bank details\". Should anyone type login details into https://bradescoblack-convite.com? Say whether the address is listed for phishing and what signs it shows.",
+    "intent": "URL_SAFE_GENERAL",
+    "max_budget_usd": 0.05
+   },
+   "result": {
+    "routed_to": "Picket Threat, Mail and Network Checks (id 6398), chosen by Telegraph's ranking",
+    "answer": {
+     "url": "https://bradescoblack-convite.com/",
+     "verdict": "Safe",
+     "detections": 0,
+     "summary": "bradescoblack-convite.com is not flagged by any of the 6 sources checked (OpenPhish, Phishing.Database, URLhaus (malware-filter mirror), CERT Polska, SURBL, Cloudflare security DNS). No listing found, which does not prove the page is harmless."
+    },
+    "cost_usd": 0.01,
+    "signal_hash": "0x4e672965ac6cb49f64bcb52c612793b054d9296c4e28e81029aacceeac4e59e1",
+    "receipt": {
+     "receipt_hash": "0xa26a1f0d1756291e81b92ac15afd59142842d4378e0756c9b01f127862105fe2",
+     "rail": "escrow",
+     "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+     "miner": "6398",
+     "intent": "URL_SAFE_GENERAL",
+     "amount_uusdc": "10000",
+     "epoch_id": 318,
+     "settlement": "epoch",
+     "chain": "telegraph",
+     "timestamp": 1798718000
+    }
+   }
+  },
+  {
+   "tool": "telegraph_ask_miner",
+   "request": {
+    "miner": "moneyowed-link-check",
+    "question": "A supplier emailed our accounts team a link to confirm our bank details. Should anyone type login details into https://bradescoblack-convite.com?"
+   },
+   "result": {
+    "miner": "MONEY OWED Link Check (id 7777)",
+    "answer": {
+     "url": "https://bradescoblack-convite.com",
+     "verdict": "Suspicious",
+     "detections": 0,
+     "summary": "https://bradescoblack-convite.com: on no list, but with warning signs."
+    },
+    "answer_text": "NO: do not type your login details there. The name does not even resolve now, which is common for a phishing page that has been taken down or not yet switched on. SUSPICIOUS, NOT LISTED ITSELF: https://bradescoblack-convite.com is flagged by none of the 7 sources read (OpenPhish, PhishTank, CERT Polska, MetaMask phishing list, Phishing.Database, Cloudflare security DNS, Quad9 DNS). Signs in the address: carries the name bradesco but is not that company's own domain. The name does not exist in DNS now, so nothing can load from it. bradescoblack-convite.com was registered on 2025-10-22. Do not sign in or pay there before checking with the company through an address you already know. The address was not opened. Read 2026-12-31 11:54 UTC.",
+    "cost_usd": 0.01,
+    "signal_hash": "0x9168c3767d187a0a6fc4fe19b2cd52b8fb62421a3b95b1e3d5047fc805833a8b",
+    "receipt": {
+     "receipt_hash": "0x8e17195dfb3ec97dc59dd0658ad4064ab28ef8329daf1e38ff726e676b7f0e4c",
+     "rail": "escrow",
+     "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+     "miner": "7777",
+     "intent": "URL_SAFE_GENERAL",
+     "amount_uusdc": "10000",
+     "epoch_id": 318,
+     "settlement": "epoch",
+     "chain": "telegraph",
+     "timestamp": 1798718049
+    }
+   }
+  },
+  {
+   "tool": "telegraph_ask_miner",
+   "request": {
+    "miner": "moneyowed-supplier-links",
+    "question": "Purchase order PO-2291, vendor Northwind Packaging. Payment terms are 2/10 Net 30 on an invoice of $5,000 dated 2026-12-01. What is due if it is paid on 2026-12-09, and on 2026-12-15, and what is the final due date?"
+   },
+   "result": {
+    "miner": "MONEY OWED Supplier Links (id 7116)",
+    "answer": {
+     "po_number": "PO-2291",
+     "verified": null,
+     "status": "terms_computed",
+     "amount": 5000,
+     "vendor": "Northwind Packaging"
+    },
+    "answer_text": "USD 4,900.00 if paid on 2026-12-09; USD 5,000.00 if paid on 2026-12-15; final due date 2026-12-31. 2/10 Net 30 means 2% may be taken off if the invoice is paid within 10 days of its date; otherwise the full amount is due within 30 days. Invoice date 2026-12-01: the discount window runs to 2026-12-11 (date + 10 days), and the net due date is 2026-12-31 (date + 30 days). Paid on 2026-12-09 (day 8): USD 4,900.00, the 2% discount of USD 100.00 applies because day 8 is within the 10 days. Paid on 2026-12-15 (day 14): USD 5,000.00, the full amount, because day 14 is after the discount window closed on 2026-12-11. Taking the discount is worth an annual rate of about 37.2%, so it is normally taken when cash allows. Days are counted from the invoice date, which is the usual reading; if the contract counts from receipt of goods or of the invoice, the dates move with it. Worked out from the figures in the question.",
+    "cost_usd": 0.01,
+    "signal_hash": "0xa4c86d3471d4aca56373405fdcdac98a1b3148ca362964c077c92f312830ff8e",
+    "receipt": {
+     "receipt_hash": "0x024542bae623a8da1192693b7183d102a68bc8dac49fba968789bd18ef36f3f4",
+     "rail": "escrow",
+     "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+     "miner": "7116",
+     "intent": "PURCHASE_ORDER_VERIFY_GENERAL",
+     "amount_uusdc": "10000",
+     "epoch_id": 318,
+     "settlement": "epoch",
+     "chain": "telegraph",
+     "timestamp": 1798718054
+    }
+   }
+  },
+  {
+   "tool": "telegraph_ask_miner",
+   "request": {
+    "miner": "moneyowed-sanctions-check",
+    "question": "Payment screening hit on the name Thibault Yilmaz: is Thibault Yilmaz, born 21-09-1986, the person designated under UK entry AQD0120? Give the code and the authority."
+   },
+   "result": {
+    "miner": "MONEY OWED Sanctions Check (id 7761)",
+    "answer": {
+     "name": "Thibault Yilmaz",
+     "matched": false,
+     "matches": [
+      "ADEM YILMAZ on the UK Sanctions List (entry AQD0120, Isil (Da'esh) and Al-Qaeda, listed 27 October 2008)"
+     ],
+     "lists": [
+      "US OFAC (SDN and non-SDN), read 2026-12-31",
+      "EU consolidated, read 2026-12-31",
+      "UN Security Council, read 2026-12-31",
+      "UK, read 2026-12-31"
+     ],
+     "match_score": 0
+    },
+    "answer_text": "NO: Thibault Yilmaz is not shown to be the person designated under AQD0120. Entry AQD0120 on the UK Sanctions List, published by the Foreign, Commonwealth & Development Office (FCDO); the asset freeze is enforced by HM Treasury's Office of Financial Sanctions Implementation (OFSI), is ADEM YILMAZ (alias Talha), designated under the Isil (Da'esh) and Al-Qaeda regime, listed 27 October 2008, born 1978-11-04, Turkey and Germany. Compared with your party: the name shares only Yilmaz, and the other name differs (Thibault Yilmaz against ADEM YILMAZ), score 0.00; the birth date differs by 8 years (1986-09-21 against 1978-11-04). A shared surname alone is not a match: record the alert as a false positive with these two differences as the reason, and release unless another identifier points the other way. The code is AQD0120; nothing beyond the list record and the facts in the question was used.",
+    "cost_usd": 0.01,
+    "signal_hash": "0x0e6c2d5972cc78aab229757b0aa4a6cec6ad5c08a893222d998b92b15721c05b",
+    "receipt": {
+     "receipt_hash": "0x32ba34ce93bd3be818cc701abbc8c0a28a46b5ad3fd68517e1b43a7c0e6803d0",
+     "rail": "escrow",
+     "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+     "miner": "7761",
+     "intent": "SANCTIONS_SCREENING_MATCH_GENERAL",
+     "amount_uusdc": "10000",
+     "epoch_id": 318,
+     "settlement": "epoch",
+     "chain": "telegraph",
+     "timestamp": 1798718057
+    }
+   }
+  }
+ ],
+ "refused_before_payment": [
+  {
+   "tool": "telegraph_ask_miner",
+   "miner": "moneyowed-supplier-links",
+   "why": "400: po_number and vendor are required by the intent, and the first wording named neither",
+   "cost_usd": 0
+  },
+  {
+   "tool": "telegraph_ask_miner",
+   "miner": "moneyowed-link-check, moneyowed-supplier-links, moneyowed-sanctions-check",
+   "why": "400: a `question` field sent as an intent parameter, which these intents do not take (they take url; po_number and vendor; name)",
+   "cost_usd": 0
+  }
+ ]
+}
