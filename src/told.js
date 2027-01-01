@@ -1,4 +1,5 @@
 // More readers for questions that bring their own facts, in everyday wording: times against a limit, checks at an interval,
+import { rewrite } from './casual.js';
 // a credit per hour, approvals, prices on two documents, a rule with its reading. Each returns null unless every part it needs is there.
 const num = (s) => +String(s).replace(/,/g, '');
 const N = '(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)', CUR = '(?:(USD|EUR|GBP|INR|AUD|CAD|SGD|CHF|US\\$|A\\$|C\\$|\\$|€|£|₹)\\s?)?';
@@ -246,4 +247,4 @@ export function secondTry(unit, q, a) {
   if (unit === 'cve' && st === 'no_score' && a.published && Date.now() - Date.parse(a.published) > 30 * 864e5) return { ...q };
   return null;
 }
-export async function withSecondTry(unit, run, q) { const a = await run(q), again = secondTry(unit, q, a); if (!again) return a; const b = await run(again).catch(() => null); return b && !/missing|no_links_on_record|not_found|no_score/.test(b.status || '') ? b : a; }
+export async function withSecondTry(unit, run, q) { const a = await run(q), again = secondTry(unit, q, a) || rewrite(unit, q, a); if (!again) return a; const b = await run(again).catch(() => null); return b && !/missing|no_links_on_record|not_found|no_score/.test(b.status || '') ? b : a; }

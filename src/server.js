@@ -66,6 +66,7 @@ import { answerStated } from './statedcheck.js';
 import { withGeneral, withPast } from './general.js';
 import { worked } from './worked.js';
 import { judged } from './judged.js';
+import { casual, withPercent } from './casual.js';
 import { lastWord } from './figures.js';
 import { withSecondTry } from './told.js';
 import { ONE_DAY, dayLengths } from './told2.js';
@@ -323,7 +324,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   // A general question in a miner's subject ("what is a blanket purchase order?") gets a fixed answer when the miner found nothing to check.
   const unit = UNIT[p];
-  if (unit) { const end = res.end.bind(res); res.end = (chunk, ...rest) => { let out = chunk; try { if (res.statusCode === 200 && typeof chunk === 'string' && chunk[0] === '{') { const q = { ...Object.fromEntries(url.searchParams), ...(req.asked || {}) }, text = q.question || q.query || q.prompt || q.q || q.contract || '', body = JSON.parse(chunk), fixed = judged(unit, text, body) || worked(unit, text, body) || lastWord(unit, text, withPast(unit, text, withGeneral(unit, text, body))); if (fixed !== body) out = JSON.stringify(fixed, null, 2); } } catch {} return end(out, ...rest); }; }
+  if (unit) { const end = res.end.bind(res); res.end = (chunk, ...rest) => { let out = chunk; try { if (res.statusCode === 200 && typeof chunk === 'string' && chunk[0] === '{') { const q = { ...Object.fromEntries(url.searchParams), ...(req.asked || {}) }, text = q.question || q.query || q.prompt || q.q || q.contract || '', body = JSON.parse(chunk), fixed = casual(unit, text, body) || judged(unit, text, body) || worked(unit, text, body) || lastWord(unit, text, withPast(unit, text, withGeneral(unit, text, body))); if (fixed !== body) out = JSON.stringify(fixed, null, 2); } } catch {} return end(out, ...rest); }; }
   let m0 = null;
   try {
     if (req.method === 'GET' && p === '/') {
@@ -470,6 +471,7 @@ const server = http.createServer(async (req, res) => {
       const send = (body) => { res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }); res.end(JSON.stringify(body, null, 2)); };
       const asked = String(q.question || q.query || q.prompt || q.service || '').slice(0, 80);
       try {
+        if (q.question) q.question = withPercent(String(q.question));
         const published = await answerUpptime(q);   // a question about Upptime's own published summary is read from it
         if (published) {
           db.minerCall({ service: `terms: ${asked}`, period: q.period, status: 200, uptime_pct: published.uptime_pct, code: published.compliant == null ? 'NOT_DECIDED' : 'PUBLISHED', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
