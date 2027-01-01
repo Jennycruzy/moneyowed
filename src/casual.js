@@ -9,12 +9,15 @@ const ALLCAPS = new Set('ibm amd hp ge gm ups sap bmw bp at&t cvs basf kpmg ing 
 export function dress(t) { // the longest run of words that are not everyday English is taken as the name
   const W = [...t.matchAll(/[\p{L}\d&.'-]+/gu)].map((m) => ({ at: m.index, w: m[0].replace(/[.'-]+$/, '').replace(/'s$/i, '') })), runs = []; let cur = [];
   for (const x of W) { const k = x.w.toLowerCase(), form = cur.length && FORMS[k], word = /^[a-z&][a-z&.'-]+$|^\d?[a-z]{2,}$/.test(x.w) && !COMMON.has(k), gap = cur.length ? t.slice(cur.at(-1).at + cur.at(-1).w.length, x.at) : ' '; if ((word || form) && /^\s*$/.test(gap)) cur.push(x); else { if (cur.length) runs.push(cur); cur = word ? [x] : []; } } if (cur.length) runs.push(cur);
+  // a legal form settles it: the words before it are the name, everyday words included ("acme trading ltd")
+  const fm = /\b((?:[a-z\d&'-]+\s+){1,4})(ltd|limited|inc|corp|llc|plc|gmbh|bv|ag|sa|pty ltd)\b/i.exec(t); if (fm) { const w = fm[1].trim().split(/\s+/); while (w.length > 1 && /^(?:is|are|the|a|an|check|verify|does|do|can|i|we|pay|has|have|was|new|our|supplier|vendor|company|called|named|trust|with|from|to|of|for|and|about)$/i.test(w[0])) w.shift(); if (!/^(?:is|the|a|an|our|this|any|check|verify)$/i.test(w[0])) { const nm = `${w.map((x) => (ALLCAPS.has(x.toLowerCase()) ? x.toUpperCase() : x[0].toUpperCase() + x.slice(1))).join(' ')} ${FORMS[fm[2].toLowerCase()] || fm[2]}`; return { name: nm, text: t.replace(fm[0], nm) }; } }
   const best = runs.filter((r) => r.length <= 5).sort((a, b) => b.length - a.length)[0]; if (!best) return null; const name = best.map((x) => FORMS[x.w.toLowerCase()] || (ALLCAPS.has(x.w.toLowerCase()) ? x.w.toUpperCase() : x.w[0].toUpperCase() + x.w.slice(1))).join(' '), a = best[0].at, b = best.at(-1).at + best.at(-1).w.length; return { name, text: t.slice(0, a) + name + t.slice(b) };
 }
 const WORDY = { filings: 'entity', vendor: 'name', financials: 'company' };
 export function rewrite(unit, q, a) {
   const t = String(q.question || q.query || q.prompt || '').replace(/\s+/g, ' ').trim(), st = a?.status || ''; if (!t || t.length > 400) return null;
   if (unit === 'vendor' && /\b(?:supplier|vendor|company)\b[^.?]*\b(?:sent|was formed|gave no)\b/i.test(t)) return null;
+  const sold = unit === 'links' && /^\s*what (?:has|have|does|did)\s+([\w&.' -]{2,40}?)\s+(?:sold|sell|supplied|supply|provided?)\b[^?]*\b(?:australian?|government|commonwealth|agenc)/i.exec(t); if (sold) return { ...q, question: `Which Australian government agencies does ${sold[1].replace(/\b[a-z]/g, (c) => c.toUpperCase())} supply?` };
   if (WORDY[unit] && /missing/.test(st)) { const d = dress(t); if (!d) return null; const question = unit === 'vendor' ? `Verify vendor ${d.name}` : unit === 'financials' ? d.text.replace(/\bfinancially healthy\b/i, 'financially sound') : d.text; return { ...q, question }; }
   return null;
 }
