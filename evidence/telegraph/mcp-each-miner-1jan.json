@@ -4,9 +4,9 @@
  "server": "@telegraphprotocol/telegraph-protocol-mcp 2.4.4 (stdio, Anjoman API key)",
  "network": "Telegraph testnet (Sepolia)",
  "payment": "escrow, test USDC",
- "total_cost_usd": 0.31,
+ "total_cost_usd": 0.34,
  "miners": 30,
- "note": "These are our own test calls, not outside demand. 33 attempts were refused before any payment, most because the question lacked a field the intent requires, and were asked again with it. Three answers had a fault, marked fault_found.",
+ "note": "These are our own test calls, not outside demand. 33 attempts were refused before any payment, most because the question lacked a field the intent requires, and were asked again with it. Three answers had a fault, marked fault_found; the faults were fixed the same evening and the three miners asked again.",
  "requests": [
   {
    "miner": "7115",
@@ -275,6 +275,34 @@
    "fault_found": "Wrong: the question names revoked.badssl.com, and the answer is about badssl.com."
   },
   {
+   "miner": "7771",
+   "slug": "moneyowed-certificate-check",
+   "at": "2027-01-01T22:52:20.735Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Is revoked.badssl.com certificate valid?"
+   },
+   "answer": {
+    "certificate_valid": false
+   },
+   "answer_text": "NO, the certificate of revoked.badssl.com is not valid: its issuer has revoked it, though its dates and chain look right. Issued by Let's Encrypt, YE1, valid from 17 November 2026 to 15 February 2027 (44 days left). Covers revoked.badssl.com. TLSv1.2, prime256v1 key. Read live 2027-01-01 22:52 UTC. A valid certificate does not show that a site is honest.",
+   "cost_usd": 0.01,
+   "signal_hash": "0xaeae64c906ba1b37be12ee68879b5a33ba2472f542fbad7a750984e15a2e1ccf",
+   "receipt": {
+    "receipt_hash": "0xdc58576f71aa4c8b82dc6ea4d01bcf0d582e0dfcb3f570dde9fd4cacb8a77928",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7771",
+    "intent": "SSL_VERIFICATION_CERT",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798843940
+   },
+   "note": "Asked again after the fault in the earlier answer was fixed."
+  },
+  {
    "miner": "7775",
    "slug": "moneyowed-security-review",
    "at": "2027-01-01T22:30:43.517Z",
@@ -394,6 +422,40 @@
     "timestamp": 1798842767
    },
    "fault_found": "Incomplete: the ledger figure was sent and was not read."
+  },
+  {
+   "miner": "7778",
+   "slug": "moneyowed-invoice-match",
+   "at": "2027-01-01T22:52:28.153Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "intent": "INVOICE_LEDGER_RECONCILE_GENERAL",
+    "params": {
+     "invoice": "INV-9, USD 4,200",
+     "ledger": "Ledger entry for INV-9: USD 4,000"
+    }
+   },
+   "answer": {
+    "reconciled": false,
+    "discrepancy": 200,
+    "explanation": "DOES NOT RECONCILE: amount: invoice USD 4,200.00, ledger USD 4,000.00. Agreed: reference (INV-9); currency (USD). Compared from the two records in the question; the documents themselves were not seen."
+   },
+   "answer_text": "DOES NOT RECONCILE: amount: invoice USD 4,200.00, ledger USD 4,000.00. Agreed: reference (INV-9); currency (USD). Compared from the two records in the question; the documents themselves were not seen.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x1daf7d377747fa13b2408c745af8ecdb48ebbe49b7204e40507cbdb237fb441b",
+   "receipt": {
+    "receipt_hash": "0x66fc4648b99f749df0c6ad1443b0d4f9bc2bc9a836bbbe1b4f6391944938373e",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7778",
+    "intent": "INVOICE_LEDGER_RECONCILE_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798843947
+   },
+   "note": "Asked again after the fault in the earlier answer was fixed."
   },
   {
    "miner": "7780",
@@ -906,6 +968,45 @@
     "timestamp": 1798842813
    },
    "fault_found": "Wrong in one sign: it read the price, 900, as the number of attempts; the question says 6."
+  },
+  {
+   "miner": "7988",
+   "slug": "moneyowed-card-risk",
+   "at": "2027-01-01T22:52:34.690Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "intent": "TRANSACTION_RISK_GENERAL",
+    "params": {
+     "transaction": "card payment of USD 900 for gift cards, 6 attempts in 10 minutes, new customer, address check failed"
+    }
+   },
+   "answer": {
+    "risk_level": "CRITICAL",
+    "risk_score": 0.76,
+    "signals": [
+     "6 attempts in 10 minutes",
+     "the address check (AVS) failed",
+     "a first order or a new customer",
+     "goods that are easy to resell"
+    ],
+    "summary": "CRITICAL chargeback risk: 6 attempts in 10 minutes; the address check (AVS) failed; a first order or a new customer."
+   },
+   "answer_text": "CRITICAL RISK (76 of 100) in accepting this card payment. Signs, heaviest first: 6 attempts in 10 minutes; the address check (AVS) failed; a first order or a new customer; goods that are easy to resell. Decline it, and block further tries from the card and device for now. If it is charged back, the loss is the full 900 plus the goods and a fee. The score comes from fixed points for each sign and is a guide for the decision, not a measured probability.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x82676a114dc9acc31163db828f59c5f2d4919c0bcbec31a50ff51ba35ac8beb1",
+   "receipt": {
+    "receipt_hash": "0x4a7e0256872c415dc9bb20c709ac2ab7f7b4ef5d7668b6fbe3150b24294ee742",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7988",
+    "intent": "TRANSACTION_RISK_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798843954
+   },
+   "note": "Asked again after the fault in the earlier answer was fixed."
   },
   {
    "miner": "7989",
