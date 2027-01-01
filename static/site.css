@@ -439,7 +439,7 @@ pre.code{white-space:pre-wrap;overflow-x:auto;background:var(--paper-2);border:1
 @keyframes m-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.mout.in{animation:none}.mlist a{transition:none}}
 @media (max-width:860px){
-  .mlab{grid-template-columns:1fr;padding-top:20px}
+  .mlab{grid-template-columns:minmax(0,1fr);padding-top:20px}
   .mlist{display:none}
   .mpick{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:500;color:var(--ink-2)}
   .mpick select{font:15px/1.2 var(--sans);height:46px;padding:0 12px;border:1px solid var(--line-2);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
