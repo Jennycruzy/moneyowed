@@ -252,6 +252,7 @@ What every file does, and every web address the server answers. For the question
 | [told2](../test/told2.test.js) | the readers in told2.js, and questions that must not set them off |
 | [judged](../test/judged.test.js) | the readers in judged.js, company names written in full for EDGAR, several LEIs in one question, input that reaches a web request, an invoice listed twice, and questions that must not set them off |
 | [casual](../test/casual.test.js) | the readers in casual.js and everyday.js, and questions that must not set them off |
+| [mcpfinds](../test/mcpfinds.test.js) | faults found by asking each miner through the Telegraph MCP: the full host name, the number of attempts, an invoice against a ledger row |
 | [figures](../test/figures.test.js) | uptime counts, payments, tax, discounts, ledgers, published suppliers, imitated addresses, delivery dates |
 | [newminers](../test/newminers.test.js) | the seven payment miners: conversion, chain lookups, delivery windows, accounts and fraud signs |
 | [links](../test/links.test.js) | supplier links |

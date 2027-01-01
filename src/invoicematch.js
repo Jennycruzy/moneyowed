@@ -63,10 +63,12 @@ function fromTable(t) {
   return Object.keys(out).length > 1 ? out : null;
 }
 
+// Telegraph writes the question from the two fields, "Invoice: <invoice>. Ledger: <ledger>. Do they match?": one amount on each side is one row against one row
+const echoed = (q) => [q.invoice, q.ledger].every((x) => x && String(q.question || '').includes(String(x)) && (String(x).match(new RegExp(`${CUR}\\s?\\d|\\d\\s?${CUR}`, 'gi')) || []).length === 1);
 export async function answerInvoice(q = {}, { now = new Date() } = {}) {
   const t = [q.question || q.query || q.prompt || '', ...['invoice', 'ledger'].map((k) => (q[k] && !String(q.question || '').includes(String(q[k])) ? `${k}: ${typeof q[k] === 'object' ? JSON.stringify(q[k]) : q[k]}` : ''))].join(' ').replace(/[\u2010-\u2012]/g, '-').replace(/(\d)[x×]\s*(?=@)/g, '$1 ').replace(/(\d)[x×]\s+(?=[A-Za-z][^@;=]{0,50}@)/g, '$1 ').trim().slice(0, 8000);
   const base = { reconciled: null, discrepancy: null, currency: null, mismatches: [], matched: [], checked_at: `${now.toISOString().slice(0, 19)}Z` }, done = (status, answer, more = {}) => ({ ...base, ...more, status, explanation: answer, answer });
-  const odd = specialCase(t) || fxCase(t) || netCase(t) || termCase(t) || sumCase(t) || (!new RegExp(`${CUR}\\s?\\d|\\d\\s?${CUR}`, 'i').test(String(q.question || '')) ? rowAgainstRow(q) : null); if (odd) return done(odd.status, odd.answer, odd);
+  const odd = specialCase(t) || fxCase(t) || netCase(t) || termCase(t) || sumCase(t) || (!new RegExp(`${CUR}\\s?\\d|\\d\\s?${CUR}`, 'i').test(String(q.question || '')) || echoed(q) ? rowAgainstRow(q) : null); if (odd) return done(odd.status, odd.answer, odd);
   const js = fromJson(t) || fromTable(t), seg = js ? {} : parts(t), docs = js || Object.fromEntries(Object.entries(seg).map(([k, v]) => [k, read(v)])), refs = [...new Set((t.match(/\b(?:INV|PO|GRN?|CN|BILL)[-#]?\s?\d[\w-]*/gi) || []).map((x) => x.toUpperCase()))].slice(0, 6);
   const tol = /(?:tolerance|threshold|within|±|\+\/-)[^.;]{0,24}?(\d+(?:\.\d+)?)\s?%|(\d+(?:\.\d+)?)\s?%\s*(?:\w+\s+){0,2}(?:tolerance|threshold)/i.exec(t), tolM = new RegExp(`(?:tolerance|threshold|±|\\+/-)[^.;%]{0,20}?${MONEY}|${MONEY}\\s*(?:tolerance|threshold)`, 'i').exec(t), pct = tol ? +(tol[1] || tol[2]) : 0, flat = tolM ? num(tolM[2] || tolM[3] || tolM[6] || tolM[7]) : 0, ok = (a, b) => Math.abs(a - b) <= Math.max(0.011, flat, (Math.abs(b) * pct) / 100);
   const cur = Object.values(docs).map((d) => d.currency).filter(Boolean), c0 = docs.invoice?.currency || cur[0] || null, tolSay = pct || flat ? ` Tolerance used, as stated: ${pct ? `${pct}%` : show(flat, c0)}.` : '';
