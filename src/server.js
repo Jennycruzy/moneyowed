@@ -44,6 +44,7 @@ const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.ya
 import { answerStated } from './statedcheck.js';
 import { withGeneral, withPast } from './general.js';
 import { worked } from './worked.js';
+import { withSecondTry } from './told.js';
 import { readRuns, summary as unitSummary } from './unitchecks.js';
 const UNIT = Object.fromEntries([['sla-terms'], ['links', 'supplier-links'], ['provider', 'provider-record'], ['outages', 'outage-history'], ['filings'], ['vendor', 'vendor-check'], ['sanctions', 'sanctions-check'], ['triage', 'fix-first'], ['cve'], ['email-security'], ['registry'], ['dns'], ['certificate'], ['security-review'], ['ip-reputation'], ['link-check'], ['invoice-match'], ['payment-number']].flatMap(([u, alias]) => [[`/miner/${u}`, u], ...(alias ? [[`/${alias}`, u]] : u === 'sla-terms' || u === 'filings' ? [[`/${u}`, u]] : [])]));
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
@@ -487,7 +488,7 @@ const server = http.createServer(async (req, res) => {
       const full = String(q.detail || '').toLowerCase() === 'full';
       const asked = String(q.po_number || q.organisation || q.question || q.vendor || '').slice(0, 80);
       try {
-        const a = await answerLinks(linksRegister(path.join(DATA, 'links', 'austender'), [path.join(ROOT, 'links'), path.join(DATA, 'links', 'documents')]), q);
+        const a = await withSecondTry('links', (x) => answerLinks(linksRegister(path.join(DATA, 'links', 'austender'), [path.join(ROOT, 'links'), path.join(DATA, 'links', 'documents')]), x), q);
         db.minerCall({ service: `links: ${asked}`, period: q.since || null, status: 200, code: a.status, from_telegraph: fromTelegraph, ms: Date.now() - t0 });
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
         return res.end(JSON.stringify(full ? a : linksView(a), null, 2));
@@ -506,7 +507,7 @@ const server = http.createServer(async (req, res) => {
       if (!String(q.question || q.query || q.prompt || q.vendor || q.vat_number || '').trim()) return json(res, 400, { error: { code: 'MISSING_QUESTION', message: 'send the question, or vendor and vat_number' } });
       try {
         const supplier = (abn) => { const c = linksRegister(path.join(DATA, 'links', 'austender'), [path.join(ROOT, 'links'), path.join(DATA, 'links', 'documents')]).suppliers.get(`abn:${abn}`); return c ? { name: c.name || [...c.names.keys()][0] } : null; };
-        const a = await answerVendor(q, { supplier });
+        const a = await withSecondTry('vendor', (x) => answerVendor(x, { supplier }), q);
         // the log keeps no vendor name, tax number or account
         db.minerCall({ service: 'vendor check', period: null, status: 200, code: a.status.toUpperCase(), from_telegraph: fromTelegraph, ms: Date.now() - t0 });
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }); return res.end(JSON.stringify(a, null, 2));
@@ -524,7 +525,7 @@ const server = http.createServer(async (req, res) => {
       const fromTelegraph = /telegraph|anjoman|go-http-client/i.test(req.headers['user-agent'] || '');
       if (!String(q.question || q.query || q.prompt || q.name || '').trim()) return json(res, 400, { error: { code: 'MISSING_QUESTION', message: 'send the question, or a name' } });
       try {
-        const a = await answerScreen(q);
+        const a = await withSecondTry('sanctions', answerScreen, q);
         // the log keeps no name, birth date or wallet
         db.minerCall({ service: 'sanctions screening', period: null, status: 200, code: a.status.toUpperCase(), from_telegraph: fromTelegraph, ms: Date.now() - t0 });
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }); return res.end(JSON.stringify(a, null, 2));
@@ -559,7 +560,7 @@ const server = http.createServer(async (req, res) => {
       const fromTelegraph = /telegraph|anjoman|go-http-client/i.test(req.headers['user-agent'] || '');
       if (![q.question, q.query, q.prompt, ...stand.map((k) => q[k])].some((x) => String(x || '').trim())) return json(res, 400, { error: { code: 'MISSING_QUESTION', message: `send the question, or ${stand[0]}` } });
       try {
-        const a = await run(q); db.minerCall({ service, period: null, status: 200, code: String(a.status || a.verdict || 'answered').toUpperCase(), from_telegraph: fromTelegraph, ms: Date.now() - t0 });
+        const a = await withSecondTry(UNIT[p], run, q); db.minerCall({ service, period: null, status: 200, code: String(a.status || a.verdict || 'answered').toUpperCase(), from_telegraph: fromTelegraph, ms: Date.now() - t0 });
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }); return res.end(JSON.stringify(a, null, 2));
       } catch (e) {
         console.error(`${service}:`, e.message); db.minerCall({ service, period: null, status: 500, code: 'ERROR', from_telegraph: fromTelegraph, ms: Date.now() - t0 });
@@ -575,7 +576,7 @@ const server = http.createServer(async (req, res) => {
       const asked = String(q.question || q.query || q.prompt || q.entity || '').slice(0, 80);
       if (!asked.trim()) return json(res, 400, { error: { code: 'MISSING_QUESTION', message: 'send the question, or entity and period' } });
       try {
-        const a = await answerFiling(q);
+        const a = await withSecondTry('filings', answerFiling, q);
         db.minerCall({ service: `filings: ${asked}`, period: String(q.period || '').slice(0, 40) || null, status: 200, code: a.status.toUpperCase(), from_telegraph: fromTelegraph, ms: Date.now() - t0 });
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' }); return res.end(JSON.stringify(a, null, 2));
       } catch (e) {

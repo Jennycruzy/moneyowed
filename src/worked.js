@@ -3,6 +3,7 @@
 // Each reader answers only when every part it needs is written and unambiguous; otherwise it returns null and the miner's own answer stands.
 import { facts, usual, band } from './triage.js';
 import { sayDate, pastAsk } from './general.js';
+import { TOLD, plain } from './told.js';
 
 const num = (s) => +String(s).replace(/,/g, '');
 const N = '(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)', CUR = '(?:(USD|EUR|GBP|INR|AUD|CAD|SGD|CHF|US\\$|A\\$|C\\$|\\$|€|£|₹|Rs\\.?)\\s?)?';
@@ -69,7 +70,7 @@ function businessHours(t) {
 function creditBands(t) {
   if (!/\bcredits?\b/i.test(t) || /\b(?:capped|cap of|maximum|at most|per (?:hour|each|full|started)|for (?:each|every))\b/i.test(t)) return null;
   const P = '(\\d{1,3}(?:\\.\\d+)?)\\s?%', UNDER = '(?:below|under|less than|lower than|falls? below|drops? below|beneath)', A = [...t.matchAll(new RegExp(`${P}\\s+(?:(?!and\\b|but\\b|or\\b)[a-z]+\\s+){0,7}?${UNDER}\\s+${P}`, 'gi'))].map((m) => ({ pay: +m[1], at: +m[2], q: m[0] })), B = [...t.matchAll(new RegExp(`${UNDER}\\s+${P}\\s*(?:,|:|=|->)?\\s*(?:(?!and\\b|but\\b|or\\b)[a-z]+\\s+){0,7}?${P}`, 'gi'))].map((m) => ({ pay: +m[2], at: +m[1], q: m[0] }));
-  const good = (L) => L.length && L.every((x) => x.at >= 80 && x.at <= 100 && x.pay <= 100 && x.pay < x.at), bands = good(A) && (A.length >= B.length || !good(B)) ? A : good(B) ? B : null; if (!bands) return null;
+  const good = (L) => L.length && L.every((x) => x.at >= 80 && x.at <= 100 && x.pay <= 100 && (x.pay < x.at || x.pay === 100)), bands = good(A) && (A.length >= B.length || !good(B)) ? A : good(B) ? B : null; if (!bands) return null;
   if (new Set(bands.map((x) => x.at)).size !== bands.length) return null;
   let rest = t; for (const b of bands) rest = rest.replace(b.q, ' | ');
   const U = [...rest.matchAll(new RegExp(`\\b(?:uptime|availability|service|we (?:got|had|measured|saw)|delivered|achieved|actual(?:ly)?|was|came in at)\\b[^.%|?]{0,40}?${P}(?!\\s*(?:SLA|target|commitment|guarantee))|${P}\\s+(?:actual\\s+|measured\\s+)?(?:uptime|availability)\\b(?!\\s*(?:SLA|target|commitment|guarantee))`, 'gi'))].map((m) => ({ v: +(m[1] || m[2]), q: m[0] })).filter((x) => x.v >= 50 && !/\b(?:target|commit\w*|guarantee\w*|promis\w*|SLA (?:is|of))\b/i.test(x.q)); if (new Set(U.map((x) => x.v)).size !== 1) return null;
@@ -77,6 +78,13 @@ function creditBands(t) {
   const hit = bands.filter((x) => up < x.at).sort((x, y) => x.at - y.at)[0], top = Math.max(...bands.map((x) => x.at)), list = [...bands].sort((x, y) => y.at - x.at).map((x) => `${x.pay}% below ${x.at}%`).join(', '), base = { uptime_pct: up, sla_target_pct: top, compliant: !hit };
   if (!hit) return { answer: `NO CREDIT DUE: uptime of ${up}% is not below ${top}%, where the first credit starts (${list}). ${DONE}`, fields: base };
   return { answer: `CREDIT OWED: ${hit.pay}%${fee ? `, which is ${cash(fee.n * hit.pay / 100, fee.c)} on a fee of ${cash(fee.n, fee.c)}` : ' of the fee for the period; multiply it by that fee'}. Uptime of ${up}% is below ${hit.at}%${bands.length > 1 ? `, and of the bands (${list}) only the lowest one reached applies` : ''}. SLA NOT MET. ${DONE} Most contracts pay a credit only when it is claimed in time, so check the claim deadline.`, fields: base };
+}
+
+// the same bands, with the downtime and the month given in place of the uptime
+function creditFromDowntime(t0, now) {
+  const t = plain(t0); if (!/\bcredits?\b/i.test(t)) return null; const m = [...t.matchAll(/\b(\d+(?:\.\d+)?)\s*(?:hours?|hrs?|h)(?![a-z])(?:\s*(?:and\s+|,\s*)?(\d+(?:\.\d+)?)\s*(?:minutes?|mins?|m)(?![a-z]))?|\b(\d+(?:\.\d+)?)\s*(?:minutes?|mins?)\b/gi)], W = new RegExp(`\\b(${MRE})\\s+(\\d{4})\\b`, 'i').exec(t); if (m.length !== 1 || !/\b(?:down(?:time)?|outage|offline|unavailable)\b/i.test(t)) return null;
+  const min = m[0][3] != null ? +m[0][3] : +m[0][1] * 60 + +(m[0][2] || 0), i = W ? MO.indexOf(W[1].toLowerCase()) : -1, P = W ? { label: `${cap(W[1])} ${W[2]} (${monthDays(i, +W[2])} days)`, minutes: monthDays(i, +W[2]) * 1440 } : periodIn(t, now); if (!P || min > P.minutes) return null; const up = +(100 * (1 - min / P.minutes)).toFixed(3);
+  const r = creditBands(`${t} The availability delivered was ${up}%.`); return r && { ...r, answer: `${r.answer} Uptime: ${r2(min)} min down in ${P.label}, so 1 − ${r2(min)} / ${P.minutes} = ${up}%.`, fields: { ...r.fields, period: P.label } };
 }
 
 // ---- orders
@@ -197,14 +205,14 @@ function ttlMeans(t) {
 const EMPTY = /^(?:NOT |SLA NOT ASSESSED|No provider held|The question (?:names|gives) no|National bank codes|DOES NOT RECONCILE: \d+ points? do|A THREE-WAY MATCH compares)/, any = () => true, blank = (a) => EMPTY.test(a);
 // for each miner: the readers, and which of the miner's own answers each may replace
 const BY = {
-  'sla-terms': [[outagesLessOne, any], [creditBands, any], [businessHours, blank], [shareMet, blank]],
+  'sla-terms': [[outagesLessOne, any], [creditBands, any], [creditFromDowntime, any], [businessHours, blank], [shareMet, blank]],
   links: [[orderLimit, (a) => /^NOT VERIFIED: the question gives/.test(a)], [shortDelivery, any]],
   provider: [[oneReply, any], [byPlace, blank], [failsFrom, blank], [downFor, blank]], outages: [[oneReply, any], [byPlace, blank], [failsFrom, blank], [downFor, blank]],
   triage: [[kevOn, any], [whichFirst, blank]], cve: [[kevOn, any]], 'security-review': [[passwordStore, blank]],
   'invoice-match': [[taxInside, blank], [rollForward, any], [twoRecords, blank]], 'payment-number': [[sortCode, any]], dns: [[ttlMeans, any]],
 };
 export function worked(unit, question, body, now = new Date()) {
-  const t = String(question || '').replace(/[‐-―]/g, '-').replace(/\s+/g, ' ').trim(); if (!BY[unit] || !t || t.length > 900 || !body || typeof body.answer !== 'string') return null;
-  for (const [f, may] of BY[unit]) { if (!may(body.answer)) continue; const r = f === kevOn ? f(t, body, now) : f(t, now); if (r && !(r.mild && !blank(body.answer))) return { ...body, ...r.fields, ...(body.explanation != null ? { explanation: r.answer } : {}), ...(body.summary != null ? { summary: r.answer } : {}), answer: r.answer }; }
+  const t = String(question || '').replace(/[‐-―]/g, '-').replace(/\s+/g, ' ').trim(); if (!(BY[unit] || TOLD[unit]) || !t || t.length > 900 || !body || typeof body.answer !== 'string') return null;
+  for (const [f, may] of [...(TOLD[unit] || []).map(([g, may]) => [(x) => g(x, body), may]), ...(BY[unit] || [])]) { if (!may(body.answer, body)) continue; const r = f === kevOn ? f(t, body, now) : f(t, now); if (r && !(r.mild && !blank(body.answer))) return { ...body, ...r.fields, ...(body.explanation != null ? { explanation: r.answer } : {}), ...(body.summary != null ? { summary: r.answer } : {}), answer: r.answer }; }
   return null;
 }
