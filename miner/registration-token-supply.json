@@ -1,0 +1,12 @@
+{
+ "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+ "slug": "moneyowed-token-supply",
+ "registration_id": "7983",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0xe717b5a5d0b2bc1c83438ad476898c2d81b36f8fd81c0f3cb8158f4d621fec36",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-supply.yaml",
+ "yaml_sha256": "8ea3b3102992ecbb1efdb15ac208e950e4e891c2ea3c2ca9f7a45732bc021156",
+ "registered_on": "2027-01-01"
+}

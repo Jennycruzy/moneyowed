@@ -1,0 +1,12 @@
+{
+ "intent": "MACRO_ECONOMIC_INDICATOR_GENERAL",
+ "slug": "moneyowed-economic-figures",
+ "registration_id": "7985",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x9b8081b8e9a63f8c0e78a950b6e94eacead97e435538adf9787b973a65c98ed4",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-economy.yaml",
+ "yaml_sha256": "837bcd6e37645847230052f877a5f5cf3e260bed6f74c67ff08f3791bff70ff8",
+ "registered_on": "2027-01-01"
+}

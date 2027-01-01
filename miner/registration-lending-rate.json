@@ -1,0 +1,12 @@
+{
+ "intent": "LOAN_INTEREST_RATE_QUOTE_GENERAL",
+ "slug": "moneyowed-lending-rate",
+ "registration_id": "7984",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x55c627f9042ea14a7b9391bf8d36792aebfae3f20f81b0d77183b9c4ab387d51",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-rates.yaml",
+ "yaml_sha256": "89862654ef0ef2393643d783be868eda55a2fd4b60be2d074d929879d454c02d",
+ "registered_on": "2027-01-01"
+}

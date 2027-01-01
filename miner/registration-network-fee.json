@@ -1,0 +1,12 @@
+{
+ "intent": "GAS_PRICE_GENERAL",
+ "slug": "moneyowed-network-fee",
+ "registration_id": "7982",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x893f43d4cf5a0b98d97090648dd11f9e03e6fdab4215090839b4b872a6432327",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-fee.yaml",
+ "yaml_sha256": "8eafde77b5c0a0c32833130a7c17f0d8ef760df0fe4174111b8a05e38357a274",
+ "registered_on": "2027-01-01"
+}
