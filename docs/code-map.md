@@ -124,6 +124,10 @@ What every file does, and every web address the server answers. For the question
 | [supply.js](../src/supply.js) | Token supply: how many of a token exist, read from its contract on each network |
 | [rates.js](../src/rates.js) | Lending rate: published rates, late-payment interest by law, loan sums |
 | [economy.js](../src/economy.js) | Economic figures: inflation, unemployment, output and policy rates by country |
+| [product.js](../src/product.js) | Product code: check digits of barcodes, ISBN, IMEI and VIN, and what open records hold for them |
+| [past.js](../src/past.js) | Reads a chain as it was: a block by number or day, and what a contract said then, when two nodes agree |
+| [credit.js](../src/credit.js) | Credit figures: score scales, debt-to-income, credit use |
+| [cardrisk.js](../src/cardrisk.js) | Card payment risk: signs of a chargeback, and a shop's chargeback rate |
 | [delivery.js](../src/delivery.js) | 7975: delivery windows, lateness and carriers' service times |
 | [financials.js](../src/financials.js) | 7977: filed accounts, ratios and crypto market values |
 | [payrisk.js](../src/payrisk.js) | 7978: signs of payment fraud |
@@ -197,6 +201,7 @@ What every file does, and every web address the server answers. For the question
 | `/miner/payment-risk` | 7978 |
 | `/miner/transaction` | 7979 |
 | `/miner/network-fee`, `/miner/token-supply`, `/miner/lending-rate`, `/miner/economy` | the four miners of 1 January 2027, evening |
+| `/miner/product-code`, `/miner/credit-figures`, `/miner/card-risk` | three more of the same evening |
 | `/miner.yaml` and one `/miner-….yaml` for each Part 2 miner | the registered definitions ([list](part-2-miners.md#code-tests-and-definitions)) |
 
 ## Miner files
@@ -233,6 +238,8 @@ What every file does, and every web address the server answers. For the question
 | [chainold](../test/chainold.test.js) | old payments and balances whose records a node has dropped, fees from gas, stuck nonces, fraud facts sent beside the question |
 | [ratesminers](../test/ratesminers.test.js) | the network fee, token supply, lending rate and economic figures miners |
 | [ratesmore](../test/ratesmore.test.js) | sums on trade credit, supply and fees taken from the question, and rates that are not copied |
+| [codesminers](../test/codesminers.test.js) | the product code, credit figures and card payment risk miners |
+| [past](../test/past.test.js) | old blocks, old rates and figures over several years |
 | [told2](../test/told2.test.js) | the readers in told2.js, and questions that must not set them off |
 | [figures](../test/figures.test.js) | uptime counts, payments, tax, discounts, ledgers, published suppliers, imitated addresses, delivery dates |
 | [newminers](../test/newminers.test.js) | the seven payment miners: conversion, chain lookups, delivery windows, accounts and fraud signs |

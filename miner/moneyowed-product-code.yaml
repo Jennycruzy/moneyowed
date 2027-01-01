@@ -1,0 +1,83 @@
+version: "1"
+kind: miner
+id: 2701017
+slug: moneyowed-product-code
+protocol: generic
+name: MONEY OWED Product Code Check (GTIN, ISBN, IMEI, VIN)
+description: >-
+  Whether a product number is real: the check digit of a barcode (GTIN, UPC, EAN), ISBN, IMEI or VIN, the GS1 office that issued the prefix, the product listed under it in Open Food Facts, and a vehicle as the US agency NHTSA decodes it. A wrong number is named as such. A right one is never called proof of a genuine item, and a serial number only the maker can confirm is said to be unproven. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /product-code
+    external_path: /miner/product-code
+    method: GET
+    description: >-
+      Checks one product number. Returns product, verdict, authentic, evidence and one answer.
+    intents: [PRODUCT_AUTHENTICITY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, address and name in it. Example: Is barcode 5449000000996 real?"
+        optional:
+          - name: product
+            type: string
+            intents: ["*"]
+            description: "Product, serial number or listing"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    product: { type: string, description: "Product, serial number or listing" }
+
+output_schema:
+  type: object
+  required: [product, verdict, authentic, evidence, code, code_type, valid, answer]
+  properties:
+    product: { type: [string, "null"], description: "The product checked" }
+    verdict: { type: string, description: "well_formed, number_matches_a_known_product, does_not_check_out, not_verifiable_here, explained or not_checked" }
+    authentic: { type: [boolean, "null"], description: "False when the number cannot be real; null when nothing here can prove the item genuine" }
+    evidence: { type: array, description: "Evidence behind the verdict" }
+    code: { type: [string, "null"], description: "The number read" }
+    code_type: { type: [string, "null"], description: "Kind of number" }
+    valid: { type: [boolean, "null"], description: "Whether the number is well formed" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  PRODUCT_AUTHENTICITY_GENERAL:
+    endpoint: /product-code
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      product:
+        from: product
+    output:
+      product: { path: product }
+      verdict: { path: verdict }
+      authentic: { path: authentic }
+      evidence: { path: evidence }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: verdict
+    reason_field: answer
+  supported_intents:
+    - PRODUCT_AUTHENTICITY_GENERAL

@@ -735,6 +735,9 @@ The definition is the file registered with Telegraph, served word for word at th
 | 7983 | [supply.js](../src/supply.js) | [ratesminers](../test/ratesminers.test.js), [ratesmore](../test/ratesmore.test.js) | `/miner-supply.yaml` |
 | 7984 | [rates.js](../src/rates.js) | [ratesminers](../test/ratesminers.test.js), [ratesmore](../test/ratesmore.test.js) | `/miner-rates.yaml` |
 | 7985 | [economy.js](../src/economy.js) | [ratesminers](../test/ratesminers.test.js) | `/miner-economy.yaml` |
+| product code | [product.js](../src/product.js) | [codesminers](../test/codesminers.test.js) | `/miner-product.yaml` |
+| credit figures | [credit.js](../src/credit.js) | [codesminers](../test/codesminers.test.js) | `/miner-credit.yaml` |
+| card payment risk | [cardrisk.js](../src/cardrisk.js) | [codesminers](../test/codesminers.test.js) | `/miner-card.yaml` |
 
 The web routes of all of them are in [src/server.js](../src/server.js), and [test/server-post.test.js](../test/server-post.test.js) sends the nine newest one question each through the real server, by GET and by POST. Every other file is described in the [code map](code-map.md).
 

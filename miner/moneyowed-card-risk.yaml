@@ -1,0 +1,83 @@
+version: "1"
+kind: miner
+id: 2701019
+slug: moneyowed-card-risk
+protocol: generic
+name: MONEY OWED Card Payment Risk (chargeback signs and rate)
+description: >-
+  How risky one card payment is to accept, by fixed points for each sign the question tells: speed of attempts, address and code checks, 3-D Secure, card, IP and delivery country, the customer's record, the goods and the usual amount, with a score, a level and the next step. A shop's chargeback rate is worked out and held against the card schemes' line. A blockchain payment is judged from its receipt. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /card-risk
+    external_path: /miner/card-risk
+    method: GET
+    description: >-
+      Scores one payment for the one accepting it. Returns risk_level, risk_score, signals, summary and one answer.
+    intents: [TRANSACTION_RISK_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, address and name in it. Example: Score the chargeback risk of a $2,400 electronics purchase on a card that made 6 attempts in 10 minutes."
+        optional:
+          - name: transaction
+            type: string
+            intents: ["*"]
+            description: "Transaction hash or details"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    transaction: { type: string, description: "Transaction hash or details" }
+
+output_schema:
+  type: object
+  required: [risk_level, risk_score, signals, summary, reassuring, action, status, answer]
+  properties:
+    risk_level: { type: [string, "null"], description: "LOW, MEDIUM, HIGH or CRITICAL" }
+    risk_score: { type: [number, "null"], description: "Transaction risk score from 0 to 1" }
+    signals: { type: array, description: "Risk signals behind the assessment" }
+    summary: { type: [string, "null"], description: "The assessment in a sentence" }
+    reassuring: { type: array, description: "Signs in its favour" }
+    action: { type: [string, "null"], description: "The next step" }
+    status: { type: string, description: "judged, worked_out, explained, details_missing or source_down" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  TRANSACTION_RISK_GENERAL:
+    endpoint: /card-risk
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      transaction:
+        from: transaction
+    output:
+      risk_level: { path: risk_level }
+      risk_score: { path: risk_score }
+      signals: { path: signals }
+      summary: { path: summary }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - TRANSACTION_RISK_GENERAL
