@@ -34,3 +34,8 @@ test('late interest by country, gas that was used, and flights in small letters'
   assert.equal(feeFacts('gas limit was 90000 but only 40,000 was used at 10 gwei').units, 40000); assert.match(flightClaim('flight madrid to berlin cancelled 3 days before departure, compensation?').answer, /^YES, EUR 400/); assert.match(flightClaim('Delta flight from Boston to Rome 5 hours late, EU compensation?').answer, /^NO, EU compensation does not apply/); assert.equal(flightClaim('is london busy today'), null);
   assert.equal(await lateInterest('The goods were delivered 10 days late'), null);
 });
+test('a count frozen at a height, core inflation, and a risky order in a shop with many chargebacks', async () => {
+  const { answerEconomy } = await import('../src/economy.js'), { answerCardRisk } = await import('../src/cardrisk.js');
+  assert.match((await answerEconomy({ question: 'What does core inflation exclude?' })).answer, /^CORE INFLATION LEAVES OUT FOOD AND ENERGY/);
+  const a = await answerCardRisk({ question: 'Assess a $1,900 laptop order, overnight delivery, name mismatch; our chargeback ratio is 1.2%.' }); assert.match(a.answer, /^(?:MEDIUM|HIGH|CRITICAL) RISK/); assert.match(a.answer, /already 1\.2%/); assert.match((await answerCardRisk({ question: 'Our chargeback ratio is 0.4%. Fine?' })).answer, /^0\.4% IS UNDER/);
+});
