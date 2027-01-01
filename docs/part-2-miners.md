@@ -507,7 +507,7 @@ Many questions already contain the evidence: probe counts by region, a captured 
 
 ```bash
 npm install
-npm test                                             # 674 tests, about half a minute, no keys needed
+npm test                                             # 685 tests, one to two minutes, no keys needed
 npm start                                            # company links and SLA terms answer straight away
 node scripts/links-austender.js 2025-12 2026-12      # federal contract notices, month by month
 node scripts/links-documents.js                      # the Australia Post list
@@ -622,7 +622,7 @@ curl -sG https://moneyowed.vercel.app/miner/ip-reputation --data-urlencode "ques
 
 A buyer does not always bring a record. "What is the OFAC 50 percent rule?" names no party to screen, and "How much downtime does 99.95% allow in a year?" brings no outage. Each miner holds fixed answers for the general questions of its own subject, written from the published rules (RFCs, SEC rules, OFAC guidance, the CVSS specification, ISO 13616 and the like), and gives one only when the question holds nothing it could check. An answer of this kind ends with "General answer from the published rules; no record was read for it", and its `status` is `explained`. A question outside the miner's subject still gets the plain reply that there was nothing to check.
 
-A question that states its own figures is worked out from them, with the sum shown ([src/worked.js](../src/worked.js) and, for everyday wording, [src/told.js](../src/told.js) and [src/figures.js](../src/figures.js); tests in [test/worked.test.js](../test/worked.test.js) and [test/told.test.js](../test/told.test.js)): an order against an approval limit, a short delivery against its tolerance, the service credit from its bands, a reply time in business hours, the uptime left by an outage between two clock times, checks counted by city, the tax inside a total, a closing balance, or two records that differ by swapped digits. If a needed figure is missing or can be read two ways, nothing is worked out and the miner says what to send.
+A question that states its own figures is worked out from them, with the sum shown ([src/worked.js](../src/worked.js) and, for everyday wording, [src/told.js](../src/told.js) and [src/figures.js](../src/figures.js) and [src/told2.js](../src/told2.js); tests in [test/worked.test.js](../test/worked.test.js) and [test/told.test.js](../test/told.test.js)): an order against an approval limit, a short delivery against its tolerance, the service credit from its bands, a reply time in business hours, the uptime left by an outage between two clock times, checks counted by city, the tax inside a total, a closing balance, or two records that differ by swapped digits. If a needed figure is missing or can be read two ways, nothing is worked out and the miner says what to send.
 
 | Miner | Examples of what it explains |
 |---|---|
@@ -807,4 +807,4 @@ The slower ones wait on a live source: SEC EDGAR, a national register, or the ce
 
 ## Entry tests
 
-Telegraph asks a new miner up to five questions and needs three good answers. **Fifteen have passed:** 7116, 7141, 7142, 7716, 7761, 7762, 7763, 7764, 7765, 7770, 7771, 7775, 7777, 7778 and 7780. 7115 and 7723 are live as well, which makes seventeen serving on Telegraph. 7973, 7974, 7975, 7976, 7977, 7978 and 7979 were registered on 1 January 2027, and their test comes after that. 7776 is registered but did not pass the entry test, so Telegraph does not route to it; it answers at its own address like the rest. When a definition is improved, the same registration is updated and the transaction is kept as `update_tx` in its record.
+Telegraph asks a new miner up to five questions and needs three good answers. **Nineteen have passed:** 7116, 7141, 7142, 7716, 7761, 7762, 7763, 7764, 7765, 7770, 7771, 7775, 7777, 7778 and 7780, and, on 1 January 2027, 7973, 7974, 7977 and 7979. 7115 and 7723 are live as well, which makes seventeen serving on Telegraph. The seven payment miners, 7973 to 7979, were registered on 1 January 2027: the four that passed are waiting for Telegraph to switch them on, 7978 is waiting for its test, and 7975 and 7976 got 2 of 5 in theirs. What those two tests asked for (a fee from gas and price, a stuck nonce, old blocks, a delivery with no dates) has been added since, and both answer at their own addresses. 7776 is registered but did not pass the entry test, so Telegraph does not route to it; it answers at its own address like the rest. When a definition is improved, the same registration is updated and the transaction is kept as `update_tx` in its record.

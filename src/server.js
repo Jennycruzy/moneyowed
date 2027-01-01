@@ -53,6 +53,7 @@ import { withGeneral, withPast } from './general.js';
 import { worked } from './worked.js';
 import { lastWord } from './figures.js';
 import { withSecondTry } from './told.js';
+import { ONE_DAY, dayLengths } from './told2.js';
 import { orderAgainst, supplierOf } from './orderagainst.js';
 import { readRuns, summary as unitSummary } from './unitchecks.js';
 const UNIT = Object.fromEntries([['sla-terms'], ['links', 'supplier-links'], ['provider', 'provider-record'], ['outages', 'outage-history'], ['filings'], ['vendor', 'vendor-check'], ['sanctions', 'sanctions-check'], ['triage', 'fix-first'], ['cve'], ['email-security'], ['registry'], ['dns'], ['certificate'], ['security-review'], ['ip-reputation'], ['link-check'], ['invoice-match'], ['payment-number'], ['currency'], ['transaction'], ['transfer-check'], ['wallet-balance'], ['delivery'], ['financials'], ['payment-risk']].flatMap(([u, alias]) => [[`/miner/${u}`, u], ...(alias ? [[`/${alias}`, u]] : u === 'sla-terms' || u === 'filings' ? [[`/${u}`, u]] : [])]));
@@ -623,6 +624,8 @@ const server = http.createServer(async (req, res) => {
           if (note && view.answer) view.answer = note.figure ? `${note.text} ${view.answer}` : `${view.answer} ${note.text}`;
           return send(view);
         }
+        // "how long did GitHub's Webhooks incident on 13 December 2026 last": that day's record holds the length
+        if (kind === 'history' && !full && /\b(?:how long|duration|length|lasted?)\b/i.test(asked + String(q.question || '')) && ONE_DAY.test(String(q.question || ''))) { const one = await recordAt(q).then(recordView).catch(() => null), say = one && dayLengths(one); if (say) { db.minerCall({ service: `history: ${asked}`, period: one.time || null, status: 200, code: 'ONE_DAY', from_telegraph: fromTelegraph, ms: Date.now() - t0 }); return send({ ...historyView(outageHistory(q)), ...say }); } }
         const a = kind === 'record' ? await recordAt(q) : outageHistory(q);
         db.minerCall({ service: `${kind}: ${asked}`, period: a.as_of || null, status: 200, code: a.status, from_telegraph: fromTelegraph, ms: Date.now() - t0 });
         return send(full ? a : kind === 'record' ? recordView(a) : historyView(a));
