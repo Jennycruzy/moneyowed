@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import { MINERS } from '../src/minerlist.js';
 
 test('the miners page lists twenty-nine miners, each with a registered yaml, an endpoint the server serves and questions to start from', () => {
-  assert.equal(MINERS.length, 29); assert.equal(new Set(MINERS.map((m) => m.id)).size, 25); assert.equal(new Set(MINERS.map((m) => m.path)).size, 25);
+  assert.equal(MINERS.length, 29); assert.equal(new Set(MINERS.map((m) => m.id)).size, 29); assert.equal(new Set(MINERS.map((m) => m.path)).size, 29);
   const server = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
   for (const m of MINERS) {
     const yaml = fs.readFileSync(new URL(`../miner/${m.slug}.yaml`, import.meta.url), 'utf8');
