@@ -9,24 +9,24 @@ All thirty-five are plain code over public records or the figures in the questio
 | Miner | Place on its intent | Rounds scored | Mean score | Best round |
 |---|---|---|---|---|
 | 7763 CVE record | 1st of 36, level with 30 others | 12 | 1.00 | 1 in round 329, ranked 22nd of 53 |
-| 7116 supplier links | 2nd of 17 | 12 | 0.60 | 0.9998 in round 327, ranked 2nd of 9 |
+| 7116 supplier links | 1st of 17 | 12 | 0.69 | 0.9998 in round 329, ranked 5th of 11 |
+| 7141 provider record | 1st of 19 | 12 | 0.46 | 0.9955 in round 326, ranked 1st of 19 |
+| 7716 SEC filings | 1st of 39 | 12 | 0.46 | 1 in round 319, ranked 1st of 35 |
+| 7142 outage history | 1st of 17 | 12 | 0.36 | 0.9771 in round 323, ranked 2nd of 15 |
 | 7764 email spoofing | 2nd of 42 | 12 | 0.60 | 0.9343 in round 324, ranked 2nd of 39 |
-| 7141 provider record | 2nd of 19 | 12 | 0.38 | 0.9955 in round 326, ranked 1st of 19 |
 | 7115 SLA terms | 2nd of 26 | 12 | 0.35 | 0.996 in round 326, ranked 1st of 23 |
-| 7716 SEC filings | 3rd of 38 | 12 | 0.38 | 1 in round 319, ranked 1st of 35 |
-| 7142 outage history | 3rd of 16 | 12 | 0.28 | 0.9771 in round 323, ranked 2nd of 15 |
 | 7777 link check | 4th of 28 | 12 | 0.40 | 0.9761 in round 321, ranked 1st of 26 |
-| 7762 fix first | 6th of 40 | 12 | 0.42 | 0.9998 in round 325, ranked 24th of 40 |
-| 7723 vendor check | 7th of 26 | 9 | 0.38 | 0.9995 in round 325, ranked 6th of 9 |
-| 7780 payment number | 8th of 17 | 12 | 0.52 | 0.9996 in round 323, ranked 6th of 16 |
+| 7723 vendor check | 5th of 26 | 9 | 0.49 | 0.9995 in round 325, ranked 6th of 9 |
+| 7762 fix first | 6th of 41 | 12 | 0.42 | 0.9998 in round 325, ranked 24th of 40 |
+| 7775 security review | 8th of 32 | 10 | 0.55 | 0.9808 in round 323, ranked 2nd of 19 |
 | 7778 invoice match | 9th of 21 | 12 | 0.24 | 0.9645 in round 328, ranked 2nd of 18 |
-| 7775 security review | 11th of 31 | 10 | 0.47 | 0.9808 in round 323, ranked 2nd of 19 |
-| 7765 company register | 14th of 42 | 12 | 0.42 | 0.5932 in round 327, ranked 5th of 25 |
+| 7780 payment number | 10th of 17 | 12 | 0.48 | 0.9996 in round 323, ranked 6th of 16 |
+| 7761 sanctions | 13th of 48 | 12 | 0.44 | 0.6448 in round 318, ranked 2nd of 46 |
+| 7765 company register | 17th of 42 | 12 | 0.42 | 0.5944 in round 329, ranked 9th of 37 |
 | 7770 DNS | 21st of 45 | 12 | 0.60 | 0.9943 in round 326, ranked 4th of 14 |
-| 7761 sanctions | 28th of 48 | 12 | 0.39 | 0.6448 in round 318, ranked 2nd of 46 |
 | 7771 certificates | 33rd of 42, level with 1 other | 12 | 0.92 | 1 in round 329, ranked 19th of 51 |
 
-The CVE record is first on its intent, level with others at a full score; four are second, two are third, and eight of the seventeen are in the first five. Read 2027-01-01 19:46 UTC with `node scripts/intent-places.mjs 12`; the figures are in [intent-places-1jan.json](../evidence/telegraph/intent-places-1jan.json). Each round's question is replayed against the live answer afterwards, and a fault found that way is fixed and tested the same day: the vendor check went from 0 to 0.9946 in round 320 that way.
+Supplier links, the provider record, the outage history and SEC filings are each first on their intent, and the CVE record is first too, level with others at a full score; two are second, and nine of the seventeen are in the first five. Read 2027-01-01 20:36 UTC with `node scripts/intent-places.mjs 12`; the figures are in [intent-places-1jan.json](../evidence/telegraph/intent-places-1jan.json). Each round's question is replayed against the live answer afterwards, and a fault found that way is fixed and tested the same day: the vendor check went from 0 to 0.9946 in round 320 that way.
 
 Scores for every round are public: `https://devnode.telegraphprotocol.com/scores?miner=<slug>&intent=<intent>&limit=100`.
 
