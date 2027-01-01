@@ -120,6 +120,10 @@ What every file does, and every web address the server answers. For the question
 | [paycheck.js](../src/paycheck.js) | 7780: card prefixes, routing numbers, IBANs and SWIFT codes |
 | [fx.js](../src/fx.js) | 7973: currency conversion at the ECB reference rate |
 | [chain.js](../src/chain.js) | 7979, 7976 and 7974: transactions, claimed transfers and balances on nine networks |
+| [netfee.js](../src/netfee.js) | Network fee: gas price and the cost of common actions on nine networks |
+| [supply.js](../src/supply.js) | Token supply: how many of a token exist, read from its contract on each network |
+| [rates.js](../src/rates.js) | Lending rate: published rates, late-payment interest by law, loan sums |
+| [economy.js](../src/economy.js) | Economic figures: inflation, unemployment, output and policy rates by country |
 | [delivery.js](../src/delivery.js) | 7975: delivery windows, lateness and carriers' service times |
 | [financials.js](../src/financials.js) | 7977: filed accounts, ratios and crypto market values |
 | [payrisk.js](../src/payrisk.js) | 7978: signs of payment fraud |
@@ -192,6 +196,7 @@ What every file does, and every web address the server answers. For the question
 | `/miner/financials` | 7977 |
 | `/miner/payment-risk` | 7978 |
 | `/miner/transaction` | 7979 |
+| `/miner/network-fee`, `/miner/token-supply`, `/miner/lending-rate`, `/miner/economy` | the four miners of 1 January 2027, evening |
 | `/miner.yaml` and one `/miner-….yaml` for each Part 2 miner | the registered definitions ([list](part-2-miners.md#code-tests-and-definitions)) |
 
 ## Miner files
@@ -226,6 +231,8 @@ What every file does, and every web address the server answers. For the question
 | [general](../test/general.test.js) | general questions answered only when the miner found nothing to check; filing deadlines; a question about an earlier day told from a dated event; payments with credit notes, a double posting, a late payment; freight in an order total, a budget, delivery in days; nines in words; severity by kind of flaw; evidence about an IP address; old TLS versions and a version banner in a server config; a package name its registry does not hold; supplier names with accented letters |
 | [paycheck](../test/paycheck.test.js) | the payment number check |
 | [chainold](../test/chainold.test.js) | old payments and balances whose records a node has dropped, fees from gas, stuck nonces, fraud facts sent beside the question |
+| [ratesminers](../test/ratesminers.test.js) | the network fee, token supply, lending rate and economic figures miners |
+| [ratesmore](../test/ratesmore.test.js) | sums on trade credit, supply and fees taken from the question, and rates that are not copied |
 | [told2](../test/told2.test.js) | the readers in told2.js, and questions that must not set them off |
 | [figures](../test/figures.test.js) | uptime counts, payments, tax, discounts, ledgers, published suppliers, imitated addresses, delivery dates |
 | [newminers](../test/newminers.test.js) | the seven payment miners: conversion, chain lookups, delivery windows, accounts and fraud signs |

@@ -723,6 +723,10 @@ The definition is the file registered with Telegraph, served word for word at th
 | 7977 | [financials.js](../src/financials.js) | [newminers](../test/newminers.test.js) | `/miner-financials.yaml` |
 | 7978 | [payrisk.js](../src/payrisk.js) | [newminers](../test/newminers.test.js) | `/miner-risk.yaml` |
 | 7979 | [chain.js](../src/chain.js) | [newminers](../test/newminers.test.js) | `/miner-transaction.yaml` |
+| network fee | [netfee.js](../src/netfee.js) | [ratesminers](../test/ratesminers.test.js), [ratesmore](../test/ratesmore.test.js) | `/miner-fee.yaml` |
+| token supply | [supply.js](../src/supply.js) | [ratesminers](../test/ratesminers.test.js), [ratesmore](../test/ratesmore.test.js) | `/miner-supply.yaml` |
+| lending rate | [rates.js](../src/rates.js) | [ratesminers](../test/ratesminers.test.js), [ratesmore](../test/ratesmore.test.js) | `/miner-rates.yaml` |
+| economic figures | [economy.js](../src/economy.js) | [ratesminers](../test/ratesminers.test.js) | `/miner-economy.yaml` |
 
 The web routes of all of them are in [src/server.js](../src/server.js), and [test/server-post.test.js](../test/server-post.test.js) sends the nine newest one question each through the real server, by GET and by POST. Every other file is described in the [code map](code-map.md).
 

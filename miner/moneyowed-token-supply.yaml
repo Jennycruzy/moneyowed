@@ -1,0 +1,81 @@
+version: "1"
+kind: miner
+id: 2701014
+slug: moneyowed-token-supply
+protocol: generic
+name: MONEY OWED Token Supply (read from the contract on each network)
+description: >-
+  How many of a token exist, read now from the token's own contract on seven EVM chains and Solana, with the block, the part held at burn addresses, and a sum over networks that leaves bridged copies out. A stated supply is held against the contract, and a contract that borrows a known symbol is called out. Coins such as BTC and ETH come from CoinLore's list. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /token-supply
+    external_path: /miner/token-supply
+    method: GET
+    description: >-
+      Reads a token's total supply. Returns token, contract, chain, total_supply, burned, block_number and one answer.
+    intents: [TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, address and name in it. Example: What is the total supply of WBTC on Ethereum?"
+        optional:
+          - name: token
+            type: string
+            intents: ["*"]
+            description: "Token symbol or contract address, and its chain"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    token: { type: string, description: "Token symbol or contract address, and its chain" }
+
+output_schema:
+  type: object
+  required: [total_supply, token, contract, chain, circulating_supply, burned, block_number, status, answer]
+  properties:
+    total_supply: { type: [number, "null"], description: "Current total supply of the token, in whole tokens (decimals applied)" }
+    token: { type: [string, "null"], description: "The token read" }
+    contract: { type: [string, "null"], description: "Its contract address" }
+    chain: { type: [string, "null"], description: "The network or networks read" }
+    circulating_supply: { type: [number, "null"], description: "Tokens in circulation, for coins from CoinLore or from stated figures" }
+    burned: { type: [number, "null"], description: "Tokens held at burn addresses" }
+    block_number: { type: [number, "null"], description: "Block of the reading" }
+    status: { type: string, description: "read, worked_out, explained, token_missing, not_found or source_down" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL:
+    endpoint: /token-supply
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      token:
+        from: token
+    output:
+      total_supply: { path: total_supply }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL

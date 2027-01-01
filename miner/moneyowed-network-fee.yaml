@@ -1,0 +1,81 @@
+version: "1"
+kind: miner
+id: 2701013
+slug: moneyowed-network-fee
+protocol: generic
+name: MONEY OWED Network Fee (seven EVM chains, Bitcoin, Solana)
+description: >-
+  What a transaction costs on a blockchain now: the gas price in gwei with the base fee, and the cost of a transfer, a token transfer and a swap in the network's coin and US dollars. Ethereum, Base, Polygon, Arbitrum One, OP Mainnet, BNB Smart Chain, Avalanche, Bitcoin and Solana, one by one or side by side. A fee stated as gas and gwei is worked out. A past day's fee is not held and never guessed. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /network-fee
+    external_path: /miner/network-fee
+    method: GET
+    description: >-
+      Reads the fee level of a network. Returns chain, gas_price_gwei, transfer_fee_usd, as_of and one answer.
+    intents: [GAS_PRICE_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, address and name in it. Example: What is the current gas price in gwei on Ethereum?"
+        optional:
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Blockchain network, e.g. ethereum"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    chain: { type: string, description: "Blockchain network, e.g. ethereum" }
+
+output_schema:
+  type: object
+  required: [chain, gas_price_gwei, transfer_fee_usd, as_of, status, answer]
+  properties:
+    chain: { type: [string, "null"], description: "The chain the gas price is for" }
+    gas_price_gwei: { type: [number, "null"], description: "Current gas price in gwei" }
+    transfer_fee_usd: { type: [number, "null"], description: "US dollar cost of a standard 21,000-gas transfer" }
+    as_of: { type: string, description: "Time of the reading in UTC" }
+    status: { type: string, description: "read, worked_out, explained, not_covered or source_down" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  GAS_PRICE_GENERAL:
+    endpoint: /network-fee
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      chain:
+        from: chain
+    output:
+      chain: { path: chain }
+      gas_price_gwei: { path: gas_price_gwei }
+      transfer_fee_usd: { path: transfer_fee_usd }
+      as_of: { path: as_of }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - GAS_PRICE_GENERAL

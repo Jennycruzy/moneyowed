@@ -1,0 +1,95 @@
+version: "1"
+kind: miner
+id: 2701016
+slug: moneyowed-economic-figures
+protocol: generic
+name: MONEY OWED Economic Figures (inflation, jobs, output, policy rates)
+description: >-
+  A country's published economic figures, each with its period and publisher: monthly inflation and unemployment from the US Bureau of Labor Statistics, the UK ONS and Eurostat, yearly figures for every country from the World Bank (GDP, growth, debt, trade, population and more), and US, UK and euro-area policy rates. Index changes, real rates and price clauses are worked out. A figure not published yet is never estimated. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /economy
+    external_path: /miner/economy
+    method: GET
+    description: >-
+      Reads a published statistic for a country. Returns indicator, country, period, rate_pct, value and one answer.
+    intents: [MACRO_ECONOMIC_INDICATOR_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, address and name in it. Example: What was the latest US CPI year-over-year print?"
+        optional:
+          - name: indicator
+            type: string
+            intents: ["*"]
+            description: "The indicator, for example unemployment rate"
+          - name: country
+            type: string
+            intents: ["*"]
+            description: "Country"
+          - name: year
+            type: integer
+            intents: ["*"]
+            description: "Year; absent for the latest"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    indicator: { type: string, description: "The indicator, for example unemployment rate" }
+    country: { type: string, description: "Country" }
+    year: { type: integer, description: "Year; absent for the latest" }
+
+output_schema:
+  type: object
+  required: [rate_pct, indicator, country_name, period, value, unit, source, status, answer]
+  properties:
+    rate_pct: { type: [number, "null"], description: "The figure in percent, when it is a percentage" }
+    indicator: { type: [string, "null"], description: "The statistic read" }
+    country_name: { type: [string, "null"], description: "The country" }
+    period: { type: [string, "null"], description: "Month or year of the figure" }
+    value: { type: [number, "null"], description: "The figure in its own unit" }
+    unit: { type: [string, "null"], description: "Unit of the figure" }
+    source: { type: [string, "null"], description: "Who publishes it" }
+    status: { type: string, description: "read, worked_out, explained, country_missing, not_held, not_published or source_down" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  MACRO_ECONOMIC_INDICATOR_GENERAL:
+    endpoint: /economy
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      indicator:
+        from: indicator
+      country:
+        from: country
+      year:
+        from: year
+    output:
+      rate_pct: { path: rate_pct }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - MACRO_ECONOMIC_INDICATOR_GENERAL
