@@ -1,0 +1,1013 @@
+{
+ "objective": "Each MONEY OWED miner not yet called through the Telegraph MCP is asked one question of its own subject, by its own team, to check the whole path: request, answer, payment, receipt.",
+ "date": "2027-01-01",
+ "server": "@telegraphprotocol/telegraph-protocol-mcp 2.4.4 (stdio, Anjoman API key)",
+ "network": "Telegraph testnet (Sepolia)",
+ "payment": "escrow, test USDC",
+ "total_cost_usd": 0.31,
+ "miners": 30,
+ "note": "These are our own test calls, not outside demand. 33 attempts were refused before any payment, most because the question lacked a field the intent requires, and were asked again with it. Three answers had a fault, marked fault_found.",
+ "requests": [
+  {
+   "miner": "7115",
+   "slug": "moneyowed-sla-terms",
+   "at": "2027-01-01T22:31:58.707Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "SLA: 99.9% uptime for the service api.acme.io over the period 1 to 30 November 2026. It was down 50 minutes. Was the SLA met?"
+   },
+   "answer": {
+    "service": "api.acme.io",
+    "uptime_pct": 99.8843,
+    "sla_target_pct": 99.9,
+    "compliant": false,
+    "period": "November 2026 (30 days)"
+   },
+   "answer_text": "SLA NOT MET: api.acme.io over November 2026 (30 days) delivered 99.8843% uptime against a 99.9% target.",
+   "cost_usd": 0.01,
+   "signal_hash": "0xa37d72bcf00f38e9b08395bbbca1b4c5cad8eca8813bcae0c7cc5ff44b812a8f",
+   "receipt": {
+    "receipt_hash": "0x2fd06bc6292bccfd0a018d34dcbf9959095fa5ff8888c3b79dd1afd2ea7078be",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7115",
+    "intent": "SLA_COMPLIANCE_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842718
+   }
+  },
+  {
+   "miner": "7716",
+   "slug": "moneyowed-filing-record",
+   "at": "2027-01-01T22:31:58.371Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Did Tesla file a 10-Q in the last 6 months, and when was it accepted?"
+   },
+   "answer": {
+    "entity": "Tesla, Inc. (TSLA)",
+    "filing_count": 2,
+    "filings": [
+     "10-Q for the quarter ended 30 September 2026, filed 22 October 2026",
+     "10-Q for the quarter ended 30 June 2026, filed 23 July 2026"
+    ],
+    "urls": [
+     "https://www.sec.gov/Archives/edgar/data/1318605/000162828026066775/tsla-20260930.htm",
+     "https://www.sec.gov/Archives/edgar/data/1318605/000162828026049270/tsla-20260630.htm"
+    ]
+   },
+   "answer_text": "Tesla, Inc. (TSLA) has 2 10-Q filings on SEC EDGAR since 1 July 2026. The newest is its 10-Q for the quarter ended 30 September 2026, on 22 October 2026, accepted by EDGAR on 21 October 2026, 20:12 EDT (00:12 UTC); filings accepted after 17:30 Eastern carry the next business day as their filing date. Before it: 10-Q for the quarter ended 30 June 2026, filed 23 July 2026.",
+   "cost_usd": 0.01,
+   "signal_hash": "0xa5e5f711cff5459d0174d8feda88a6dbd07d1d87585c8c24a5dfe7b54ca09b1a",
+   "receipt": {
+    "receipt_hash": "0x4e9a41475f7103fb6c00c51a12f53fdf6aefe73ec9c04eb37cd042a0f5ce0029",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7716",
+    "intent": "REGULATORY_FILING_MONITOR_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842718
+   }
+  },
+  {
+   "miner": "7723",
+   "slug": "moneyowed-vendor-check",
+   "at": "2027-01-01T22:30:31.494Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Verify supplier Google Ireland Limited, VAT IE6388047V, before we pay them."
+   },
+   "answer": {
+    "vendor": "Google Ireland Limited",
+    "vat_number": "IE6388047V",
+    "valid": true,
+    "registered_name": "GOOGLE IRELAND LIMITED",
+    "registered_address": "3RD FLOOR, GORDON HOUSE, BARROW STREET, DUBLIN 4"
+   },
+   "answer_text": "VERIFIED: Google Ireland Limited passed every check asked for. Passed: Tax number: VAT number IE6388047V is valid in the EU register (VIES), held by GOOGLE IRELAND LIMITED, 3RD FLOOR, GORDON HOUSE, BARROW STREET, DUBLIN 4. Registration: GOOGLE IRELAND LIMITED is an active legal entity in the LEI register (LEI YYPPRNO5HB304LHFVG31, company number 368047), GORDON HOUSE, BARROW STREET, DUBLIN 4, D04 E5W5, DUBLIN, IE. Sanctions: no entry with this name or a listed alias on the US OFAC SDN and UN Security Council lists (read 2027-01-01). Spelling variants and owners are not screened.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x738158a60b57d6f0d7b6cb8c3025a53d459173b53941e988f7c1b84f6880d4c2",
+   "receipt": {
+    "receipt_hash": "0xcaadfed056714dba75795bfb6f9b844a783866d3e61f0adc8f98090ef6760249",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7723",
+    "intent": "VENDOR_VERIFY_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842631
+   }
+  },
+  {
+   "miner": "7762",
+   "slug": "moneyowed-fix-first",
+   "at": "2027-01-01T22:30:34.166Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "CVE-2024-3094 on an internal build server and CVE-2023-34362 on an internet-facing file transfer host: what do we patch first?"
+   },
+   "answer": {
+    "cvss_base_score": 10
+   },
+   "answer_text": "FIRST: CVE-2023-34362. Order: 1. CVE-2023-34362, Progress MOVEit Transfer: CVSS 9.8 critical (NVD); exploited in the wild: in CISA KEV since 2023-06-02, used by ransomware; EPSS 99.9%; internet-facing → fix now. 2. CVE-2024-3094, Malicious code was discovered in the upstream tarballs of xz, starting with version…: CVSS 10.0 critical (NVD); not in CISA KEV; EPSS 90.9%; internal only → fix this week. CVE-2023-34362 goes before CVE-2024-3094 although its CVSS is lower, because it is already being exploited. Rule: known exploitation weighs most, then exposure, asset value, EPSS and CVSS. Read 2027-01-01: NVD for CVSS, CISA KEV (catalogue of 2026-12-31), FIRST EPSS.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x5553d857539668d0f78988f51c680b88028c1957288db5c855112249398a9a26",
+   "receipt": {
+    "receipt_hash": "0xa5e2919dfd8eb2806f415f10e7210b75e70466c8de5707eaada329356c51ba03",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7762",
+    "intent": "VULNERABILITY_TRIAGE_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842633
+   }
+  },
+  {
+   "miner": "7763",
+   "slug": "moneyowed-cve-record",
+   "at": "2027-01-01T22:30:33.774Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "We run Log4j 2.14.1. Are we exposed to Log4Shell?"
+   },
+   "answer": {
+    "cvss_score": 10
+   },
+   "answer_text": "CVE-2021-44228 (Log4Shell): CVSS v3.1 base score 10.0, critical (scored by NVD; CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:C/C:H/I:H/A:H). Version 2.14.1 is in an affected range: update it. Apache Log4j2 2.0-beta9 through 2.15.0 (excluding security releases 2.12.2, 2.12.3, and 2.3.1) JNDI features used in configuration, log messages, and parameters do not protect against attacker controlled LDAP and other JNDI related endpoints. An attacker who can control log messages or log message parameters can execute… It can be used over the network, without a login, with no action by a user. Affected: Apache Software Foundation Apache Log4j2 from 2.0-beta9, fixed in 2.3.1, 2.12.2, 2.15.0. Known to be exploited: in CISA KEV since 2021-12-10, used by ransomware. EPSS over 99.9% chance of exploitation in 30 days. Read 2027-01-01 from NVD, the CVE record, CISA KEV and FIRST EPSS.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x2116a76d6de2d64c2bb8746bd88e6519124e9bb973d2ea7b1aa118bde27fbd5b",
+   "receipt": {
+    "receipt_hash": "0x2f01f935e19d422dcc38749f7197c1c58c2619a0ff9781fbdfa1825a17b19d88",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7763",
+    "intent": "CVE_LOOKUP_CVSS",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842633
+   }
+  },
+  {
+   "miner": "7764",
+   "slug": "moneyowed-email-spoof-check",
+   "at": "2027-01-01T22:31:59.128Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Can someone spoof email from paypal.com? Check the TXT record."
+   },
+   "answer": {
+    "lookup_ok": true
+   },
+   "answer_text": "PROTECTED: mail that fakes paypal.com in From fails DMARC, and receivers are asked to refuse it. DMARC: present, p=reject, reports on. SPF: present and valid, ~all (others are marked suspicious), 9 of 10 DNS lookups used. DKIM: key found at selectors s1, s2. MX: mx2.paypalcorp.com, mx1.paypalcorp.com. The TXT lookup for paypal.com succeeded (NOERROR). This covers exact copies of the domain, not lookalike names. Read from public DNS 2027-01-01.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x6b7a32c664604286e60845f850819ee9a5703da5198fdafd48b4d046b18cc1e1",
+   "receipt": {
+    "receipt_hash": "0x6836087fb1fe70ef63c9679c036dc3aafcfff9787a2d8ae036ec63c61030724e",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7764",
+    "intent": "EMAIL_SECURITY_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842718
+   }
+  },
+  {
+   "miner": "7765",
+   "slug": "moneyowed-company-register",
+   "at": "2027-01-01T22:30:38.741Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Look up Equinor ASA in Norway: status, number and directors"
+   },
+   "answer": {
+    "legal_name": "EQUINOR ASA",
+    "registration_id": "923609016",
+    "active": true,
+    "jurisdiction": "Norway",
+    "registered_address": "Forusbeen 50, 4035 STAVANGER, Norge",
+    "incorporated": "1972-09-18"
+   },
+   "answer_text": "EQUINOR ASA: ACTIVE (register status: registered). Registration number 923609016, jurisdiction Norway, type Allmennaksjeselskap, code ASA. Founded or registered 18 September 1972. Registered address: Forusbeen 50, 4035 STAVANGER, Norge. Officers: Anders Opedal (chief executive), Jarle Kjell Roth (chair), Haakon Stephen Bruun-Hanssen (board member), Fernanda Lopes Larsen (board member), Hilde Møllerstad (board member), Frank Gundersen (board member), Geir Leon Vadheim (board member), Anne Drinkwater (board member), Mikael Roland Karlsson (board member), Dawn Summers (board member), Hans Einar Haldorsen (deputy member), Anette Heggholmen (deputy member), Terje Werner Hansen (deputy member). Former names: Den norske stats oljeselskap a.s, STATOIL ASA, STATOILHYDRO ASA. Municipality 1103 STAVANGER. LEI OW6OFBNCKXC4US5C7523. Source: Brønnøysund register (Norway), read now; LEI register (GLEIF), https://virksomhet.brreg.no/en/oppslag/enheter/923609016.",
+   "cost_usd": 0.01,
+   "signal_hash": "0xde30dd3e991db478789765cb50ef806192ba73a8070733f5ac4b1b892387358e",
+   "receipt": {
+    "receipt_hash": "0xd87d0ac9e4f90a16b05ec4e3cf0f6f32f243c640eb2850f3665d376aa2374430",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7765",
+    "intent": "CORPORATE_REGISTRY_LOOKUP_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842638
+   }
+  },
+  {
+   "miner": "7770",
+   "slug": "moneyowed-dns-record",
+   "at": "2027-01-01T22:30:38.402Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "What are the MX records of gmail.com?"
+   },
+   "answer": {
+    "has_record": true
+   },
+   "answer_text": "gmail.com: MX: YES, 5 records: 5 gmail-smtp-in.l.google.com; 10 alt1.gmail-smtp-in.l.google.com; 20 alt2.gmail-smtp-in.l.google.com; 30 alt3.gmail-smtp-in.l.google.com; 40 alt4.gmail-smtp-in.l.google.com (TTL 2024 s). Google and Cloudflare agree. It is not signed with DNSSEC. Read 2027-01-01 22:30 UTC.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x12d9adfb428efc6d527b82f986bb235bec83c54f174ea45a3f8098ffca746262",
+   "receipt": {
+    "receipt_hash": "0x27d7156380b206e7f591dfcd8730cc7c1adec3a709d7dfca18d33366e362d8cd",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7770",
+    "intent": "DNS_RECORD_LOOKUP_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842637
+   }
+  },
+  {
+   "miner": "7771",
+   "slug": "moneyowed-certificate-check",
+   "at": "2027-01-01T22:30:38.567Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Is revoked.badssl.com certificate valid?"
+   },
+   "answer": {
+    "certificate_valid": true
+   },
+   "answer_text": "YES, the certificate of badssl.com is valid and trusted. Issued by Let's Encrypt, YR2, valid from 1 December 2026 to 1 March 2027 (58 days left). Covers *.badssl.com, badssl.com. TLSv1.2, 2048-bit key. It is not on its issuer's revocation list. Read live 2027-01-01 22:30 UTC. A valid certificate does not show that a site is honest.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x856d5208df5d977f55cba43631de4788d02e8753712c3f45fcff63614a5dd6e6",
+   "receipt": {
+    "receipt_hash": "0x6b84ec17c631fd72778fd932c22aefaae4dcc6f45572412c78784ba656eafa74",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7771",
+    "intent": "SSL_VERIFICATION_CERT",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842638
+   },
+   "fault_found": "Wrong: the question names revoked.badssl.com, and the answer is about badssl.com."
+  },
+  {
+   "miner": "7775",
+   "slug": "moneyowed-security-review",
+   "at": "2027-01-01T22:30:43.517Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Scan these dependencies for known CVEs: lodash 4.17.15, express 4.16.0"
+   },
+   "answer": {
+    "verdict": "Insecure",
+    "vulnerability_count": 7,
+    "issues": [
+     "CVE-2021-23337",
+     "CVE-2020-8203",
+     "CVE-2026-4800",
+     "CVE-2024-29041",
+     "CVE-2020-28500",
+     "CVE-2025-13465",
+     "CVE-2024-43796"
+    ],
+    "summary": "NOT SAFE AS IT IS: 7 findings (3 high, 3 medium, 1 low). Most serious: lodash, Command Injection in lodash (CVE-2021-23337)."
+   },
+   "answer_text": "NOT SAFE AS IT IS: 7 findings (3 high, 3 medium, 1 low). 1. lodash 4.17.15 (npm) has 5 known flaws: CVE-2021-23337 high, Command Injection in lodash (fixed in 4.17.21); CVE-2020-8203 high, Prototype Pollution in lodash (fixed in 4.17.19); CVE-2026-4800 high, lodash vulnerable to Code Injection via `_.template` imports key names (fixed in 4.18.0); CVE-2020-28500 medium, Regular Expression Denial of Service (ReDoS) in lodash (fixed in 4.17.21); and 1 more. Update to 4.18.0 or later, which fixes all of them. 2. express 4.16.0 (npm) has 2 known flaws: CVE-2024-29041 medium, Express.js Open Redirect in malformed URLs (fixed in 4.19.2); CVE-2024-43796 low, express vulnerable to XSS via response.redirect() (fixed in 4.20.0). Update to 4.20.0 or later, which fixes all of them. Checked 2027-01-01: packages against OSV. This is not a full audit, so logic errors can remain.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x3ef01596670c80e242fe8d988d5c56fd3b04e9ec6d51c12c36050260a9fb1f96",
+   "receipt": {
+    "receipt_hash": "0x13de6901cc41212bdc399dcfe5a541a36e9a0de92ff5613d20322d98cda6fa95",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7775",
+    "intent": "SECURITY_REVIEW_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842643
+   }
+  },
+  {
+   "miner": "7776",
+   "slug": "moneyowed-ip-reputation",
+   "at": "2027-01-01T22:30:42.795Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Is 185.220.101.1 malicious?"
+   },
+   "answer": {
+    "answer": "SUSPICIOUS: 185.220.101.1 is on 1 of 5 lists, risk 45 of 100: Tor Project exit list (a Tor exit: many unknown people share it, so it says who carries the traffic, not who sent it). It belongs to AS60729 TORSERVERS-NET Stiftung Erneuerbare Freiheit (DE), name berlin01.tor-exit.artikel10.org; its abuse contact is in the registry's own record, rdap.org/ip/185.220.101.1. Do not block on this alone: ask for a second factor, and watch it. Lists read by 2027-01-01 22:30 UTC; an address can change hands, so check the date of what you saw.",
+    "checked_at": "2027-01-01T22:30:42Z",
+    "ip": "185.220.101.1",
+    "listed_on": [
+     "Tor Project exit list"
+    ],
+    "malicious": null,
+    "results": [
+     {
+      "abuse_contact": null,
+      "abuse_contact_at": "https://rdap.org/ip/185.220.101.1",
+      "ip": "185.220.101.1",
+      "listed_on": [
+       "Tor Project exit list"
+      ],
+      "network": "AS60729 TORSERVERS-NET Stiftung Erneuerbare Freiheit",
+      "risk_level": "medium",
+      "risk_score": 45
+     }
+    ],
+    "risk_level": "medium",
+    "risk_score": 45,
+    "status": "listed"
+   },
+   "answer_text": "SUSPICIOUS: 185.220.101.1 is on 1 of 5 lists, risk 45 of 100: Tor Project exit list (a Tor exit: many unknown people share it, so it says who carries the traffic, not who sent it). It belongs to AS60729 TORSERVERS-NET Stiftung Erneuerbare Freiheit (DE), name berlin01.tor-exit.artikel10.org; its abuse contact is in the registry's own record, rdap.org/ip/185.220.101.1. Do not block on this alone: ask for a second factor, and watch it. Lists read by 2027-01-01 22:30 UTC; an address can change hands, so check the date of what you saw.",
+   "cost_usd": 0.01,
+   "signal_hash": "0xb531b6081877acc06d81dee8cf10fefc11f991f77b20085912067e5fe3d45a85",
+   "receipt": {
+    "receipt_hash": "0xc81726981c496f91fc84ada6bf2f53c42b5a1afae0b5add80801b116bec43768",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7776",
+    "intent": "THREAT_IP_REPUTATION_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842642
+   }
+  },
+  {
+   "miner": "7778",
+   "slug": "moneyowed-invoice-match",
+   "at": "2027-01-01T22:32:47.644Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "intent": "INVOICE_LEDGER_RECONCILE_GENERAL",
+    "params": {
+     "invoice": "INV-9, USD 4,200",
+     "ledger": "Ledger entry for INV-9: USD 4,000"
+    }
+   },
+   "answer": {
+    "reconciled": null,
+    "discrepancy": null,
+    "explanation": "NOT RECONCILED YET: the question gives figures for the invoice only (USD 4,200.00). Send the order, receipt or ledger figures to compare it with."
+   },
+   "answer_text": "NOT RECONCILED YET: the question gives figures for the invoice only (USD 4,200.00). Send the order, receipt or ledger figures to compare it with.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x31552e76b033b3d0fa77e695beb149b848105dc2cbbf0fc09b6580093234244c",
+   "receipt": {
+    "receipt_hash": "0x973c051b9ec1be9a67283a01e6463de0dc6a284234f8f89f7eb0837bae6660d8",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7778",
+    "intent": "INVOICE_LEDGER_RECONCILE_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842767
+   },
+   "fault_found": "Incomplete: the ledger figure was sent and was not read."
+  },
+  {
+   "miner": "7780",
+   "slug": "moneyowed-payment-number",
+   "at": "2027-01-01T22:30:46.466Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Is BIN 411111 a valid Visa, and is 021000021 an active ACH routing number?"
+   },
+   "answer": {
+    "network": "Visa",
+    "issuing_bank": "CONOTOXIA SP. Z O.O",
+    "issuing_country": "PL",
+    "valid": true,
+    "card_type": "debit"
+   },
+   "answer_text": "2 of 2 numbers are valid. 1. BIN 411111 IS VALID AS VISA: Visa numbers start with 4. Issuer in the open card list: CONOTOXIA SP. Z O.O, Poland; debit classic card. That list is made by volunteers and dates from February 2025, so take the issuer as likely, not proven. 411111 also begins a published test card number, which payment companies use for trials and which moves no money. 2. Routing number 021000021 IS VALID: its check digit is right, and 02 places it in the New York Federal Reserve district. The digits do not show which bank holds it, and no bank is named here: look the number up in the Federal Reserve's own search at frbservices.org, which also shows whether it takes ACH and wires today, and compare the name with the bank you expect. ACTIVE OR NOT IS NOT SHOWN: a valid number is typed correctly; it does not prove that the account or card is open, funded or held by the person named. Only the bank can show that.",
+   "cost_usd": 0.01,
+   "signal_hash": "0xc719445934bd979aa720f54dddfb7f4522a1d5d084719e2c03f3a4d0da0779ff",
+   "receipt": {
+    "receipt_hash": "0xd4469c86a633e0782b4c2ab986785337fbaf05d4df2b5a3df898be8727fa1e7f",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7780",
+    "intent": "PAYMENT_METHOD_VERIFY_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842646
+   }
+  },
+  {
+   "miner": "7973",
+   "slug": "moneyowed-currency-conversion",
+   "at": "2027-01-01T22:30:47.430Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "How much is 100 US dollars in EUR right now?"
+   },
+   "answer": {
+    "converted_amount": 94.4733
+   },
+   "answer_text": "USD 100.00 = EUR 94.47, at the ECB reference rate of 31 December 2026, the latest published: 1 USD = 0.944733 EUR. A bank or card will use its own rate, usually a little worse. Source: European Central Bank euro foreign exchange reference rates, read now.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x74873af79a7d139cc25da9bda90bf1bf94ffe401d3310ed9ab8d78cc61335f94",
+   "receipt": {
+    "receipt_hash": "0xe90dbb3a97a624a88c99ef6bf43bb49c2e83364fcd65f71eff6826478335233e",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7973",
+    "intent": "CURRENCY_EXCHANGE_CONVERT",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842647
+   }
+  },
+  {
+   "miner": "7974",
+   "slug": "moneyowed-wallet-balance",
+   "at": "2027-01-01T22:30:50.644Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Can 0x9a730b12b52ac2938dff52d5529943e1c26b1532 on Base cover a payment of 5,000 USDC?"
+   },
+   "answer": {
+    "address": "0x9a730b12b52ac2938dff52d5529943e1c26b1532",
+    "chain": "base",
+    "balance": 11.994852,
+    "token_symbol": "USDC",
+    "as_of": "2027-01-01T22:30:50Z"
+   },
+   "answer_text": "11.994852 USDC and 0.000124526763226851 ETH on Base are held by 0x9a730b12b52ac2938dff52d5529943e1c26b1532 now. NO, it does not cover 5,000 USDC: 4988.005148 short. Read at block 78,261,374 from a public node; see https://basescan.org/address/0x9a730b12b52ac2938dff52d5529943e1c26b1532.",
+   "cost_usd": 0.01,
+   "signal_hash": "0xc0e163a7201bd48c0feb52de89b70b5dbd4a8c2f2a917b0927f550760557f906",
+   "receipt": {
+    "receipt_hash": "0xb637c2b9a862aed8efa48ba3eadd0fbfb13847c3a983351e5f60bd732fcc4de1",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7974",
+    "intent": "WALLET_BALANCE_CHECK_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842650
+   }
+  },
+  {
+   "miner": "7975",
+   "slug": "moneyowed-delivery-window",
+   "at": "2027-01-01T22:32:02.763Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "UPS Ground parcel from New York to Chicago shipped Tuesday 15 December 2026, promised in 2 to 3 business days. What is the latest date it should arrive?"
+   },
+   "answer": {
+    "carrier": "UPS Ground",
+    "transit_days_max": 3,
+    "transit_days_min": 2,
+    "route": "New York to Chicago",
+    "is_estimate": true
+   },
+   "answer_text": "BETWEEN THURSDAY 17 DECEMBER 2026 AND FRIDAY 18 DECEMBER 2026 at the latest: 2 to 3 business days after Tuesday 15 December 2026, counting Monday to Friday. Public holidays are not taken out; each one in that time moves the date by a business day. Worked out from the dates and terms in the question; no carrier was asked.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x0e1d5431cc06f2b928e5490701a133b5cf057ffc986a41684f4903ab7f65bbe7",
+   "receipt": {
+    "receipt_hash": "0xde9a8a9d9194cd3e1769182bde0bbeffc9acdbb114e76fd3af5782793d598f70",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7975",
+    "intent": "DELIVERY_WINDOW_VERIFY_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842722
+   }
+  },
+  {
+   "miner": "7976",
+   "slug": "moneyowed-transfer-check",
+   "at": "2027-01-01T22:32:18.030Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "On Base, did transaction 0xc7499e2902845be7cbabb9a1399a7d4e305a6c36c3c4945484932ac5338baf4a send 100 USDC to 0x0510b1a8b756836e0563358737d445aa8589cfe7?"
+   },
+   "answer": {
+    "verified": false,
+    "status": "not_found",
+    "asset_authentic": null,
+    "amount_received": null,
+    "recipient_matches": null,
+    "final": null,
+    "fake_deposit": null,
+    "summary": null
+   },
+   "answer_text": "NO, IT DOES NOT MATCH THE CLAIM: amount: 92.86 USDC moved, not 100 (7.14 short); network: it is on Ethereum, not Base. The transaction on Ethereum moved 92.86 USDC from 0x55fe002aeff02f77364de339a1292923a15844b8 to 0x0510b1a8b756836e0563358737d445aa8589cfe7; block 26,758,286, 2027-01-01 15:24 UTC, 2,117 confirmations so far. Read now from a public node; see https://etherscan.io/tx/0xc7499e2902845be7cbabb9a1399a7d4e305a6c36c3c4945484932ac5338baf4a.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x7a29b29408359f81267eaef8367b7de8a9a79dc772b12d20b35553fdc319bfd0",
+   "receipt": {
+    "receipt_hash": "0x11d3c0c0c0d9b6c4049b17f7e92e8c60e9474d9474433de4142879e0654922fb",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7976",
+    "intent": "CRYPTO_TRANSFER_VERIFY_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842737
+   },
+   "note": "The question named the wrong network, Base; asked again with Ethereum."
+  },
+  {
+   "miner": "7976",
+   "slug": "moneyowed-transfer-check",
+   "at": "2027-01-01T22:33:10.737Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "intent": "CRYPTO_TRANSFER_VERIFY_GENERAL",
+    "params": {
+     "tx_hash": "0xc7499e2902845be7cbabb9a1399a7d4e305a6c36c3c4945484932ac5338baf4a",
+     "chain": "ethereum",
+     "asset": "USDC",
+     "amount": "100",
+     "recipient": "0x0510b1a8b756836e0563358737d445aa8589cfe7"
+    }
+   },
+   "answer": {
+    "verified": false,
+    "status": "not_found",
+    "asset_authentic": null,
+    "amount_received": null,
+    "recipient_matches": null,
+    "final": null,
+    "fake_deposit": null,
+    "summary": null
+   },
+   "answer_text": "NO, IT DOES NOT MATCH THE CLAIM: amount: 92.86 USDC moved, not 100 (7.14 short). The transaction on Ethereum moved 92.86 USDC from 0x55fe002aeff02f77364de339a1292923a15844b8 to 0x0510b1a8b756836e0563358737d445aa8589cfe7; block 26,758,286, 2027-01-01 15:24 UTC, 2,122 confirmations so far. Read now from a public node; see https://etherscan.io/tx/0xc7499e2902845be7cbabb9a1399a7d4e305a6c36c3c4945484932ac5338baf4a.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x751217fbb82938c04e52c3d61dfd89052b6e24c876ace8461282f5b222107d17",
+   "receipt": {
+    "receipt_hash": "0x1c4ff8ee1f50e30e72fc4d0aed7d6f4b8341c4b9bb1ef7fd54d798b9ee8f0327",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7976",
+    "intent": "CRYPTO_TRANSFER_VERIFY_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842790
+   }
+  },
+  {
+   "miner": "7977",
+   "slug": "moneyowed-company-financials",
+   "at": "2027-01-01T22:30:56.405Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Is Tesla financially healthy?"
+   },
+   "answer": {
+    "asset": "Tesla, Inc. (TSLA)",
+    "market_cap_usd": null,
+    "volume_24h_usd": null,
+    "metrics": "revenue USD 94.83 billion (−2.9% on a year before, USD 97.69 billion); net income USD 3.79 billion (−46.5% on a year before, USD 7.09 billion); operating cash flow USD 14.75 billion (−1.2% on a year before, USD 14.92 billion); cash and equivalents USD 16.51 billion; total liabilities USD 54.94 billion; shareholders' equity USD 82.14 billion; current ratio 2.16 (68.64 billion ÷ 31.71 billion); net margin 4.0%; liabilities to equity 0.67",
+    "as_of": "2025-12-31"
+   },
+   "answer_text": "NO WARNING SIGN IN THESE FIGURES: it makes a profit, its operations bring in cash, and it covers its near bills. Tesla, Inc. (TSLA), fiscal 2025, the year that ended on 31 December 2025: revenue USD 94.83 billion (−2.9% on a year before, USD 97.69 billion); net income USD 3.79 billion (−46.5% on a year before, USD 7.09 billion); operating cash flow USD 14.75 billion (−1.2% on a year before, USD 14.92 billion); cash and equivalents USD 16.51 billion; total liabilities USD 54.94 billion; shareholders' equity USD 82.14 billion. Worked out from these: current ratio 2.16 (68.64 billion ÷ 31.71 billion); net margin 4.0%; liabilities to equity 0.67. From its 10-K filed on 29 January 2026, read now from the SEC's data: https://www.sec.gov/Archives/edgar/data/1318605/000162828026003952/. This is how it stood at that date, not a forecast or a credit rating.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x47cfdb7c7fe7d25453ae09c0b79b513551b327d4186b225161d3c9ba6b5d2d43",
+   "receipt": {
+    "receipt_hash": "0x4f309224a6e171cdc10cebace349e13da9d1501e2f20d7a9417788afc2312bdb",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7977",
+    "intent": "FINANCIAL_DATA_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842656
+   }
+  },
+  {
+   "miner": "7978",
+   "slug": "moneyowed-payment-risk",
+   "at": "2027-01-01T22:29:57Z",
+   "client": "Claude Code",
+   "request": {
+    "question": "Our supplier emailed new bank details and asks us to pay $48,000 today. Is it fraud?"
+   },
+   "answer": {
+    "risk_level": "HIGH",
+    "risk_score": 0.73,
+    "signals": [
+     "the bank details changed or are new",
+     "it is pushed as urgent"
+    ],
+    "summary": "HIGH risk of fraud: the bank details changed or are new; it is pushed as urgent."
+   },
+   "cost_usd": 0.01,
+   "signal_hash": "0x79284e901fbab6866f7d206b55f686b8c76cb18df458a049bb2f9a61f404fbc0",
+   "receipt": {
+    "receipt_hash": "0x1b0287222cf2f6404fc80d02bc732736c7cc80a5a52257d5d3a788a102575752",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7978",
+    "intent": "FRAUD_RISK_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842597
+   }
+  },
+  {
+   "miner": "7979",
+   "slug": "moneyowed-transaction-lookup",
+   "at": "2027-01-01T22:31:08.526Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Bitcoin transaction a1075db55d416d3ca199f55b6084e2115b9345e16c5cf302fc80e9d5fbf5d48d"
+   },
+   "answer": {
+    "tx_hash": "a1075db55d416d3ca199f55b6084e2115b9345e16c5cf302fc80e9d5fbf5d48d",
+    "status": "confirmed",
+    "from": "1XPTgDRhN8RFnzniWCddobD9iKZatrvH4",
+    "to": "17SkEw2md5avVNyYgj6RiXuQKNwkXaxFyQ",
+    "block_number": 57043,
+    "value_eth": 10000
+   },
+   "answer_text": "CONFIRMED, SUCCESS on Bitcoin: block 57,043, 2010-05-22 18:16 UTC, 925,634 confirmations so far. It paid 10,000 BTC to 17SkEw2md5avVNyYgj6RiXuQKNwkXaxFyQ. Sender: 1XPTgDRhN8RFnzniWCddobD9iKZatrvH4. Fee: 0.99 BTC, paid by the sender. Read now from a public Bitcoin node; see https://mempool.space/tx/a1075db55d416d3ca199f55b6084e2115b9345e16c5cf302fc80e9d5fbf5d48d.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x31a9446bd5a9cd96f5473f1412de38ae6216cfff63e660520459d2b809013f18",
+   "receipt": {
+    "receipt_hash": "0xd38e0b94724b2676589c63ab070b31cb69f67fb88f66641a2ade4feb26ec3ddf",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7979",
+    "intent": "ONCHAIN_TX_LOOKUP_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842668
+   }
+  },
+  {
+   "miner": "7982",
+   "slug": "moneyowed-network-fee",
+   "at": "2027-01-01T22:31:01.677Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "What is the current gas price in gwei on Ethereum?"
+   },
+   "answer": {
+    "chain": "ethereum",
+    "gas_price_gwei": 0.257062,
+    "transfer_fee_usd": 0.0085088180440872,
+    "as_of": "2027-01-01T22:30:59.000Z"
+   },
+   "answer_text": "ETHEREUM GAS PRICE NOW: 0.2571 gwei (base fee 0.2592 gwei). A plain transfer (21,000 gas) costs 0.000005398 ETH, about USD 0.008509; a token transfer (about 65,000 gas) costs 0.00001671 ETH, about USD 0.02634; a token swap (about 180,000 gas) costs 0.00004627 ETH, about USD 0.07293. Over the last 20 blocks the base fee ran from 0.2193 to 0.2831 gwei. Read from a public node at block 26,760,397, 2027-01-01 22:30 UTC; coin price from CoinLore.",
+   "cost_usd": 0.01,
+   "signal_hash": "0xf91243915ac1642d7fb84dd94db8b5cca68cac164e7095cc2adc566e34e435cd",
+   "receipt": {
+    "receipt_hash": "0x1d453d10c327a5e0c09bdfee15b1ffb49353f1e06db99d552b86d5dc2b914117",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7982",
+    "intent": "GAS_PRICE_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842661
+   }
+  },
+  {
+   "miner": "7983",
+   "slug": "moneyowed-token-supply",
+   "at": "2027-01-01T22:31:07.700Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "How much USDC exists across all chains?"
+   },
+   "answer": {
+    "total_supply": 61710593827.578156
+   },
+   "answer_text": "TOTAL SUPPLY OF USDC: 61,710,593,827.58 over the 7 networks where it is issued and that are read here. 46,571,348,065.47 USDC on Ethereum; 4,278,758,462.22 USDC on Base; 550,708,893.84 USDC on Polygon; 1,956,446,393.13 USDC on Arbitrum One; 135,714,599.31 USDC on OP Mainnet; 1,488,999,877.43 USDC on BNB Smart Chain (a bridged copy, backed by tokens locked on another network, so not in the sum); 216,387,451.72 USDC on Avalanche C-Chain; 8,001,229,961.85 USDC on Solana. Contracts: 0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48 (Ethereum), 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913 (Base), 0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359 (Polygon), 0xaf88d065e77c8cC2239327C5EDb3A432268e5831 (Arbitrum One), 0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85 (OP Mainnet), 0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d (BNB Smart Chain), 0xB97EF9Ef8734C71904D8002F8b6Bc66Dd9c48a6E (Avalanche C-Chain), EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v (Solana). Ethereum block 26,760,397, Base block 78,261,458, Polygon block 100,091,417, Arbitrum One block 538,774,121, OP Mainnet block 161,621,945, BNB Smart Chain block 142,831,843, Avalanche C-Chain block 104,636,383, Solana slot 488,760,499, read 2027-01-01 22:31 UTC. This is what the contract holds as total supply; how much circulates depends on what the issuer has locked, which a contract does not show.",
+   "cost_usd": 0.01,
+   "signal_hash": "0xe9a888a74889493f91ace4ec55d97349edb25858d1e34caa38c9f49ec4397b52",
+   "receipt": {
+    "receipt_hash": "0xe57e0c2dc7e8f5956becdff7609145501791494b81450fe1f31758262dd423c6",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7983",
+    "intent": "TOKEN_TOTAL_SUPPLY_VERIFY_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842667
+   }
+  },
+  {
+   "miner": "7984",
+   "slug": "moneyowed-lending-rate",
+   "at": "2027-01-01T22:33:19.053Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "intent": "LOAN_INTEREST_RATE_QUOTE_GENERAL",
+    "params": {
+     "rate": "Bank of England Bank Rate"
+    }
+   },
+   "answer": {
+    "rate_pct": 4
+   },
+   "answer_text": "BANK OF ENGLAND BANK RATE: 4% (30 December 2026). In percent a year, each with the day it is for. Source: Bank of England, as published, not averaged or estimated.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x236ff07ea1d19bae436cb69dce27f98ce7b3d53b28bf5117854fbf50dc572bea",
+   "receipt": {
+    "receipt_hash": "0x4785bb45ead4c9d49187c112da315fcd945979c55ec7eb46d5b988759fd8ea9b",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7984",
+    "intent": "LOAN_INTEREST_RATE_QUOTE_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842798
+   }
+  },
+  {
+   "miner": "7985",
+   "slug": "moneyowed-economic-figures",
+   "at": "2027-01-01T22:33:24.193Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "What is the latest unemployment rate in the United States?"
+   },
+   "answer": {
+    "rate_pct": 4.198
+   },
+   "answer_text": "Unemployment rate for the whole year, modelled by the ILO in the United States, 2025: 4.2%. Unemployment rate in the United States, November 2026: 4%. Source: World Bank, series SL.UEM.TOTL.ZS; US Bureau of Labor Statistics, seasonally adjusted. The periods differ, so compare with care.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x6efeff2c169a54707de3cae66f811f272ddb77ad28b772227eb36d62c1d53112",
+   "receipt": {
+    "receipt_hash": "0x19bd81a6d918e4f5f2a5bd4d96fc63b19119108f3d535119d9279c6044de633f",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7985",
+    "intent": "MACRO_ECONOMIC_INDICATOR_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842804
+   }
+  },
+  {
+   "miner": "7986",
+   "slug": "moneyowed-product-code",
+   "at": "2027-01-01T22:31:12.341Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "GTIN 4006381333932 valid?"
+   },
+   "answer": {
+    "product": "number 4006381333932",
+    "verdict": "Counterfeit",
+    "authentic": false,
+    "evidence": [
+     "check digit wrong: 2, expected 1"
+    ]
+   },
+   "answer_text": "NOT A VALID PRODUCT NUMBER: 4006381333932 ends in 2, and its other digits call for 1. So it was mistyped or made up, and no maker was given it. Compare it with the number printed under the bars, and ask the seller before paying.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x5737d0cd852c94201969cbbaca117b0b77d7d39db67b858028499230a445dbf7",
+   "receipt": {
+    "receipt_hash": "0x8f01ba24b904c8e01249aed0bd927260f2ab93f83653d151ecd115849629e195",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7986",
+    "intent": "PRODUCT_AUTHENTICITY_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842672
+   }
+  },
+  {
+   "miner": "7987",
+   "slug": "moneyowed-credit-figures",
+   "at": "2027-01-01T22:31:11.722Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Is a FICO score of 720 good?"
+   },
+   "answer": {
+    "answer": "720 IS GOOD on the FICO Score 8 and 9 scale, 300 to 850. That band runs from 670 to 739; the next, very good, starts at 740, 20 points up. Lenders set their own limits, so a band is a guide and not an approval. Worked out from the figures in the question; no credit file was read.",
+    "band": "good",
+    "checked_at": "2027-01-01T22:31:11.430Z",
+    "in_range": true,
+    "kind": "score",
+    "scale": "FICO Score 8 and 9",
+    "scale_max": 850,
+    "scale_min": 300,
+    "status": "checked",
+    "value": 720
+   },
+   "answer_text": "720 IS GOOD on the FICO Score 8 and 9 scale, 300 to 850. That band runs from 670 to 739; the next, very good, starts at 740, 20 points up. Lenders set their own limits, so a band is a guide and not an approval. Worked out from the figures in the question; no credit file was read.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x4c0db5a0422827dcd8107d1f22de420f3fbcb88246c0fa0ed8fd83704c4067fb",
+   "receipt": {
+    "receipt_hash": "0x1dbcb0cacf15bf86d8ce50ae569487edd52fb00c47e4b93fe2edc83eca63e9e3",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7987",
+    "intent": "CREDIT_SCORE_VERIFY_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842671
+   }
+  },
+  {
+   "miner": "7988",
+   "slug": "moneyowed-card-risk",
+   "at": "2027-01-01T22:33:33.287Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "intent": "TRANSACTION_RISK_GENERAL",
+    "params": {
+     "transaction": "card payment of USD 900 for gift cards, 6 attempts in 10 minutes, new customer, address check failed"
+    }
+   },
+   "answer": {
+    "risk_level": "CRITICAL",
+    "risk_score": 0.76,
+    "signals": [
+     "900 attempts in 10 minutes",
+     "the address check (AVS) failed",
+     "a first order or a new customer",
+     "goods that are easy to resell"
+    ],
+    "summary": "CRITICAL chargeback risk: 900 attempts in 10 minutes; the address check (AVS) failed; a first order or a new customer."
+   },
+   "answer_text": "CRITICAL RISK (76 of 100) in accepting this card payment. Signs, heaviest first: 900 attempts in 10 minutes; the address check (AVS) failed; a first order or a new customer; goods that are easy to resell. Decline it, and block further tries from the card and device for now. If it is charged back, the loss is the full 900 plus the goods and a fee. The score comes from fixed points for each sign and is a guide for the decision, not a measured probability.",
+   "cost_usd": 0.01,
+   "signal_hash": "0xb851f0020180d59dd89c81da84b1301a5b36729e49e125e7fb280aef56c612b0",
+   "receipt": {
+    "receipt_hash": "0xfbffbafb2e0eb04fadc1e0dfc0c251cff06782f2ef96425adfdb8cc136e361f8",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7988",
+    "intent": "TRANSACTION_RISK_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842813
+   },
+   "fault_found": "Wrong in one sign: it read the price, 900, as the number of attempts; the question says 6."
+  },
+  {
+   "miner": "7989",
+   "slug": "moneyowed-travel-claim",
+   "at": "2027-01-01T22:31:15.246Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "My flight from Paris to New York arrived 5 hours late because of a technical fault. What am I owed?"
+   },
+   "answer": {
+    "route_or_flight": "Paris to New York",
+    "disrupted": true,
+    "status": "worked_out",
+    "delay_minutes": 300,
+    "reason": "technical fault"
+   },
+   "answer_text": "YES, EUR 600 PER PASSENGER IS OWED (CDG to JFK, 5,834 km in a straight line). It arrived 5 hours late, and the limit is 3 hours; the distance band over 3,500 km gives EUR 600. Technical fault is normally the airline's own responsibility, not an excuse. Food, drink and, if needed, a hotel are owed in every case while you wait. Claim from the airline that flew. Rule: EU261 (Regulation 261/2004).",
+   "cost_usd": 0.01,
+   "signal_hash": "0x1936be473b7007ef67183421eb50b5e64f981c51c2b6a83932188fe7a0518ee2",
+   "receipt": {
+    "receipt_hash": "0x6c4fe4f4ac5a726c1230fd34b54076594ab53e6a2a5369f6c13748d2e3ca5445",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7989",
+    "intent": "TRAVEL_DISRUPTION_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842675
+   }
+  },
+  {
+   "miner": "7990",
+   "slug": "moneyowed-return-window",
+   "at": "2027-01-01T22:31:17.207Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "I bought a lamp at IKEA 200 days ago and opened it. Can I return it?"
+   },
+   "answer": {
+    "retailer": "IKEA",
+    "return_window_days": 180,
+    "conditions": [
+     "365 days for unopened products",
+     "180 days for opened products",
+     "proof of purchase",
+     "the item was opened or used"
+    ],
+    "verified": true,
+    "sources": [
+     "https://www.ikea.com/us/en/customer-service/returns-claims/return-policy/"
+    ]
+   },
+   "answer_text": "NO, THE RETURN WINDOW HAS CLOSED: 200 days have passed and the window is 180 days, so it is 20 days over (at IKEA US for opened products). Ask for store credit; the shop may give it but does not have to. Source: IKEA US's own returns page, read 1 January 2027.",
+   "cost_usd": 0.01,
+   "signal_hash": "0x9879bb2bb7fba07a5b43f56f27d4d61e34f72a4830a95094602a276ccb5d4702",
+   "receipt": {
+    "receipt_hash": "0xdfcdd1dbf4e9456f784600b12cafb4234be1c618038e8e16511490f404f35c4a",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7990",
+    "intent": "RETURN_POLICY_VERIFY_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842677
+   }
+  },
+  {
+   "miner": "7991",
+   "slug": "moneyowed-ticket-refund",
+   "at": "2027-01-01T22:31:17.232Z",
+   "client": "script over stdio (moneyowed-mcp-check 1.0.0)",
+   "request": {
+    "question": "Fare EUR 80, refundable with a cancellation penalty of EUR 12. Date change fee EUR 5. Separate booking fee EUR 9 is non-refundable. How much cash comes back if I cancel?"
+   },
+   "answer": {
+    "fare": "80",
+    "refundable": true,
+    "change_fee": 5,
+    "rules": [
+     "cancellation penalty 12",
+     "change fee 5"
+    ]
+   },
+   "answer_text": "YES, REFUNDABLE: EUR 68 COMES BACK (EUR 80 fare less the EUR 12 cancellation penalty); the separate EUR 9 booking fee is not refunded. Changing costs EUR 5. Worked out only from the terms in the question.",
+   "cost_usd": 0.01,
+   "signal_hash": "0xc8f4a04411c0d645b54962a63ea9f58ae0502b63aefbf14c42f487d6100ee173",
+   "receipt": {
+    "receipt_hash": "0xf77c1a087911abfc98c82aff1ec167edc0d4e1ef1063eaa8af4d720065007971",
+    "rail": "escrow",
+    "payer": "0xe6d74a5405b793919c08adfc6c4ae5829f42cf9a",
+    "miner": "7991",
+    "intent": "FARE_RULE_VERIFY_GENERAL",
+    "amount_uusdc": "10000",
+    "epoch_id": 330,
+    "settlement": "epoch",
+    "chain": "telegraph",
+    "timestamp": 1798842677
+   }
+  }
+ ]
+}
