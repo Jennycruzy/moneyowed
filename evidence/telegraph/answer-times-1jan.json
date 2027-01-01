@@ -1,0 +1,287 @@
+{
+ "base": "https://moneyowed.vercel.app",
+ "at": "2027-01-01T19:47:39.357Z",
+ "questions": "the example questions in src/minerlist.js, each asked twice",
+ "miners": [
+  {
+   "id": 7116,
+   "name": "Supplier links and orders",
+   "n": 8,
+   "median": 142,
+   "slowest": 1230,
+   "bad": 0
+  },
+  {
+   "id": 7141,
+   "name": "Provider record",
+   "n": 8,
+   "median": 106,
+   "slowest": 226,
+   "bad": 0
+  },
+  {
+   "id": 7142,
+   "name": "Outage history",
+   "n": 6,
+   "median": 102,
+   "slowest": 111,
+   "bad": 0
+  },
+  {
+   "id": 7115,
+   "name": "SLA terms",
+   "n": 6,
+   "median": 111,
+   "slowest": 120,
+   "bad": 0
+  },
+  {
+   "id": 7716,
+   "name": "SEC filings",
+   "n": 4,
+   "median": 317,
+   "slowest": 974,
+   "bad": 0
+  },
+  {
+   "id": 7723,
+   "name": "Supplier check",
+   "n": 6,
+   "median": 274,
+   "slowest": 1448,
+   "bad": 0
+  },
+  {
+   "id": 7761,
+   "name": "Sanctions check",
+   "n": 8,
+   "median": 119,
+   "slowest": 2580,
+   "bad": 0
+  },
+  {
+   "id": 7762,
+   "name": "Which flaw to fix first",
+   "n": 6,
+   "median": 107,
+   "slowest": 154,
+   "bad": 0
+  },
+  {
+   "id": 7763,
+   "name": "CVE record",
+   "n": 4,
+   "median": 127,
+   "slowest": 196,
+   "bad": 0
+  },
+  {
+   "id": 7764,
+   "name": "Email spoofing",
+   "n": 4,
+   "median": 241,
+   "slowest": 275,
+   "bad": 0
+  },
+  {
+   "id": 7765,
+   "name": "Company register",
+   "n": 4,
+   "median": 1187,
+   "slowest": 1224,
+   "bad": 0
+  },
+  {
+   "id": 7770,
+   "name": "DNS record",
+   "n": 4,
+   "median": 248,
+   "slowest": 280,
+   "bad": 0
+  },
+  {
+   "id": 7771,
+   "name": "Certificate check",
+   "n": 6,
+   "median": 201,
+   "slowest": 223,
+   "bad": 0
+  },
+  {
+   "id": 7775,
+   "name": "Security review",
+   "n": 6,
+   "median": 302,
+   "slowest": 347,
+   "bad": 0
+  },
+  {
+   "id": 7776,
+   "name": "IP reputation",
+   "n": 4,
+   "median": 105,
+   "slowest": 1942,
+   "bad": 0
+  },
+  {
+   "id": 7777,
+   "name": "Link check",
+   "n": 6,
+   "median": 122,
+   "slowest": 854,
+   "bad": 0
+  },
+  {
+   "id": 7778,
+   "name": "Invoice match",
+   "n": 8,
+   "median": 116,
+   "slowest": 195,
+   "bad": 0
+  },
+  {
+   "id": 7780,
+   "name": "Payment number",
+   "n": 6,
+   "median": 125,
+   "slowest": 135,
+   "bad": 0
+  },
+  {
+   "id": 7973,
+   "name": "Currency conversion",
+   "n": 6,
+   "median": 103,
+   "slowest": 2199,
+   "bad": 0
+  },
+  {
+   "id": 7974,
+   "name": "Wallet balance",
+   "n": 4,
+   "median": 209,
+   "slowest": 749,
+   "bad": 0
+  },
+  {
+   "id": 7975,
+   "name": "Delivery window",
+   "n": 6,
+   "median": 107,
+   "slowest": 117,
+   "bad": 0
+  },
+  {
+   "id": 7976,
+   "name": "Transfer check",
+   "n": 6,
+   "median": 184,
+   "slowest": 247,
+   "bad": 0
+  },
+  {
+   "id": 7977,
+   "name": "Company financials",
+   "n": 6,
+   "median": 244,
+   "slowest": 2188,
+   "bad": 0
+  },
+  {
+   "id": 7978,
+   "name": "Payment risk",
+   "n": 6,
+   "median": 107,
+   "slowest": 140,
+   "bad": 0
+  },
+  {
+   "id": 7979,
+   "name": "Transaction lookup",
+   "n": 6,
+   "median": 187,
+   "slowest": 474,
+   "bad": 0
+  },
+  {
+   "id": 7982,
+   "name": "Network fee",
+   "n": 6,
+   "median": 157,
+   "slowest": 227,
+   "bad": 0
+  },
+  {
+   "id": 7983,
+   "name": "Token supply",
+   "n": 6,
+   "median": 285,
+   "slowest": 403,
+   "bad": 0
+  },
+  {
+   "id": 7984,
+   "name": "Lending rate",
+   "n": 6,
+   "median": 106,
+   "slowest": 1305,
+   "bad": 0
+  },
+  {
+   "id": 7985,
+   "name": "Economic figures",
+   "n": 6,
+   "median": 103,
+   "slowest": 288,
+   "bad": 0
+  },
+  {
+   "id": 7986,
+   "name": "Product code",
+   "n": 6,
+   "median": 108,
+   "slowest": 636,
+   "bad": 0
+  },
+  {
+   "id": 7987,
+   "name": "Credit figures",
+   "n": 6,
+   "median": 105,
+   "slowest": 139,
+   "bad": 0
+  },
+  {
+   "id": 7988,
+   "name": "Card payment risk",
+   "n": 6,
+   "median": 117,
+   "slowest": 147,
+   "bad": 0
+  },
+  {
+   "id": 7989,
+   "name": "Travel claim",
+   "n": 6,
+   "median": 143,
+   "slowest": 260,
+   "bad": 0
+  },
+  {
+   "id": 7990,
+   "name": "Return window",
+   "n": 6,
+   "median": 107,
+   "slowest": 115,
+   "bad": 0
+  },
+  {
+   "id": 7991,
+   "name": "Ticket refund",
+   "n": 6,
+   "median": 102,
+   "slowest": 111,
+   "bad": 0
+  }
+ ]
+}

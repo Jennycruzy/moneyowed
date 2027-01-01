@@ -1,32 +1,32 @@
 # The thirty-five Part 2 miners
 
-When a company is hit by an outage or a cyber incident, an analyst needs these facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, whether the software in use has known flaws, whether an address in the logs is a known attacker, whether a link is a phishing trap, whether the supplier's invoice ties out, and whether a payment number is real. Then the money moves, and seven more follow: whether the payment request is a fraud, whether the supplier can stand, what the bill is in your currency, whether the wallet can pay, what the transaction did, whether the claimed transfer is the one on the chain, and whether the goods came in time. Each miner answers one of them.
+When a company is hit by an outage or a cyber incident, an analyst needs these facts: who is tied to it, what its provider had published at that moment, how long that provider's incidents usually run, whether a service promise was missed, whether the company has told its regulator, whether a replacement supplier is who it says it is, whether a party is under sanctions, which vulnerability to fix first, how severe a flaw is, whether a supplier's email can be faked, what the official register says about a company, what a domain's DNS says now, whether a site's certificate is valid, whether the software in use has known flaws, whether an address in the logs is a known attacker, whether a link is a phishing trap, whether the supplier's invoice ties out, and whether a payment number is real. Then the money moves, and seventeen more follow: whether the payment request is a fraud, whether the supplier can stand, what the bill is in your currency, whether the wallet can pay, what the transaction did, whether the claimed transfer is the one on the chain, and whether the goods came in time. Each miner answers one of them.
 
 All thirty-five are plain code over public records or the figures in the question, with no language model, so the same facts always get the same answer and every figure can be traced to its source. When the record cannot answer, the answer says so.
 
-**Results in Telegraph's own scoring, over the last twelve scored rounds of each intent** (rounds 301 to 328, up to 1 January 2027). One round is one question to each miner, so the place over twelve rounds says more than any single round. A place counts the miners scored in at least three of those rounds; 1 is the top score:
+**Results in Telegraph's own scoring, over the last twelve scored rounds of each intent** (up to round 329, 1 January 2027). One round is one question to each miner, so the place over twelve rounds says more than any single round. A place counts the miners scored in at least three of those rounds; 1 is the top score:
 
 | Miner | Place on its intent | Rounds scored | Mean score | Best round |
 |---|---|---|---|---|
-| 7763 CVE record | 1st of 35, level with 30 others | 12 | 1.00 | 1 in round 327, ranked 16th of 36 |
-| 7764 email spoofing | 2nd of 42 | 12 | 0.64 | 0.9343 in round 324, ranked 2nd of 39 |
+| 7763 CVE record | 1st of 36, level with 30 others | 12 | 1.00 | 1 in round 329, ranked 22nd of 53 |
 | 7116 supplier links | 2nd of 17 | 12 | 0.60 | 0.9998 in round 327, ranked 2nd of 9 |
+| 7764 email spoofing | 2nd of 42 | 12 | 0.60 | 0.9343 in round 324, ranked 2nd of 39 |
 | 7141 provider record | 2nd of 19 | 12 | 0.38 | 0.9955 in round 326, ranked 1st of 19 |
+| 7115 SLA terms | 2nd of 26 | 12 | 0.35 | 0.996 in round 326, ranked 1st of 23 |
 | 7716 SEC filings | 3rd of 38 | 12 | 0.38 | 1 in round 319, ranked 1st of 35 |
-| 7115 SLA terms | 3rd of 26 | 12 | 0.34 | 0.996 in round 326, ranked 1st of 23 |
-| 7142 outage history | 3rd of 16 | 12 | 0.32 | 0.9771 in round 323, ranked 2nd of 15 |
-| 7780 payment number | 5th of 13 | 12 | 0.53 | 0.9996 in round 323, ranked 6th of 16 |
+| 7142 outage history | 3rd of 16 | 12 | 0.28 | 0.9771 in round 323, ranked 2nd of 15 |
+| 7777 link check | 4th of 28 | 12 | 0.40 | 0.9761 in round 321, ranked 1st of 26 |
+| 7762 fix first | 6th of 40 | 12 | 0.42 | 0.9998 in round 325, ranked 24th of 40 |
 | 7723 vendor check | 7th of 26 | 9 | 0.38 | 0.9995 in round 325, ranked 6th of 9 |
-| 7775 security review | 10th of 31 | 10 | 0.47 | 0.9808 in round 323, ranked 2nd of 19 |
-| 7762 fix first | 10th of 40 | 12 | 0.37 | 0.9998 in round 325, ranked 24th of 40 |
-| 7777 link check | 11th of 28 | 12 | 0.38 | 0.9761 in round 321, ranked 1st of 26 |
-| 7778 invoice match | 11th of 21 | 12 | 0.12 | 0.5 in round 322, ranked 4th of 19 |
-| 7765 company register | 17th of 42 | 12 | 0.42 | 0.5932 in round 327, ranked 5th of 25 |
-| 7770 DNS | 18th of 45 | 12 | 0.61 | 0.9943 in round 326, ranked 4th of 14 |
+| 7780 payment number | 8th of 17 | 12 | 0.52 | 0.9996 in round 323, ranked 6th of 16 |
+| 7778 invoice match | 9th of 21 | 12 | 0.24 | 0.9645 in round 328, ranked 2nd of 18 |
+| 7775 security review | 11th of 31 | 10 | 0.47 | 0.9808 in round 323, ranked 2nd of 19 |
+| 7765 company register | 14th of 42 | 12 | 0.42 | 0.5932 in round 327, ranked 5th of 25 |
+| 7770 DNS | 21st of 45 | 12 | 0.60 | 0.9943 in round 326, ranked 4th of 14 |
 | 7761 sanctions | 28th of 48 | 12 | 0.39 | 0.6448 in round 318, ranked 2nd of 46 |
-| 7771 certificates | 33rd of 42 | 10 | 0.90 | 1 in round 327, ranked 21st of 40 |
+| 7771 certificates | 33rd of 42, level with 1 other | 12 | 0.92 | 1 in round 329, ranked 19th of 51 |
 
-The CVE record is first on its intent, level with others at a full score; three are second, three are third, and eight of the seventeen are in the first five. Read 2027-01-01 16:20 UTC with `node scripts/intent-places.mjs 12`; the figures are in [intent-places-1jan.json](../evidence/telegraph/intent-places-1jan.json). Each round's question is replayed against the live answer afterwards, and a fault found that way is fixed and tested the same day: the vendor check went from 0 to 0.9946 in round 320 that way.
+The CVE record is first on its intent, level with others at a full score; four are second, two are third, and eight of the seventeen are in the first five. Read 2027-01-01 19:46 UTC with `node scripts/intent-places.mjs 12`; the figures are in [intent-places-1jan.json](../evidence/telegraph/intent-places-1jan.json). Each round's question is replayed against the live answer afterwards, and a fault found that way is fixed and tested the same day: the vendor check went from 0 to 0.9946 in round 320 that way.
 
 Scores for every round are public: `https://devnode.telegraphprotocol.com/scores?miner=<slug>&intent=<intent>&limit=100`.
 
@@ -527,7 +527,7 @@ Many questions already contain the evidence: probe counts by region, a captured 
 
 ```bash
 npm install
-npm test                                             # 729 tests, one to two minutes, no keys needed
+npm test                                             # 730 tests, one to two minutes, no keys needed
 npm start                                            # company links and SLA terms answer straight away
 node scripts/links-austender.js 2025-12 2026-12      # federal contract notices, month by month
 node scripts/links-documents.js                      # the Australia Post list
@@ -817,35 +817,52 @@ Sources whose terms rule out a paid service are not used by these miners: OpenPh
 
 **Price.** A buyer pays $0.01 in USDC for an answer through Telegraph, and every receipt in the [MCP evidence](#through-the-telegraph-mcp) shows that amount. Called directly at its address, a miner answers free, with no key and no wallet.
 
-**Speed.** On 31 December 2026 every example question on the [miners page](https://moneyowed.vercel.app/miners) was asked twice at the public address, from another network: 104 answers, 0 failed.
+**Speed.** On 1 January 2027 every example question on the [miners page](https://moneyowed.vercel.app/miners) was asked twice at the public address, from another network: 204 answers, 0 failed.
 
 | Miner | | Answers | Median | Slowest |
 |---|---|---|---|---|
-| 7116 | Supplier links and orders | 8 | 112 ms | 1108 ms |
-| 7141 | Provider record | 8 | 103 ms | 316 ms |
-| 7142 | Outage history | 6 | 103 ms | 108 ms |
-| 7115 | SLA terms | 6 | 106 ms | 146 ms |
-| 7716 | SEC filings | 4 | 771 ms | 908 ms |
-| 7723 | Supplier check | 6 | 110 ms | 1712 ms |
-| 7761 | Sanctions check | 8 | 120 ms | 387 ms |
-| 7762 | Which flaw to fix first | 6 | 113 ms | 245 ms |
-| 7763 | CVE record | 4 | 121 ms | 189 ms |
-| 7764 | Email spoofing | 4 | 186 ms | 302 ms |
-| 7765 | Company register | 4 | 1204 ms | 1211 ms |
-| 7770 | DNS record | 4 | 203 ms | 328 ms |
-| 7771 | Certificate check | 6 | 373 ms | 2577 ms |
-| 7775 | Security review | 6 | 332 ms | 462 ms |
-| 7776 | IP reputation | 4 | 204 ms | 535 ms |
-| 7777 | Link check | 6 | 148 ms | 1190 ms |
-| 7778 | Invoice match | 8 | 105 ms | 181 ms |
-| 7780 | Payment number | 6 | 122 ms | 134 ms |
+| 7116 | Supplier links and orders | 8 | 142 ms | 1230 ms |
+| 7141 | Provider record | 8 | 106 ms | 226 ms |
+| 7142 | Outage history | 6 | 102 ms | 111 ms |
+| 7115 | SLA terms | 6 | 111 ms | 120 ms |
+| 7716 | SEC filings | 4 | 317 ms | 974 ms |
+| 7723 | Supplier check | 6 | 274 ms | 1448 ms |
+| 7761 | Sanctions check | 8 | 119 ms | 2580 ms |
+| 7762 | Which flaw to fix first | 6 | 107 ms | 154 ms |
+| 7763 | CVE record | 4 | 127 ms | 196 ms |
+| 7764 | Email spoofing | 4 | 241 ms | 275 ms |
+| 7765 | Company register | 4 | 1187 ms | 1224 ms |
+| 7770 | DNS record | 4 | 248 ms | 280 ms |
+| 7771 | Certificate check | 6 | 201 ms | 223 ms |
+| 7775 | Security review | 6 | 302 ms | 347 ms |
+| 7776 | IP reputation | 4 | 105 ms | 1942 ms |
+| 7777 | Link check | 6 | 122 ms | 854 ms |
+| 7778 | Invoice match | 8 | 116 ms | 195 ms |
+| 7780 | Payment number | 6 | 125 ms | 135 ms |
+| 7973 | Currency conversion | 6 | 103 ms | 2199 ms |
+| 7974 | Wallet balance | 4 | 209 ms | 749 ms |
+| 7975 | Delivery window | 6 | 107 ms | 117 ms |
+| 7976 | Transfer check | 6 | 184 ms | 247 ms |
+| 7977 | Company financials | 6 | 244 ms | 2188 ms |
+| 7978 | Payment risk | 6 | 107 ms | 140 ms |
+| 7979 | Transaction lookup | 6 | 187 ms | 474 ms |
+| 7982 | Network fee | 6 | 157 ms | 227 ms |
+| 7983 | Token supply | 6 | 285 ms | 403 ms |
+| 7984 | Lending rate | 6 | 106 ms | 1305 ms |
+| 7985 | Economic figures | 6 | 103 ms | 288 ms |
+| 7986 | Product code | 6 | 108 ms | 636 ms |
+| 7987 | Credit figures | 6 | 105 ms | 139 ms |
+| 7988 | Card payment risk | 6 | 117 ms | 147 ms |
+| 7989 | Travel claim | 6 | 143 ms | 260 ms |
+| 7990 | Return window | 6 | 107 ms | 115 ms |
+| 7991 | Ticket refund | 6 | 102 ms | 111 ms |
 
-The slower ones wait on a live source: SEC EDGAR, a national register, or the certificate handshake with the site in question. Two of the three certificate examples are test sites that can take seconds to complete a handshake with any client; an ordinary site such as github.com is read in about 0.35 s. Rerun it with `node scripts/answer-times.mjs`; the figures above are in [answer-times-31dec.json](../evidence/telegraph/answer-times-31dec.json).
+The slower ones wait on a live source: SEC EDGAR, a national register, a public blockchain node, or the certificate handshake with the site in question. Rerun it with `node scripts/answer-times.mjs`; the figures above are in [answer-times-1jan.json](../evidence/telegraph/answer-times-1jan.json).
 
 **Serving.** All thirty-five run in one Node process on one small server, beside the site. It stayed under 500 MB of memory through the day of the measurement, with three clients asking every miner at once. No answer calls a language model and no source needs a paid key, so an answer costs no fee to anyone but the server's fixed rent: the price is the same for a one-line question and for a pasted invoice. Stored sources are refreshed on a schedule ([the table above](#where-each-miner-reads-its-facts)), so a burst of questions does not turn into a burst of requests to a publisher.
 
-**Staying up.** The listening port is held by the system, not by the process, so a restart drops nothing: connections that arrive while the process is starting wait in the queue, and the old process finishes the answers it has under way before it leaves. Measured on 31 December 2026 at the public address: 160 requests over 16 seconds with a restart in the middle, 160 answered with HTTP 200, the slowest in 2.0 s. The process is restarted by the system if it stops. Every ten minutes each of the thirty-five miners is asked one question through the registered address, and the status and the time are kept for 30 days: **[the check log](https://moneyowed.vercel.app/checks)** shows every check and every miss, and [/checks.json](https://moneyowed.vercel.app/checks.json) gives the same as JSON ([src/unitchecks.js](../src/unitchecks.js), [scripts/unit-check.mjs](../scripts/unit-check.mjs)).
+**Staying up.** The listening port is held by the system, not by the process, so a restart drops nothing: connections that arrive while the process is starting wait in the queue, and the old process finishes the answers it has under way before it leaves. Measured on 31 December 2026 at the public address: 160 requests over 16 seconds with a restart in the middle, 160 answered with HTTP 200, the slowest in 2.0 s. The process is restarted by the system if it stops. Every ten minutes each of the thirty-five miners is asked one question through the registered address, by a timer on the server that hosts them, and the status and the time are kept for 30 days: **[the check log](https://moneyowed.vercel.app/checks)** shows every check and every miss, and [/checks.json](https://moneyowed.vercel.app/checks.json) gives the same as JSON ([src/unitchecks.js](../src/unitchecks.js), [scripts/unit-check.mjs](../scripts/unit-check.mjs)).
 
 ## Entry tests
 
-Telegraph asks a new miner up to five questions and needs three good answers. **Twenty-three have passed:** 7116, 7141, 7142, 7716, 7761, 7762, 7763, 7764, 7765, 7770, 7771, 7775, 7777, 7778 and 7780, and, on 1 January 2027, 7973, 7974, 7975, 7976, 7977, 7979, 7982 and 7985. Telegraph switched on all fourteen payment miners on 1 January 2027 at 18:54 UTC, and with 7776 thirty-two are active on its node. Eight of the fourteen had passed the test by then. 7978, 7986, 7987 and 7988 were switched on before they were tested. 7983 and 7984 had got 2 and 1 of 5 at 18:31, on questions about old blocks and past rates; both learned to read them and were sent again before they were switched on. 7115 and 7723 are active as well. 7776 was sent again on 1 January 2027 after its answers were improved, and has been active since 19:20 UTC. 7989, 7990 and 7991 were registered that evening. When a definition is improved, the same registration is updated and the transaction is kept as `update_tx` in its record.
+Telegraph asks a new miner up to five questions and needs three good answers. **Twenty-three have passed:** 7116, 7141, 7142, 7716, 7761, 7762, 7763, 7764, 7765, 7770, 7771, 7775, 7777, 7778 and 7780, and, on 1 January 2027, 7973, 7974, 7975, 7976, 7977, 7979, 7982 and 7985. Telegraph switched on all fourteen payment miners on 1 January 2027 at 18:54 UTC, and with 7776 thirty-two are active on its node. Eight of the fourteen had passed the test by then. 7978, 7986, 7987 and 7988 were switched on before they were tested. 7983 and 7984 had got 2 and 1 of 5 at 18:31, on questions about old blocks and past rates; both learned to read them and were sent again before they were switched on. 7115 and 7723 are active as well. 7776 was sent again on 1 January 2027 after its answers were improved, and has been active since 19:20 UTC. 7989, 7990 and 7991 were registered that evening and switched on at 19:33 UTC, so all thirty-five are active. When a definition is improved, the same registration is updated and the transaction is kept as `update_tx` in its record.
