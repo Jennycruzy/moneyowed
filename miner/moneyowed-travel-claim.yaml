@@ -1,0 +1,89 @@
+version: "1"
+kind: miner
+id: 2701020
+slug: moneyowed-travel-claim
+protocol: generic
+name: MONEY OWED Travel Claim (is it disrupted, and what is owed)
+description: >-
+  Whether a US airport or a New York, London, Boston or Chicago line is disrupted now, from the operators' own status feeds, and what an airline owes for a late, cancelled or overbooked flight under the EU, UK and US rules, worked out from the route, the delay and the notice. Single flights are not tracked. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /travel-claim
+    external_path: /miner/travel-claim
+    method: GET
+    description: >-
+      Reads the live status of an airport or line, or works out the sum an airline owes. Returns disrupted, status, delay_minutes, reason, compensation and one answer.
+    intents: [TRAVEL_DISRUPTION_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, term and name in it. Example: Is there an FAA ground stop at ATL right now?"
+        optional:
+          - name: route_or_flight
+            type: string
+            intents: ["*"]
+            description: "Flight, route, airport or line"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    route_or_flight: { type: string, description: "Flight, route, airport or line" }
+
+output_schema:
+  type: object
+  required: [route_or_flight, disrupted, status, delay_minutes, reason, compensation, compensation_currency, refund_due, checked_at, answer]
+  properties:
+    route_or_flight: { type: [string, "null"], description: "The flight, route or station checked" }
+    disrupted: { type: [boolean, "null"], description: "Whether there is a delay, cancellation or disruption; null when no open feed gives it" }
+    status: { type: string, description: "Status as the operator states it, or worked_out" }
+    delay_minutes: { type: [number, "null"], description: "Delay in minutes" }
+    reason: { type: [string, "null"], description: "Stated cause" }
+    compensation: { type: [number, "null"], description: "Sum owed for all passengers" }
+    compensation_currency: { type: [string, "null"], description: "EUR or GBP" }
+    refund_due: { type: [boolean, "null"], description: "Whether a refund is due if the trip is not taken" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  TRAVEL_DISRUPTION_GENERAL:
+    endpoint: /travel-claim
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      route_or_flight:
+        from: route_or_flight
+    output:
+      route_or_flight: { path: route_or_flight }
+      disrupted: { path: disrupted }
+      status: { path: status }
+      delay_minutes: { path: delay_minutes }
+      reason: { path: reason }
+      compensation: { path: compensation }
+      compensation_currency: { path: compensation_currency }
+      refund_due: { path: refund_due }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - TRAVEL_DISRUPTION_GENERAL

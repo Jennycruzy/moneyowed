@@ -129,6 +129,10 @@ What every file does, and every web address the server answers. For the question
 | [past.js](../src/past.js) | Reads a chain as it was: a block by number or day, and what a contract said then, when two nodes agree |
 | [credit.js](../src/credit.js) | Credit figures: score scales, debt-to-income, credit use |
 | [cardrisk.js](../src/cardrisk.js) | Card payment risk: signs of a chargeback, and a shop's chargeback rate |
+| [disruption.js](../src/disruption.js) | Travel claim: live status of US airports and four city networks, and the sums airlines owe under EU, UK and US rules |
+| [airports.js](../src/airports.js) | 3,268 airports with their place, from OurAirports (public domain), for distances |
+| [returns.js](../src/returns.js) | Return window: last day, conditions and refund of a purchase |
+| [fare.js](../src/fare.js) | Ticket refund: what a fare's terms give back and what a change costs |
 | [delivery.js](../src/delivery.js) | 7975: delivery windows, lateness and carriers' service times |
 | [financials.js](../src/financials.js) | 7977: filed accounts, ratios and crypto market values |
 | [payrisk.js](../src/payrisk.js) | 7978: signs of payment fraud |
@@ -203,6 +207,7 @@ What every file does, and every web address the server answers. For the question
 | `/miner/transaction` | 7979 |
 | `/miner/network-fee`, `/miner/token-supply`, `/miner/lending-rate`, `/miner/economy` | the four miners of 1 January 2027, evening |
 | `/miner/product-code`, `/miner/credit-figures`, `/miner/card-risk` | three more of the same evening |
+| `/miner/travel-claim`, `/miner/return-window`, `/miner/ticket-refund` | travel claims, returns and ticket refunds |
 | `/miner.yaml` and one `/miner-….yaml` for each Part 2 miner | the registered definitions ([list](part-2-miners.md#code-tests-and-definitions)) |
 
 ## Miner files
@@ -240,6 +245,7 @@ What every file does, and every web address the server answers. For the question
 | [ratesminers](../test/ratesminers.test.js) | the network fee, token supply, lending rate and economic figures miners |
 | [ratesmore](../test/ratesmore.test.js) | sums on trade credit, supply and fees taken from the question, and rates that are not copied |
 | [codesminers](../test/codesminers.test.js) | the product code, credit figures and card payment risk miners |
+| [backminers](../test/backminers.test.js) | the travel claim, return window and ticket refund miners |
 | [past](../test/past.test.js) | old blocks, old rates and figures over several years |
 | [told2](../test/told2.test.js) | the readers in told2.js, and questions that must not set them off |
 | [judged](../test/judged.test.js) | the readers in judged.js, company names written in full for EDGAR, several LEIs in one question, input that reaches a web request, an invoice listed twice, and questions that must not set them off |

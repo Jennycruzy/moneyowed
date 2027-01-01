@@ -1,0 +1,93 @@
+version: "1"
+kind: miner
+id: 2701021
+slug: moneyowed-return-window
+protocol: generic
+name: MONEY OWED Return Window (can it go back, by when, for how much)
+description: >-
+  Whether a purchase can still be returned, the last day, and what comes back after fees, from the policy and dates in the question. For Amazon, Apple, IKEA and Zappos the shop's own published window is used; for seven others the window is given as reported and marked as not confirmed. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /return-window
+    external_path: /miner/return-window
+    method: GET
+    description: >-
+      Works out a return window and refund. Returns return_window_days, returnable, last_day, conditions, refund, verified, sources and one answer.
+    intents: [RETURN_POLICY_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, term and name in it. Example: Returns are accepted within 30 days of delivery with a 15% restocking fee on opened items. It was delivered on 10 December 2026, I opened it and paid $200. Can I return it today?"
+        optional:
+          - name: retailer
+            type: string
+            intents: ["*"]
+            description: "The shop"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    retailer: { type: string, description: "The shop" }
+
+output_schema:
+  type: object
+  required: [retailer, return_window_days, conditions, verified, sources, returnable, last_day, refund, currency, status, checked_at, answer]
+  properties:
+    retailer: { type: [string, "null"], description: "The shop the policy is for" }
+    return_window_days: { type: [number, "null"], description: "Days allowed" }
+    conditions: { type: array, description: "Conditions attached to returns" }
+    verified: { type: boolean, description: "Whether an actual policy was found: in the question, or on the shop's own page" }
+    sources: { type: array, description: "Where the policy was read" }
+    returnable: { type: [boolean, "null"], description: "Whether it can still be returned" }
+    last_day: { type: [string, "null"], description: "Last day to return it" }
+    refund: { type: [number, "null"], description: "What comes back" }
+    currency: { type: [string, "null"], description: "Currency of the refund" }
+    status: { type: string, description: "worked_out, published, reported, final_sale, condition_not_met, faulty_goods, policy_missing" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  RETURN_POLICY_VERIFY_GENERAL:
+    endpoint: /return-window
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      retailer:
+        from: retailer
+    output:
+      retailer: { path: retailer }
+      return_window_days: { path: return_window_days }
+      conditions: { path: conditions }
+      verified: { path: verified }
+      sources: { path: sources }
+      returnable: { path: returnable }
+      last_day: { path: last_day }
+      refund: { path: refund }
+      currency: { path: currency }
+      status: { path: status }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - RETURN_POLICY_VERIFY_GENERAL

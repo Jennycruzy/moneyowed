@@ -1,0 +1,91 @@
+version: "1"
+kind: miner
+id: 2701022
+slug: moneyowed-ticket-refund
+protocol: generic
+name: MONEY OWED Ticket Refund (what a fare gives back, what a change costs)
+description: >-
+  What a ticket's own terms allow: the refund after a penalty, the cost of a change with its fare difference, and free-change deadlines, worked out from the terms in the question, with the US 24-hour rule and the refund due when an airline cancels. Rules that are not in the question are not guessed. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /ticket-refund
+    external_path: /miner/ticket-refund
+    method: GET
+    description: >-
+      Works out refund and change cost from a ticket's terms. Returns refundable, change_fee, refund, amount_due, rules and one answer.
+    intents: [FARE_RULE_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, term and name in it. Example: Fare EUR 80, refundable with a cancellation penalty of EUR 12, date change fee EUR 5. Is it refundable and how much comes back?"
+        optional:
+          - name: fare
+            type: string
+            intents: ["*"]
+            description: "Fare, fare basis or ticket"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    fare: { type: string, description: "Fare, fare basis or ticket" }
+
+output_schema:
+  type: object
+  required: [fare, refundable, change_fee, rules, cancellation_penalty, refund, amount_due, currency, status, checked_at, answer]
+  properties:
+    fare: { type: [string, "null"], description: "The fare, fare basis or ticket checked" }
+    refundable: { type: [boolean, "null"], description: "Whether the fare is refundable" }
+    change_fee: { type: [number, "null"], description: "Fee to change the ticket" }
+    rules: { type: array, description: "The fare rules that apply" }
+    cancellation_penalty: { type: [number, "null"], description: "Penalty for cancelling" }
+    refund: { type: [number, "null"], description: "What comes back" }
+    amount_due: { type: [number, "null"], description: "What a change costs with the fare difference" }
+    currency: { type: [string, "null"], description: "Currency" }
+    status: { type: string, description: "worked_out, explained, usual_rule or facts_missing" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  FARE_RULE_VERIFY_GENERAL:
+    endpoint: /ticket-refund
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      fare:
+        from: fare
+    output:
+      fare: { path: fare }
+      refundable: { path: refundable }
+      change_fee: { path: change_fee }
+      rules: { path: rules }
+      cancellation_penalty: { path: cancellation_penalty }
+      refund: { path: refund }
+      amount_due: { path: amount_due }
+      currency: { path: currency }
+      status: { path: status }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - FARE_RULE_VERIFY_GENERAL

@@ -521,7 +521,7 @@ Many questions already contain the evidence: probe counts by region, a captured 
 
 ```bash
 npm install
-npm test                                             # 717 tests, one to two minutes, no keys needed
+npm test                                             # 723 tests, one to two minutes, no keys needed
 npm start                                            # company links and SLA terms answer straight away
 node scripts/links-austender.js 2025-12 2026-12      # federal contract notices, month by month
 node scripts/links-documents.js                      # the Australia Post list
@@ -744,6 +744,9 @@ The definition is the file registered with Telegraph, served word for word at th
 | 7986 | [product.js](../src/product.js) | [codesminers](../test/codesminers.test.js) | `/miner-product.yaml` |
 | 7987 | [credit.js](../src/credit.js) | [codesminers](../test/codesminers.test.js) | `/miner-credit.yaml` |
 | 7988 | [cardrisk.js](../src/cardrisk.js) | [codesminers](../test/codesminers.test.js) | `/miner-card.yaml` |
+| travel claim | [disruption.js](../src/disruption.js) | [backminers](../test/backminers.test.js) | `/miner-travel.yaml` |
+| return window | [returns.js](../src/returns.js) | [backminers](../test/backminers.test.js) | `/miner-returns.yaml` |
+| ticket refund | [fare.js](../src/fare.js) | [backminers](../test/backminers.test.js) | `/miner-fare.yaml` |
 
 The web routes of all of them are in [src/server.js](../src/server.js), and [test/server-post.test.js](../test/server-post.test.js) sends the nine newest one question each through the real server, by GET and by POST. Every other file is described in the [code map](code-map.md).
 
