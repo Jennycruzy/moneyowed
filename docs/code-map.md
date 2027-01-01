@@ -39,7 +39,7 @@ What every file does, and every web address the server answers. For the question
 | [server.js](../src/server.js) | the web server, the API and every miner route |
 | [landing.js](../src/landing.js) | the home page |
 | [pages.js](../src/pages.js) | the other pages |
-| [minerlist.js](../src/minerlist.js) | the eighteen Part 2 miners as the /miners page shows them: id, endpoint, intent, source and questions to start from |
+| [minerlist.js](../src/minerlist.js) | the twenty-five Part 2 miners as the /miners page shows them: id, endpoint, intent, source and questions to start from |
 | [views.js](../src/views.js) | the shared page frame |
 | [partners.js](../src/partners.js) | one page per partner entry |
 | [bot.js](../src/bot.js) | the Telegram bot |
@@ -115,6 +115,11 @@ What every file does, and every web address the server answers. For the question
 | [unitchecks.js](../src/unitchecks.js) | the public check log behind `/checks` and `/checks.json`: one run asks each miner its first example, the log keeps 30 days, and the summary shows checks, answers, times and every miss |
 | [general.js](../src/general.js) | general questions in a miner's subject (what a blanket order is, what pct=50 does, what three nines allows), answered from the published rule when the miner found nothing to check; SEC filing deadlines worked out from stated dates |
 | [paycheck.js](../src/paycheck.js) | 7780: card prefixes, routing numbers, IBANs and SWIFT codes |
+| [fx.js](../src/fx.js) | 7973: currency conversion at the ECB reference rate |
+| [chain.js](../src/chain.js) | 7979, 7976 and 7974: transactions, claimed transfers and balances on nine networks |
+| [delivery.js](../src/delivery.js) | 7975: delivery windows, lateness and carriers' service times |
+| [financials.js](../src/financials.js) | 7977: filed accounts, ratios and crypto market values |
+| [payrisk.js](../src/payrisk.js) | 7978: signs of payment fraud |
 | [paybuild.js](../src/paybuild.js) | 7780: builds the card and routing number lists |
 
 ## Scripts
@@ -177,6 +182,13 @@ What every file does, and every web address the server answers. For the question
 | `/miner/link-check` | 7777 |
 | `/miner/invoice-match` | 7778 |
 | `/miner/payment-number` | 7780 |
+| `/miner/currency` | 7973 |
+| `/miner/wallet-balance` | 7974 |
+| `/miner/delivery` | 7975 |
+| `/miner/transfer-check` | 7976 |
+| `/miner/financials` | 7977 |
+| `/miner/payment-risk` | 7978 |
+| `/miner/transaction` | 7979 |
 | `/miner.yaml` and one `/miner-….yaml` for each Part 2 miner | the registered definitions ([list](part-2-miners.md#code-tests-and-definitions)) |
 
 ## Miner files
@@ -210,6 +222,7 @@ What every file does, and every web address the server answers. For the question
 | [unitchecks](../test/unitchecks.test.js) | a run keeps status, time and whether an answer came; a 200 with no answer is not counted; the log keeps the newest runs; every miss is shown |
 | [general](../test/general.test.js) | general questions answered only when the miner found nothing to check; filing deadlines; a question about an earlier day told from a dated event; payments with credit notes, a double posting, a late payment; freight in an order total, a budget, delivery in days; nines in words; severity by kind of flaw; evidence about an IP address; old TLS versions and a version banner in a server config; a package name its registry does not hold; supplier names with accented letters |
 | [paycheck](../test/paycheck.test.js) | the payment number check |
+| [newminers](../test/newminers.test.js) | the seven payment miners: conversion, chain lookups, delivery windows, accounts and fraud signs |
 | [links](../test/links.test.js) | supplier links |
 | [linkcheck](../test/linkcheck.test.js) | the link check |
 | [miner](../test/miner.test.js) | SLA questions |

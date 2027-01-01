@@ -406,7 +406,7 @@ ${salesSection()}
   // ---------- /miners: ask any Part 2 miner in the browser; the form posts to the same endpoint Telegraph calls
   function minersPage(q = {}) {
     const cur = MINERS.find((m) => String(m.id) === String(q.m)) || MINERS[0], asked = String(q.question || '').slice(0, 4000);
-    return page('Ask the miners', `${phead('<span class="pill">On Telegraph</span>', 'Ask one of eighteen miners', 'Each one answers a single kind of question from a public source, by rules in code. Pick a miner, start from an example or type your own question, and read the answer a Telegraph buyer gets. No key and no wallet. Each one is asked every ten minutes: <a href="/checks">the check log</a>.')}
+    return page('Ask the miners', `${phead('<span class="pill">On Telegraph</span>', 'Ask one of twenty-five miners', 'Each one answers a single kind of question from a public source, by rules in code. Pick a miner, start from an example or type your own question, and read the answer a Telegraph buyer gets. No key and no wallet. Each one is asked every ten minutes: <a href="/checks">the check log</a>.')}
 <div class="mlab">
   <nav class="mlist" aria-label="Miners">${MINERS.map((m) => `<a href="/miners?m=${m.id}" data-id="${m.id}"${m === cur ? ' aria-current="true"' : ''}><span class="mono">${m.id}</span><span>${esc(m.name)}</span></a>`).join('')}</nav>
   <label class="mpick"><span>Miner</span><select id="m-pick">${MINERS.map((m) => `<option value="${m.id}"${m === cur ? ' selected' : ''}>${m.id} · ${esc(m.name)}</option>`).join('')}</select></label>
@@ -439,7 +439,7 @@ ${salesSection()}
 <div><dt>How they decide</dt><dd>Fixed rules in code read the source and work out every figure. No language model writes an answer.</dd></div>
 </dl></section>
 <script type="application/json" id="m-data">${JSON.stringify(MINERS).replace(/</g, '\\u003c')}</script>
-<script type="module" src="${asset('miners.js')}"></script>`, { active: 'miners', description: 'Ask any of the eighteen MONEY OWED miners on Telegraph a question in your browser: supplier links, SLA terms, sanctions, security review, link check and more.' });
+<script type="module" src="${asset('miners.js')}"></script>`, { active: 'miners', description: 'Ask any of the twenty-five MONEY OWED miners on Telegraph a question in your browser: supplier links, SLA terms, sanctions, payment fraud, crypto transfers, deliveries and more.' });
   }
 
   const notFound = () => page('Not found', `${phead('404', 'Nothing here', 'The page may have moved.')}<p class="actions"><a class="btn" href="/check">Check what you're owed</a><a class="btn ghost" href="/">Home</a></p>`);

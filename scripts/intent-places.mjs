@@ -10,8 +10,8 @@ const get = async (url) => { const r = await fetch(url, { headers: { 'user-agent
 const round = (x) => Math.round(x * 1e4) / 1e4, ord = (k) => `${k}${k % 100 > 10 && k % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][k % 10] || 'th'}`;
 
 const rows = [];
-for (const m of MINERS) {
-  const all = []; for (let offset = 0; offset < 4000; offset += 500) { const d = await get(`${NODE}/scores?intent=${m.intent}&limit=500&offset=${offset}`); all.push(...(d.scores || [])); if ((d.scores || []).length < 500) break; }
+async function read(m, at) {
+  const all = []; for (let offset = 0; offset < 4000; offset += 500) { const d = await get(`${NODE}/scores?intent=${m.intent}&limit=500&offset=${offset}`); all.push(...(d.scores || [])); if ((d.scores || []).length < 500) break; const e = all.map((x) => Number(x.epoch_id)); if (e.every((x, i) => !i || x <= e[i - 1]) && new Set(e).size > n) break; } // newest first: enough rounds read
   const epochs = [...new Set(all.map((s) => Number(s.epoch_id)))].sort((a, b) => b - a).slice(0, n), by = new Map();
   for (const s of all) { if (!epochs.includes(Number(s.epoch_id))) continue; const k = `${s.miner_slug} ${s.epoch_id}`; if (!by.has(k)) by.set(k, []); by.get(k).push(Number(s.score)); }
   // this miner's best round among those counted, with its rank in that round
@@ -20,8 +20,10 @@ for (const m of MINERS) {
   const table = [...per].filter(([, v]) => v.length >= 3).map(([slug, v]) => ({ slug, rounds: v.length, mean: round(v.reduce((a, x) => a + x, 0) / v.length) })).sort((a, b) => b.mean - a.mean);
   // miners with the same mean share a place: the place is one more than the number of miners ahead
   const mine = table.find((x) => x.slug === m.slug) || null, i = mine ? table.filter((x) => x.mean > mine.mean).length : -1, shared = mine ? table.filter((x) => x.mean === mine.mean).length : 0;
-  rows.push({ id: m.id, slug: m.slug, intent: m.intent, from_round: epochs.at(-1) ?? null, to_round: epochs[0] ?? null, rounds_scored: mine?.rounds ?? (per.get(m.slug)?.length || 0), mean: mine?.mean ?? null, place: mine ? i + 1 : null, shared_with: mine && shared > 1 ? shared - 1 : 0, of: table.length, best_round: best, leader: table[0] ? { slug: table[0].slug, mean: table[0].mean } : null });
+  rows[at] = ({ id: m.id, slug: m.slug, intent: m.intent, from_round: epochs.at(-1) ?? null, to_round: epochs[0] ?? null, rounds_scored: mine?.rounds ?? (per.get(m.slug)?.length || 0), mean: mine?.mean ?? null, place: mine ? i + 1 : null, shared_with: mine && shared > 1 ? shared - 1 : 0, of: table.length, best_round: best, leader: table[0] ? { slug: table[0].slug, mean: table[0].mean } : null });
 }
+// four intents at a time, so the node is not flooded
+const queue = MINERS.map((m, i) => [m, i]); await Promise.all([1, 2, 3, 4].map(async () => { while (queue.length) await read(...queue.shift()); }));
 const doc = { read_at: new Date().toISOString(), node: NODE, counted_rounds: n, rule: 'place among miners scored in at least three of the counted rounds, by mean score', miners: rows };
 if (out) fs.writeFileSync(out, `${JSON.stringify(doc, null, 2)}\n`);
 console.log(`Read ${doc.read_at} from ${NODE}; the last ${n} rounds of each intent\n`);
