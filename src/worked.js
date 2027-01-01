@@ -4,6 +4,7 @@
 import { facts, usual, band } from './triage.js';
 import { sayDate, pastAsk } from './general.js';
 import { TOLD, plain } from './told.js';
+import { FIRST, LATER } from './figures.js';
 
 const num = (s) => +String(s).replace(/,/g, '');
 const N = '(\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|\\d+(?:\\.\\d+)?)', CUR = '(?:(USD|EUR|GBP|INR|AUD|CAD|SGD|CHF|US\\$|A\\$|C\\$|\\$|€|£|₹|Rs\\.?)\\s?)?';
@@ -212,7 +213,7 @@ const BY = {
   'invoice-match': [[taxInside, blank], [rollForward, any], [twoRecords, blank]], 'payment-number': [[sortCode, any]], dns: [[ttlMeans, any]],
 };
 export function worked(unit, question, body, now = new Date()) {
-  const t = String(question || '').replace(/[‐-―]/g, '-').replace(/\s+/g, ' ').trim(); if (!(BY[unit] || TOLD[unit]) || !t || t.length > 900 || !body || typeof body.answer !== 'string') return null;
-  for (const [f, may] of [...(TOLD[unit] || []).map(([g, may]) => [(x) => g(x, body), may]), ...(BY[unit] || [])]) { if (!may(body.answer, body)) continue; const r = f === kevOn ? f(t, body, now) : f(t, now); if (r && !(r.mild && !blank(body.answer))) return { ...body, ...r.fields, ...(body.explanation != null ? { explanation: r.answer } : {}), ...(body.summary != null ? { summary: r.answer } : {}), answer: r.answer }; }
+  const t = String(question || '').replace(/[‐-―]/g, '-').replace(/\s+/g, ' ').trim(); if (!(BY[unit] || TOLD[unit] || FIRST[unit] || LATER[unit]) || !t || t.length > 900 || !body || typeof body.answer !== 'string') return null;
+  for (const [f, may] of [...(FIRST[unit] || []).map(([g, may]) => [(x) => g(x, body), may]), ...(TOLD[unit] || []).map(([g, may]) => [(x) => g(x, body), may]), ...(BY[unit] || []), ...(LATER[unit] || []).map((g) => [g, (a) => blank(a) && !/^DOES NOT RECONCILE/.test(a)])]) { if (!may(body.answer, body)) continue; const r = f === kevOn ? f(t, body, now) : f(t, now); if (r && !(r.mild && !blank(body.answer))) return { ...body, ...r.fields, ...(body.explanation != null ? { explanation: r.answer } : {}), ...(body.summary != null ? { summary: r.answer } : {}), answer: r.answer }; }
   return null;
 }

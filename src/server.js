@@ -51,7 +51,9 @@ const YAMLS = { '/miner-cve.yaml': 'moneyowed-cve-record.yaml', '/miner-email.ya
 import { answerStated } from './statedcheck.js';
 import { withGeneral, withPast } from './general.js';
 import { worked } from './worked.js';
+import { lastWord } from './figures.js';
 import { withSecondTry } from './told.js';
+import { orderAgainst, supplierOf } from './orderagainst.js';
 import { readRuns, summary as unitSummary } from './unitchecks.js';
 const UNIT = Object.fromEntries([['sla-terms'], ['links', 'supplier-links'], ['provider', 'provider-record'], ['outages', 'outage-history'], ['filings'], ['vendor', 'vendor-check'], ['sanctions', 'sanctions-check'], ['triage', 'fix-first'], ['cve'], ['email-security'], ['registry'], ['dns'], ['certificate'], ['security-review'], ['ip-reputation'], ['link-check'], ['invoice-match'], ['payment-number'], ['currency'], ['transaction'], ['transfer-check'], ['wallet-balance'], ['delivery'], ['financials'], ['payment-risk']].flatMap(([u, alias]) => [[`/miner/${u}`, u], ...(alias ? [[`/${alias}`, u]] : u === 'sla-terms' || u === 'filings' ? [[`/${u}`, u]] : [])]));
 import { VENUES, readProbes, startVenueProbes } from './venues.js';
@@ -305,7 +307,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   // A general question in a miner's subject ("what is a blanket purchase order?") gets a fixed answer when the miner found nothing to check.
   const unit = UNIT[p];
-  if (unit) { const end = res.end.bind(res); res.end = (chunk, ...rest) => { let out = chunk; try { if (res.statusCode === 200 && typeof chunk === 'string' && chunk[0] === '{') { const q = { ...Object.fromEntries(url.searchParams), ...(req.asked || {}) }, text = q.question || q.query || q.prompt || q.q || q.contract || '', body = JSON.parse(chunk), fixed = worked(unit, text, body) || withPast(unit, text, withGeneral(unit, text, body)); if (fixed !== body) out = JSON.stringify(fixed, null, 2); } } catch {} return end(out, ...rest); }; }
+  if (unit) { const end = res.end.bind(res); res.end = (chunk, ...rest) => { let out = chunk; try { if (res.statusCode === 200 && typeof chunk === 'string' && chunk[0] === '{') { const q = { ...Object.fromEntries(url.searchParams), ...(req.asked || {}) }, text = q.question || q.query || q.prompt || q.q || q.contract || '', body = JSON.parse(chunk), fixed = worked(unit, text, body) || lastWord(unit, text, withPast(unit, text, withGeneral(unit, text, body))); if (fixed !== body) out = JSON.stringify(fixed, null, 2); } } catch {} return end(out, ...rest); }; }
   let m0 = null;
   try {
     if (req.method === 'GET' && p === '/') {
@@ -495,7 +497,7 @@ const server = http.createServer(async (req, res) => {
       const full = String(q.detail || '').toLowerCase() === 'full';
       const asked = String(q.po_number || q.organisation || q.question || q.vendor || '').slice(0, 80);
       try {
-        const a = await withSecondTry('links', (x) => answerLinks(linksRegister(path.join(DATA, 'links', 'austender'), [path.join(ROOT, 'links'), path.join(DATA, 'links', 'documents')]), x), q);
+        const a = await orderAgainst(q) || supplierOf(q) || await withSecondTry('links', (x) => answerLinks(linksRegister(path.join(DATA, 'links', 'austender'), [path.join(ROOT, 'links'), path.join(DATA, 'links', 'documents')]), x), q);
         db.minerCall({ service: `links: ${asked}`, period: q.since || null, status: 200, code: a.status, from_telegraph: fromTelegraph, ms: Date.now() - t0 });
         res.writeHead(200, { 'content-type': 'application/json; charset=utf-8', 'access-control-allow-origin': '*' });
         return res.end(JSON.stringify(full ? a : linksView(a), null, 2));

@@ -49,9 +49,9 @@
    "microsoft australia"
   ],
   "Google Cloud": [
+   "gcp",
    "google",
-   "google cloud platform",
-   "gcp"
+   "google cloud platform"
   ],
   "Linfox": [
    "linfox australia"
@@ -83,8 +83,10 @@
    "cba"
   ],
   "Amazon Web Services": [
-   "aws",
    "amazon",
+   "amazon aws",
+   "amazon web services aws",
+   "aws",
    "aws australia"
   ],
   "KMD Brands": [
@@ -155,6 +157,9 @@
   ],
   "Ron Finemore Transport": [
    "ron finemore"
+  ],
+  "Microsoft Azure": [
+   "azure"
   ]
  },
  "links": [
@@ -1717,6 +1722,114 @@
    "publisher": "ALDI Mobile",
    "source_url": "https://www.aldimobile.com.au/pages/coverage",
    "quote": "All products and services offered under the brand \"ALDI Mobile\" are provided by MEDION Australia Pty Limited and not ALDI Stores."
+  },
+  {
+   "buyer": "Snowflake",
+   "supplier": "Amazon Web Services",
+   "what": "cloud hosting",
+   "published": null,
+   "publisher": "Snowflake",
+   "source_url": "https://docs.snowflake.com/en/user-guide/intro-cloud-platforms",
+   "quote": "A Snowflake account can be hosted on any of the following cloud platforms: Amazon Web Services (AWS) Google Cloud Microsoft Azure (Azure)"
+  },
+  {
+   "buyer": "Snowflake",
+   "supplier": "Google Cloud",
+   "what": "cloud hosting",
+   "published": null,
+   "publisher": "Snowflake",
+   "source_url": "https://docs.snowflake.com/en/user-guide/intro-cloud-platforms",
+   "quote": "A Snowflake account can be hosted on any of the following cloud platforms: Amazon Web Services (AWS) Google Cloud Microsoft Azure (Azure)"
+  },
+  {
+   "buyer": "Snowflake",
+   "supplier": "Microsoft Azure",
+   "what": "cloud hosting",
+   "published": null,
+   "publisher": "Snowflake",
+   "source_url": "https://docs.snowflake.com/en/user-guide/intro-cloud-platforms",
+   "quote": "A Snowflake account can be hosted on any of the following cloud platforms: Amazon Web Services (AWS) Google Cloud Microsoft Azure (Azure)"
+  },
+  {
+   "buyer": "Shopify",
+   "supplier": "Stripe",
+   "what": "the payment processing behind Shopify Payments",
+   "published": null,
+   "publisher": "Stripe",
+   "source_url": "https://stripe.com/customers/shopify",
+   "quote": "Shopify had already been partnering with Stripe for years to power its Shopify Payments offering"
+  },
+  {
+   "buyer": "Slack",
+   "supplier": "Amazon Web Services",
+   "what": "cloud hosting",
+   "published": null,
+   "publisher": "Slack Engineering",
+   "source_url": "https://slack.engineering/building-the-next-evolution-of-cloud-networks-at-slack/",
+   "quote": "Terraform was also introduced to manage our AWS infrastructure."
+  },
+  {
+   "buyer": "Netflix",
+   "supplier": "Amazon Web Services",
+   "what": "cloud hosting",
+   "published": null,
+   "publisher": "Amazon Web Services",
+   "source_url": "https://aws.amazon.com/solutions/case-studies/innovators/netflix/",
+   "quote": "Netflix serves global traffic actively across four AWS Regions."
+  },
+  {
+   "buyer": "Airbnb",
+   "supplier": "Amazon Web Services",
+   "what": "cloud hosting",
+   "published": null,
+   "publisher": "Amazon Web Services",
+   "source_url": "https://aws.amazon.com/solutions/case-studies/airbnb-case-study/",
+   "quote": "the company decided to migrate nearly all of its cloud computing functions to Amazon Web Services (AWS)"
+  },
+  {
+   "buyer": "Lyft",
+   "supplier": "Amazon Web Services",
+   "what": "cloud hosting",
+   "published": null,
+   "publisher": "Amazon Web Services",
+   "source_url": "https://aws.amazon.com/solutions/case-studies/lyft/",
+   "quote": "Lyft launched on AWS and dramatically expanded its use of AWS products as they became available."
+  },
+  {
+   "buyer": "Spotify",
+   "supplier": "Google Cloud",
+   "what": "cloud hosting",
+   "published": null,
+   "publisher": "Google Cloud",
+   "source_url": "https://cloud.google.com/customers/spotify",
+   "quote": "Spotify’s customers listen to billions of daily plays of music and podcasts leveraging Google Cloud’s global network."
+  },
+  {
+   "buyer": "Zoom",
+   "supplier": "Oracle",
+   "what": "cloud hosting for online meetings",
+   "published": null,
+   "publisher": "Oracle",
+   "source_url": "https://www.oracle.com/customers/zoom/",
+   "quote": "Zoom selects Oracle as a cloud infrastructure provider for its core online meeting service"
+  },
+  {
+   "buyer": "Atlassian",
+   "supplier": "Amazon Web Services",
+   "what": "cloud hosting for Jira, Confluence and its other cloud products",
+   "published": null,
+   "publisher": "Atlassian",
+   "source_url": "https://www.atlassian.com/trust/reliability/cloud-architecture-and-operational-practices",
+   "quote": "We use Amazon Web Services (AWS) as a cloud service provider"
+  },
+  {
+   "buyer": "GitHub",
+   "supplier": "Amazon Web Services",
+   "what": "cloud hosting and AI services",
+   "published": null,
+   "publisher": "GitHub",
+   "source_url": "https://docs.github.com/en/site-policy/privacy-policies/github-subprocessors",
+   "quote": "Amazon Web Services Inc (AWS) Cloud Hosted Infrastructure, Data Hosting, AI Inference and AI Services"
   }
  ]
 }

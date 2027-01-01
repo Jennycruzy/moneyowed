@@ -666,6 +666,7 @@ function oneHistory({ v, rec, place, cut, since, service, now }) {
   const end = cut ?? ms(rec.checked_at) ?? +now;
   const recFrom = ms(rec.record_from);
   const firstStart = rec.incidents.map((e) => ms(e.start)).filter((x) => x != null).sort((a, b) => a - b)[0];
+  if (since != null && since >= end) since = null; // the record held ends before the time asked about
   const from = Math.max(since ?? -Infinity, recFrom ?? firstStart ?? end);
   const base = { provider: name, provider_id: v.vendor, status_page: rec.status_page, window: { from: Number.isFinite(from) ? new Date(from).toISOString() : null, to: new Date(end).toISOString() }, record: { from: rec.record_from, checked_at: rec.checked_at, source: rec.status_page, basis: LENGTH_BASIS[rec.source] || LENGTH_BASIS.statuspage, note: RECORD_NOTE[rec.source] || RECORD_NOTE.statuspage } };
   if (place && !place.free && (rec.source === 'aws' || rec.source === 'gcp' || rec.source === 'azure') && !place[rec.source].length) {
@@ -777,7 +778,9 @@ export function outageHistory(q, { now = new Date() } = {}) {
   }
   // a cut-off at or after now hides nothing that is held, so it is not a replay
   const cut = cutWhen && +cutWhen.end < +now - NEAR_MS ? +cutWhen.end : null;
-  const since = sinceWhen && sinceWhen.kind !== 'now' ? +sinceWhen.start : null;
+  // "in the last 30 days", "over the past week": the history is counted from that day on
+  const LN = { a: 1, two: 2, three: 3, four: 4, six: 6, twelve: 12 }, span = /\b(?:last|past|previous)\s+(?:(\d{1,3}|two|three|four|six|twelve)\s+)?(day|week|fortnight|month|quarter|year)s?\b/i.exec(ask.question || ''), spanMs = span && !cutWhen ? (span[1] ? LN[span[1].toLowerCase()] ?? +span[1] : 1) * { day: 1, week: 7, fortnight: 14, month: 30, quarter: 90, year: 365 }[span[2].toLowerCase()] * 864e5 : null;
+  const since = sinceWhen && sinceWhen.kind !== 'now' ? +sinceWhen.start : spanMs ? +now - spanMs : null;
   const parts = [];
   const skipped = ids.slice(MAX_PROVIDERS).map((id) => (info(id) || {}).name || id);
   for (const id of ids.slice(0, MAX_PROVIDERS)) {

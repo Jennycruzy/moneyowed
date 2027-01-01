@@ -86,6 +86,8 @@ What every file does, and every web address the server answers. For the question
 | [provider.js](../src/provider.js) | 7141 and 7142: a provider's own incident record |
 | [statusstore.js](../src/statusstore.js) | 7141 and 7142: how that record is kept |
 | [told.js](../src/told.js) | Several miners: facts told in everyday wording (ticket times, a credit per hour, approvals, two prices, checks at an interval, a stated rule and its reading), general questions, and a second try when a name or number was written loosely |
+| [figures.js](../src/figures.js) | Several miners: uptime from counts, a mean of several lengths, payments against a total, a tax rate, a discount, a statement against a ledger, an 8-K due date, plain definitions when nothing else answers |
+| [orderagainst.js](../src/orderagainst.js) | 7116: an order set against its receipt and invoice, and who supplies whom from published statements |
 | [worked.js](../src/worked.js) | Several miners: answers worked out from the figures the question states (approval limits, credit bands, business hours, downtime between two times, tax inside a total, two records that differ) |
 | [statedcheck.js](../src/statedcheck.js) | 7141 and 7142: readings given in the question |
 | [slaterms.js](../src/slaterms.js) | 7115: an SLA worked out from the question |
@@ -222,6 +224,7 @@ What every file does, and every web address the server answers. For the question
 | [unitchecks](../test/unitchecks.test.js) | a run keeps status, time and whether an answer came; a 200 with no answer is not counted; the log keeps the newest runs; every miss is shown |
 | [general](../test/general.test.js) | general questions answered only when the miner found nothing to check; filing deadlines; a question about an earlier day told from a dated event; payments with credit notes, a double posting, a late payment; freight in an order total, a budget, delivery in days; nines in words; severity by kind of flaw; evidence about an IP address; old TLS versions and a version banner in a server config; a package name its registry does not hold; supplier names with accented letters |
 | [paycheck](../test/paycheck.test.js) | the payment number check |
+| [figures](../test/figures.test.js) | uptime counts, payments, tax, discounts, ledgers, published suppliers, imitated addresses, delivery dates |
 | [newminers](../test/newminers.test.js) | the seven payment miners: conversion, chain lookups, delivery windows, accounts and fraud signs |
 | [links](../test/links.test.js) | supplier links |
 | [linkcheck](../test/linkcheck.test.js) | the link check |

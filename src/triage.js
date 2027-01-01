@@ -246,7 +246,8 @@ export async function answerTriage(q, { fetchRecords = records, fetchKev = loadK
     const r = RULE.find(([re]) => re.test(t)); if (r && !/\b(?:these|following|attached|below)\b/i.test(t)) return { ...blank, status: 'explained', answer: r[1] };
     return { ...blank, status: 'findings_missing', answer: `NOT RANKED: the question names no CVE number and gives no findings with figures, so there is nothing to put in order. ${RULE[1][1]} Send the CVE numbers, or each finding with its CVSS score, whether it is exploited, and the system it is on.` };
   }
-  for (const f of list) f.score = weigh(f);
+  // where one finding is said to be exploited, silence about a lesser one is not read as a sign of exploitation
+  const spoken = list.length > 1 && list.some((f) => f.used === true); for (const f of list) f.score = weigh(spoken && !f.id && f.used == null && f.epss == null && f.cvss != null && f.cvss < 7 ? { ...f, used: false } : f);
   const host = list.length > 1 && list.every((f) => f.exposed == null && f.vital == null) ? sharedHost(t) : null, serverLike = host && !/\b(?:phone|mobile|tablet|ipad|iphone|laptop|handset|MDM|BYOD)\b/i.test(host);
   if (serverLike) for (const f of list) { const os = f.id && handheld(t, f.id); if (os) f.na = os; }
   const days = list.length && deadlines(t), ord = givenOrder(t), usable = ord && ord.every((x) => list.every((f) => x.get(f) != null)) ? ord : null; if (days) for (const f of list) { f.rule = days.find((x) => x.rest || held(x, f)); }
