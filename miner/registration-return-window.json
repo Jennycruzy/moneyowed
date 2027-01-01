@@ -1,0 +1,12 @@
+{
+ "intent": "RETURN_POLICY_VERIFY_GENERAL",
+ "slug": "moneyowed-return-window",
+ "registration_id": "7990",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x413f2af52d628617acb2da143dbeda7bc1570c7e7726e52683254eeec97d56e7",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-returns.yaml",
+ "yaml_sha256": "585d13353c767a649547b949430bbca0d5e45787fc1750b740a58cde68e0019e",
+ "registered_on": "2027-01-01"
+}

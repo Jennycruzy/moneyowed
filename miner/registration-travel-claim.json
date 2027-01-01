@@ -1,0 +1,12 @@
+{
+ "intent": "TRAVEL_DISRUPTION_GENERAL",
+ "slug": "moneyowed-travel-claim",
+ "registration_id": "7989",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0xe1ae11102a2696d6de3f6031d9a396bd7fc0686a89e4f1e90d9db520145972b7",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-travel.yaml",
+ "yaml_sha256": "55c1ee1e2e93644c68417c61714b33022c0f74a92028c21aff61076529bf1a88",
+ "registered_on": "2027-01-01"
+}

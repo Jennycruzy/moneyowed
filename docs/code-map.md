@@ -39,7 +39,7 @@ What every file does, and every web address the server answers. For the question
 | [server.js](../src/server.js) | the web server, the API and every miner route |
 | [landing.js](../src/landing.js) | the home page |
 | [pages.js](../src/pages.js) | the other pages |
-| [minerlist.js](../src/minerlist.js) | the thirty-two Part 2 miners as the /miners page shows them: id, endpoint, intent, source and questions to start from |
+| [minerlist.js](../src/minerlist.js) | the thirty-five Part 2 miners as the /miners page shows them: id, endpoint, intent, source and questions to start from |
 | [views.js](../src/views.js) | the shared page frame |
 | [partners.js](../src/partners.js) | one page per partner entry |
 | [bot.js](../src/bot.js) | the Telegram bot |
