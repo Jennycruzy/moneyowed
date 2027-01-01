@@ -1,0 +1,12 @@
+{
+ "intent": "FRAUD_RISK_GENERAL",
+ "slug": "moneyowed-payment-risk",
+ "registration_id": "7978",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x120a3c4a630fbec29ae31394d2bfb196e528ccdb7f55d3b36521baa66b863517",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-risk.yaml",
+ "yaml_sha256": "75145852a693cab448a7a6c1ee73584e75e9a40cacbe758863acff44e9c30b03",
+ "registered_on": "2027-01-01"
+}

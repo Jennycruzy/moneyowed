@@ -1,0 +1,12 @@
+{
+ "intent": "CURRENCY_EXCHANGE_CONVERT",
+ "slug": "moneyowed-currency-conversion",
+ "registration_id": "7973",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0xc88c2fc1b29cd4847bf01b1ba275573fa889963c5652046d5798b7fd09871f94",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-currency.yaml",
+ "yaml_sha256": "55bc3fc1b9c4daf9815c0cc8d0c7761c708cd447cc3067c7c451ec36666c7163",
+ "registered_on": "2027-01-01"
+}

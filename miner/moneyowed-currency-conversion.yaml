@@ -1,0 +1,100 @@
+version: "1"
+kind: miner
+id: 2701011
+slug: moneyowed-currency-conversion
+protocol: generic
+name: MONEY OWED Currency Conversion (ECB reference rates, now or on a past day)
+description: >-
+  What an amount is in another currency, at the European Central Bank's daily reference rate, for the latest day or any working day since 1999. Thirty currencies, cross rates worked out through the euro. A rate or a bank margin stated in the question is worked out as stated and held against the published rate. A currency with no published rate is named, never guessed. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /currency
+    external_path: /miner/currency
+    method: GET
+    description: >-
+      Converts an amount between two currencies. Returns converted_amount, rate, rate_date and one answer.
+    intents: [CURRENCY_EXCHANGE_CONVERT]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, address and name in it. Example: How much is 100 US dollars in EUR right now?"
+        optional:
+          - name: from_currency
+            type: string
+            intents: ["*"]
+            description: "Currency code to convert from, e.g. USD"
+          - name: to_currency
+            type: string
+            intents: ["*"]
+            description: "Currency code to convert into, e.g. EUR"
+          - name: amount
+            type: number
+            intents: ["*"]
+            description: "Amount to convert, in the source currency"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    from_currency: { type: string, description: "Currency code to convert from, e.g. USD" }
+    to_currency: { type: string, description: "Currency code to convert into, e.g. EUR" }
+    amount: { type: number, description: "Amount to convert, in the source currency" }
+
+output_schema:
+  type: object
+  required: [converted_amount, amount, from_currency, to_currency, rate, rate_date, status, checked_at, answer]
+  properties:
+    converted_amount: { type: [number, "null"], description: "The amount in the currency asked for" }
+    amount: { type: [number, "null"], description: "The amount given" }
+    from_currency: { type: [string, "null"], description: "Currency of the amount given" }
+    to_currency: { type: [string, "null"], description: "Currency asked for" }
+    rate: { type: [number, "null"], description: "One unit of the first currency in the second" }
+    rate_date: { type: [string, "null"], description: "The day of the rate" }
+    status: { type: string, description: "converted, stated_rate, explained, not_covered, future_date, currency_missing, rate_unclear or source_down" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  CURRENCY_EXCHANGE_CONVERT:
+    endpoint: /currency
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      from_currency:
+        from: from_currency
+      to_currency:
+        from: to_currency
+      amount:
+        from: amount
+    output:
+      converted_amount: { path: converted_amount }
+      amount: { path: amount }
+      from_currency: { path: from_currency }
+      to_currency: { path: to_currency }
+      rate: { path: rate }
+      rate_date: { path: rate_date }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - CURRENCY_EXCHANGE_CONVERT

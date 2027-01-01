@@ -1,0 +1,12 @@
+{
+ "intent": "ONCHAIN_TX_LOOKUP_GENERAL",
+ "slug": "moneyowed-transaction-lookup",
+ "registration_id": "7979",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0xf3d0d0398d33e948c0a07919c1d7bd482f1df6ebfd07ee92dc5d243429d437fe",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-transaction.yaml",
+ "yaml_sha256": "ceb20b0d1cbe0451f78b34ea9b89bf2e07710cc75a8c113e5bf33900ffb1e6f3",
+ "registered_on": "2027-01-01"
+}

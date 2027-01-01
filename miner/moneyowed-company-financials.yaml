@@ -1,0 +1,94 @@
+version: "1"
+kind: miner
+id: 2701016
+slug: moneyowed-company-financials
+protocol: generic
+name: MONEY OWED Company Financials (filed accounts, ratios, crypto market cap)
+description: >-
+  A company's own filed figures from the SEC: revenue, profit, cash, debt, cash flow, margins and ratios beside a year earlier, and the warning signs a buyer looks for. Figures written in the question are worked out as they stand (current ratio, margins, DSO, runway). For a crypto asset: market cap, 24-hour volume and supply from CoinLore. It gives no forecast and no stock price. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /financials
+    external_path: /miner/financials
+    method: GET
+    description: >-
+      Reads filed accounts or a crypto market value. Returns asset, market_cap_usd, volume_24h_usd, metrics, figures and one answer.
+    intents: [FINANCIAL_DATA_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, address and name in it. Example: What was Microsoft's revenue in fiscal 2025?"
+        optional:
+          - name: asset
+            type: string
+            intents: ["*"]
+            description: "Company, token or market"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    asset: { type: string, description: "Company, token or market" }
+
+output_schema:
+  type: object
+  required: [asset, market_cap_usd, volume_24h_usd, metrics, as_of, company, cik, period_end, figures, source_url, status, checked_at, answer]
+  properties:
+    asset: { type: [string, "null"], description: "The company or token the figures are for" }
+    market_cap_usd: { type: [number, "null"], description: "Market capitalisation in US dollars, when it can be read or worked out" }
+    volume_24h_usd: { type: [number, "null"], description: "Trading volume over 24 hours, for a crypto asset" }
+    metrics: { type: [string, "null"], description: "The other figures, as written" }
+    as_of: { type: [string, "null"], description: "Date or time the figures are for" }
+    company: { type: [string, "null"], description: "Name as filed" }
+    cik: { type: [string, "null"], description: "SEC number of the company" }
+    period_end: { type: [string, "null"], description: "Last day of the period" }
+    figures: { type: object, description: "Each figure by name" }
+    source_url: { type: [string, "null"], description: "The filing or page" }
+    status: { type: string, description: "read, from_question, explained, price_needed, period_missing, no_figures, not_found, not_covered, company_missing or source_down" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  FINANCIAL_DATA_GENERAL:
+    endpoint: /financials
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      asset:
+        from: asset
+    output:
+      asset: { path: asset }
+      market_cap_usd: { path: market_cap_usd }
+      volume_24h_usd: { path: volume_24h_usd }
+      metrics: { path: metrics }
+      as_of: { path: as_of }
+      company: { path: company }
+      cik: { path: cik }
+      period_end: { path: period_end }
+      figures: { path: figures }
+      source_url: { path: source_url }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - FINANCIAL_DATA_GENERAL

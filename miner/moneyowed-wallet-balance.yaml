@@ -1,0 +1,104 @@
+version: "1"
+kind: miner
+id: 2701014
+slug: moneyowed-wallet-balance
+protocol: generic
+name: MONEY OWED Wallet Balance (can this wallet pay)
+description: >-
+  What a wallet holds now, read from public nodes: the chain's own coin and USDC, USDT, DAI or WETH, by address or ENS name, on Ethereum, Base, Polygon, Arbitrum One, OP Mainnet, BNB Smart Chain, Avalanche, Solana and Bitcoin. Says whether it covers an amount, and when it has tokens but no coin for the fee. A mistyped address is called invalid, never empty. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /wallet-balance
+    external_path: /miner/wallet-balance
+    method: GET
+    description: >-
+      Reads the balance of an address. Returns balance, token_symbol, chain, as_of, enough and one answer.
+    intents: [WALLET_BALANCE_CHECK_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, address and name in it. Example: Can 0x9a730b12b52ac2938dff52d5529943e1c26b1532 on Base cover a payment of 5,000 USDC?"
+        optional:
+          - name: address
+            type: string
+            intents: ["*"]
+            description: "Address or ENS name"
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Chain"
+          - name: token
+            type: string
+            intents: ["*"]
+            description: "Token symbol; empty for the chain's native coin"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    address: { type: string, description: "Address or ENS name" }
+    chain: { type: string, description: "Chain" }
+    token: { type: string, description: "Token symbol; empty for the chain's native coin" }
+
+output_schema:
+  type: object
+  required: [address, chain, balance, token_symbol, balance_raw, as_of, block, enough, status, checked_at, answer]
+  properties:
+    address: { type: [string, "null"], description: "The address read" }
+    chain: { type: [string, "null"], description: "The chain read" }
+    balance: { type: [number, "null"], description: "Balance in whole units of the coin or token" }
+    token_symbol: { type: [string, "null"], description: "The coin or token" }
+    balance_raw: { type: [string, "null"], description: "The same in the smallest unit" }
+    as_of: { type: [string, "null"], description: "Time of the reading in UTC" }
+    block: { type: [number, "null"], description: "Block or slot of the reading" }
+    enough: { type: [boolean, "null"], description: "Whether it covers the amount asked about" }
+    status: { type: string, description: "read, explained, not_found, invalid_address, address_missing or source_down" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  WALLET_BALANCE_CHECK_GENERAL:
+    endpoint: /wallet-balance
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      address:
+        from: address
+      chain:
+        from: chain
+      token:
+        from: token
+    output:
+      address: { path: address }
+      chain: { path: chain }
+      balance: { path: balance }
+      token_symbol: { path: token_symbol }
+      balance_raw: { path: balance_raw }
+      as_of: { path: as_of }
+      block: { path: block }
+      enough: { path: enough }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - WALLET_BALANCE_CHECK_GENERAL

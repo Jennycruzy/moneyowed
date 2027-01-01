@@ -1,0 +1,12 @@
+{
+ "intent": "CRYPTO_TRANSFER_VERIFY_GENERAL",
+ "slug": "moneyowed-transfer-check",
+ "registration_id": "7976",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0xea78858c00623e8a8fdc63d4d6c52a17657411f1749d8a0a711d125a05bc1bc0",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-transfer.yaml",
+ "yaml_sha256": "a5123785b7a738b89a4f950b45974eb7d262c1791c5f95e52c1e49b76eef0c62",
+ "registered_on": "2027-01-01"
+}

@@ -1,0 +1,118 @@
+version: "1"
+kind: miner
+id: 2701013
+slug: moneyowed-transfer-check
+protocol: generic
+name: MONEY OWED Transfer Check (was the crypto payment really made)
+description: >-
+  Whether a claimed crypto payment is real and right: the amount, token, receiver, sender and network told in the question are each held against the transaction's own receipt. Names every point that differs, a payment that failed or is still pending, and a token that only borrows the name of USDC or USDT. Seven EVM chains, Solana and Bitcoin. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /transfer-check
+    external_path: /miner/transfer-check
+    method: GET
+    description: >-
+      Holds a claimed transfer against the chain. Returns verified, amount, token, from, to, mismatches and one answer.
+    intents: [CRYPTO_TRANSFER_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, address and name in it. Example: The supplier says 92.86 USDC was paid to 0x0510b1a8b756836e0563358737d445aa8589cfe7 in 0xc7499e2902845be7cbabb9a1399a7d4e305a6c36c3c4945484932ac5338baf4a on Ethereum. Is that true?"
+        optional:
+          - name: tx_hash
+            type: string
+            intents: ["*"]
+            description: "Transaction hash or Solana signature"
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Chain of the transaction"
+          - name: to
+            type: string
+            intents: ["*"]
+            description: "The address that should have been paid"
+          - name: amount
+            type: string
+            intents: ["*"]
+            description: "The amount claimed"
+          - name: token
+            type: string
+            intents: ["*"]
+            description: "The token claimed, e.g. USDC"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    tx_hash: { type: string, description: "Transaction hash or Solana signature" }
+    chain: { type: string, description: "Chain of the transaction" }
+    to: { type: string, description: "The address that should have been paid" }
+    amount: { type: string, description: "The amount claimed" }
+    token: { type: string, description: "The token claimed, e.g. USDC" }
+
+output_schema:
+  type: object
+  required: [verified, chain, amount, token, from, to, mismatches, url, status, checked_at, answer]
+  properties:
+    verified: { type: [boolean, "null"], description: "true when every point given agrees with the chain, false when one does not, null when it could not be checked" }
+    chain: { type: [string, "null"], description: "The chain the transaction is on" }
+    amount: { type: [string, number, "null"], description: "The amount that really moved" }
+    token: { type: [string, "null"], description: "The token that really moved" }
+    from: { type: [string, "null"], description: "Sender" }
+    to: { type: [string, "null"], description: "Receiver" }
+    mismatches: { type: array, description: "Each point that differs" }
+    url: { type: [string, "null"], description: "The public explorer page" }
+    status: { type: string, description: "verified, mismatch, read, failed, pending, not_found, no_transfer, from_question, explained, hash_missing, not_covered or source_down" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  CRYPTO_TRANSFER_VERIFY_GENERAL:
+    endpoint: /transfer-check
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      tx_hash:
+        from: tx_hash
+      chain:
+        from: chain
+      to:
+        from: to
+      amount:
+        from: amount
+      token:
+        from: token
+    output:
+      verified: { path: verified }
+      chain: { path: chain }
+      amount: { path: amount }
+      token: { path: token }
+      from: { path: from }
+      to: { path: to }
+      mismatches: { path: mismatches }
+      url: { path: url }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - CRYPTO_TRANSFER_VERIFY_GENERAL

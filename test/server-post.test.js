@@ -45,11 +45,13 @@ test('SLA POST reads its question from a JSON body', async () => {
 
 test('each single-question miner answers through the web server, by GET and POST', async () => {
   for (const [p, question, want] of [
+    ['currency', 'What is the mid-market rate?', /^THE MID-MARKET RATE/], ['transaction', 'Is 0xabc123 confirmed?', /^NOT LOOKED UP/], ['transfer-check', 'Invoice was 2,500 USDC but only 2,495 USDC arrived. Paid in full?', /^SHORT-PAID/], ['wallet-balance', 'balance of 0x1234', /^NOT A VALID ADDRESS/],
+    ['delivery', 'The slot was 9:00 to 12:00. The driver came at 12:20. In the window?', /^NO, LATE/], ['financials', 'Receivables $120,000, annual sales $1,000,000, what is the DSO?', /^DSO 43\.8 days/], ['payment-risk', 'CEO texted me to buy gift cards urgently and keep it confidential', /^(?:HIGH|CRITICAL) RISK/],
     ['cve', 'How severe is it?', /./], ['email-security', 'What does DMARC p=reject mean?', /./], ['registry', 'Is it registered?', /./],
     ['dns', 'Can I put a CNAME at the apex?', /^NOT ALLOWED/], ['certificate', 'Does *.example.com cover a.b.example.com?', /^NO: /], ['ip-reputation', 'Is it malicious?', /^NOT CHECKED/], ['link-check', 'Is this link safe?', /^NOT CHECKED/], ['invoice-match', 'Invoice: 10 units at $5. PO: 10 units at $4. Match?', /^DOES NOT RECONCILE/], ['payment-number', 'Is routing number 021000022 valid?', /^Routing number 021000022 IS NOT VALID/], ['security-review', 'Review: password = "hunter2xx"', /^NOT SAFE AS IT IS/],
   ]) {
     const r = await fetch(`${base}/miner/${p}?question=${encodeURIComponent(question)}`); assert.equal(r.status, 200, p); assert.match((await r.json()).answer, want, p);
     assert.match((await post(`/miner/${p}`, JSON.stringify({ question }), 'application/json')).answer, want, p);
   }
-  for (const y of ['cve', 'email', 'registry', 'dns', 'certificate', 'security', 'ip']) assert.match(await (await fetch(`${base}/miner-${y}.yaml`)).text(), /^version: "1"\nkind: miner/, y);
+  for (const y of ['cve', 'email', 'registry', 'dns', 'certificate', 'security', 'ip', 'currency', 'transaction', 'transfer', 'balance', 'delivery', 'financials', 'risk']) assert.match(await (await fetch(`${base}/miner-${y}.yaml`)).text(), /^version: "1"\nkind: miner/, y);
 });

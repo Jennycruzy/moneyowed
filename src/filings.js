@@ -5,7 +5,7 @@
 const UA = 'filing-reader/1.0', DATA = 'https://data.sec.gov', SEARCH = 'https://efts.sec.gov/LATEST/search-index';
 const memo = new Map(); let gate = Promise.resolve();
 // one source, polite: a call every 130 ms at most, each answer kept five minutes
-async function get(url, fetcher = fetch) {
+export async function get(url, fetcher = fetch) {
   const hit = memo.get(url); if (hit && Date.now() - hit.at < 300e3 && fetcher === fetch) return hit.v;
   const turn = gate; let free; gate = new Promise((r) => { free = r; }); await turn; setTimeout(free, fetcher === fetch ? 130 : 0);
   for (let i = 0; ; i++) {

@@ -1,0 +1,86 @@
+version: "1"
+kind: miner
+id: 2701017
+slug: moneyowed-payment-risk
+protocol: generic
+name: MONEY OWED Payment Risk (is this payment request a fraud)
+description: >-
+  How likely a payment request or card order is a fraud, by fixed rules over what the question tells: new bank details, a look-alike address, urgency, secrecy, a boss who asks, a personal account, declined cards, refunds to another card, and the checks already made. Every sign is named, with a score, a level and the next step. An amount or a name alone is never judged. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /payment-risk
+    external_path: /miner/payment-risk
+    method: GET
+    description: >-
+      Weighs the signs of fraud told in the question. Returns risk_level, risk_score, signals, summary, action and one answer.
+    intents: [FRAUD_RISK_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, address and name in it. Example: Our supplier emailed new bank details and asks us to pay $48,000 today. Is it fraud?"
+        optional:
+          - name: subject
+            type: string
+            intents: ["*"]
+            description: "Entity, payment or account to assess, with what is known about it"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    subject: { type: string, description: "Entity, payment or account to assess, with what is known about it" }
+
+output_schema:
+  type: object
+  required: [risk_level, risk_score, signals, reassuring, summary, action, status, checked_at, answer]
+  properties:
+    risk_level: { type: [string, "null"], description: "LOW, MEDIUM, HIGH or CRITICAL" }
+    risk_score: { type: [number, "null"], description: "Score from 0 to 1" }
+    signals: { type: array, description: "Signs that raise the risk" }
+    reassuring: { type: array, description: "Facts that lower it" }
+    summary: { type: [string, "null"], description: "The assessment in one sentence" }
+    action: { type: [string, "null"], description: "What to do next" }
+    status: { type: string, description: "judged, explained or details_missing" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  FRAUD_RISK_GENERAL:
+    endpoint: /payment-risk
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      subject:
+        from: subject
+    output:
+      risk_level: { path: risk_level }
+      risk_score: { path: risk_score }
+      signals: { path: signals }
+      reassuring: { path: reassuring }
+      summary: { path: summary }
+      action: { path: action }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - FRAUD_RISK_GENERAL

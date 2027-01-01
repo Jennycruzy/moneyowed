@@ -1,0 +1,101 @@
+version: "1"
+kind: miner
+id: 2701015
+slug: moneyowed-delivery-window
+protocol: generic
+name: MONEY OWED Delivery Window (when is it due, was it late)
+description: >-
+  When a delivery is due and whether it was late: business or calendar days, promised dates, time slots with grace, cut-off times, holidays named in the question, late charges with their cap, and on-time rates. For UPS, FedEx, USPS, Royal Mail and DHL services it gives the published range and whether it is guaranteed; ground services inside the US get an estimate by route. No parcel is tracked. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /delivery
+    external_path: /miner/delivery
+    method: GET
+    description: >-
+      Works out a delivery window and whether it was met. Returns on_time, window_start, window_end, days_late, transit_days_min, transit_days_max and one answer.
+    intents: [DELIVERY_WINDOW_VERIFY_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, address and name in it. Example: Order placed Tuesday 15 December 2026, delivery promised in 2 to 3 business days. What is the latest date it should arrive?"
+        optional:
+          - name: carrier
+            type: string
+            intents: ["*"]
+            description: "Carrier and service level"
+          - name: route
+            type: string
+            intents: ["*"]
+            description: "Origin and destination"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    carrier: { type: string, description: "Carrier and service level" }
+    route: { type: string, description: "Origin and destination" }
+
+output_schema:
+  type: object
+  required: [carrier, route, transit_days_min, transit_days_max, is_estimate, on_time, window_start, window_end, delivered_on, days_late, status, checked_at, answer]
+  properties:
+    carrier: { type: [string, "null"], description: "Carrier and service level" }
+    route: { type: [string, "null"], description: "Origin and destination" }
+    transit_days_min: { type: [number, "null"], description: "Lower end of the window, in days" }
+    transit_days_max: { type: [number, "null"], description: "Upper end of the window, in days" }
+    is_estimate: { type: [boolean, "null"], description: "Whether the window is an estimate" }
+    on_time: { type: [boolean, "null"], description: "Whether it came in time" }
+    window_start: { type: [string, "null"], description: "First day or time of the window" }
+    window_end: { type: [string, "null"], description: "Last day or time of the window" }
+    delivered_on: { type: [string, "null"], description: "When it came" }
+    days_late: { type: [number, "null"], description: "Days after the last day" }
+    status: { type: string, description: "checked, window, transit_time, explained, not_tracked or dates_missing" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  DELIVERY_WINDOW_VERIFY_GENERAL:
+    endpoint: /delivery
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      carrier:
+        from: carrier
+      route:
+        from: route
+    output:
+      carrier: { path: carrier }
+      route: { path: route }
+      transit_days_min: { path: transit_days_min }
+      transit_days_max: { path: transit_days_max }
+      is_estimate: { path: is_estimate }
+      on_time: { path: on_time }
+      window_start: { path: window_start }
+      window_end: { path: window_end }
+      delivered_on: { path: delivered_on }
+      days_late: { path: days_late }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - DELIVERY_WINDOW_VERIFY_GENERAL

@@ -1,0 +1,99 @@
+version: "1"
+kind: miner
+id: 2701012
+slug: moneyowed-transaction-lookup
+protocol: generic
+name: MONEY OWED Transaction Lookup (seven EVM chains, Solana, Bitcoin)
+description: >-
+  What one blockchain transaction did, read now from public nodes: confirmed, reverted, pending or not found, with the block, time, confirmations, sender, receiver, coin and token amounts and fee. Ethereum, Base, Polygon, Arbitrum One, OP Mainnet, BNB Smart Chain, Avalanche, Solana and Bitcoin. The network is found when it is not named, and a token that only borrows a known name is called out. No language model is used.
+base_url: https://moneyowed.38-49-216-59.sslip.io
+
+rate_limit_per_sec: 5
+circuit_threshold: 5
+circuit_cooldown_seconds: 30
+
+docs:
+  website: https://moneyowed.38-49-216-59.sslip.io
+  documentation: https://moneyowed.38-49-216-59.sslip.io/evidence
+
+endpoints:
+  - path: /transaction
+    external_path: /miner/transaction
+    method: GET
+    description: >-
+      Looks up one transaction by its hash. Returns status, chain, block_number, from, to, value_eth, transfers and one answer.
+    intents: [ONCHAIN_TX_LOOKUP_GENERAL]
+    params:
+      query:
+        required:
+          - name: question
+            type: string
+            intents: ["*"]
+            description: "The complete question exactly as it was asked, copied word for word, with every figure, date, address and name in it. Example: Did transaction 0x3e7b46300b35846339fad25e219dc5b5b13e640065b736f4d7d0bcb79f5aa7bc go through?"
+        optional:
+          - name: tx_hash
+            type: string
+            intents: ["*"]
+            description: "Transaction hash or Solana signature"
+          - name: chain
+            type: string
+            intents: ["*"]
+            description: "Chain of the transaction"
+
+input_schema:
+  type: object
+  required: [question]
+  properties:
+    question: { type: string, description: The complete question word for word. }
+    tx_hash: { type: string, description: "Transaction hash or Solana signature" }
+    chain: { type: string, description: "Chain of the transaction" }
+
+output_schema:
+  type: object
+  required: [tx_hash, chain, from, to, block_number, value_eth, transfers, confirmations, url, status, checked_at, answer]
+  properties:
+    tx_hash: { type: [string, "null"], description: "The hash looked up" }
+    chain: { type: [string, "null"], description: "The chain it is on" }
+    from: { type: [string, "null"], description: "Sender address" }
+    to: { type: [string, "null"], description: "Recipient or contract address" }
+    block_number: { type: [number, "null"], description: "Block the transaction is in" }
+    value_eth: { type: [number, "null"], description: "Value moved in the chain's own coin, in whole units" }
+    transfers: { type: array, description: "Token transfers: token, contract, amount, from and to" }
+    confirmations: { type: [number, "null"], description: "Blocks since, that one included" }
+    url: { type: [string, "null"], description: "The public explorer page" }
+    status: { type: string, description: "confirmed, reverted, pending, not_found, explained, hash_missing, not_covered or source_down" }
+    checked_at: { type: string, description: "Time of this check in UTC" }
+    answer: { type: string, description: "The result in words" }
+
+intent_mapping:
+  ONCHAIN_TX_LOOKUP_GENERAL:
+    endpoint: /transaction
+    input:
+      question:
+        from: question
+        how: "Copy the user's complete request word for word."
+      tx_hash:
+        from: tx_hash
+      chain:
+        from: chain
+    output:
+      tx_hash: { path: tx_hash }
+      chain: { path: chain }
+      from: { path: from }
+      to: { path: to }
+      block_number: { path: block_number }
+      value_eth: { path: value_eth }
+      transfers: { path: transfers }
+      confirmations: { path: confirmations }
+      url: { path: url }
+
+errors:
+  message_path: error.message
+  code_path: error.code
+
+semantics:
+  signal_mapping:
+    label_field: status
+    reason_field: answer
+  supported_intents:
+    - ONCHAIN_TX_LOOKUP_GENERAL

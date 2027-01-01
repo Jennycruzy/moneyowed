@@ -1,0 +1,12 @@
+{
+ "intent": "FINANCIAL_DATA_GENERAL",
+ "slug": "moneyowed-company-financials",
+ "registration_id": "7977",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x1ab5cd17ceaa101a9dc738680b4fbe83eb2f6b82fe19bd6639657869f9c7b19e",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-financials.yaml",
+ "yaml_sha256": "b41cf47ef26cf216ed70464171d97e3cdfdad84319095c2e4794fd3737f6a5ed",
+ "registered_on": "2027-01-01"
+}

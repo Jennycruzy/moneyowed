@@ -1,0 +1,12 @@
+{
+ "intent": "DELIVERY_WINDOW_VERIFY_GENERAL",
+ "slug": "moneyowed-delivery-window",
+ "registration_id": "7975",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x988e26be2064cc44994a4c6324222e741f14722767bb1b91b2208781dc25ef74",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-delivery.yaml",
+ "yaml_sha256": "6ff81ea3600c07f5a87e02e6fa2830ef3125db88ef5455fd5a1ae171d964895c",
+ "registered_on": "2027-01-01"
+}
