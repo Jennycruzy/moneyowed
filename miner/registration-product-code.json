@@ -1,0 +1,12 @@
+{
+ "intent": "PRODUCT_AUTHENTICITY_GENERAL",
+ "slug": "moneyowed-product-code",
+ "registration_id": "7986",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0x4ff7ec318867dedc277681a0f06a2434e190a7c04dba4b67889e49909bb5753b",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-product.yaml",
+ "yaml_sha256": "f98951952c8fafc97b2d616a2f149a7fb2470a9e0e3491734d45a5837f2a6204",
+ "registered_on": "2027-01-01"
+}

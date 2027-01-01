@@ -1,0 +1,12 @@
+{
+ "intent": "TRANSACTION_RISK_GENERAL",
+ "slug": "moneyowed-card-risk",
+ "registration_id": "7988",
+ "chain": "Ethereum Sepolia",
+ "diamond": "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b",
+ "registered_by": "0x2d87B538e3beD8C9c44Df502B3a816D76da09A31",
+ "register_tx": "0xe4e803384e686b1894c5bc510897ca891df98b3d3400c30de9348cacbddd0cf0",
+ "yaml_url": "https://moneyowed.38-49-216-59.sslip.io/miner-card.yaml",
+ "yaml_sha256": "0b3c498da8ef9f0bf2b87de5157882c36a027d10a4d456bebf1b0b0529b94f6f",
+ "registered_on": "2027-01-01"
+}
