@@ -96,7 +96,9 @@ export async function findCompany(name, { fetcher } = {}) {
   const tick = /\(\s*(?:NYSE|NASDAQ|AMEX)?\s*:?\s*([A-Z]{1,5}(?:[.-][A-Z])?)\s*\)/.exec(raw)?.[1] || (/^\$?[A-Z]{1,5}(?:[.-][A-Z])?$/.test(raw) ? raw.replace('$', '') : null), bare = raw.replace(/\([^)]*\)/g, ' ').trim();
   // "CB (Chubb Ltd)": the ticker comes first and the name sits in the brackets
   const inner = /\(([^)]{3,60})\)/.exec(raw)?.[1].trim(), front = !tick && inner && /^\$?[A-Z]{1,5}(?:[.-][A-Z])?$/.test(bare) ? bare.replace('$', '') : null;
-  for (const ask of [...new Set([tick || front, front ? inner : bare].filter(Boolean))]) {
+  // EDGAR writes "ORACLE CORP": its search finds nothing for the long form of the same word
+  const plain = front ? inner : bare; let spare = null; const short = plain.replace(/^The\s+/i, '').replace(/(?<=\w)-(?=\w)/g, ' ').replace(/\bCorporation\b/gi, 'Corp').replace(/\bIncorporated\b/gi, 'Inc').replace(/\bCompany\b/gi, 'Co').replace(/\bLimited\b/gi, 'Ltd').replace(/[.,]/g, ' ').replace(/\s+/g, ' ').trim(), noForm = short.replace(/(?:\s+(?:Corp|Inc|Co|Ltd|PLC|LLC|N\.?V|S\.?A))+$/i, '');
+  for (const ask of [...new Set([tick || front, plain, short, noForm].filter(Boolean))]) {
     const r = await get(`${SEARCH}?keysTyped=${encodeURIComponent(ask)}`, fetcher), hits = (r?.hits?.hits || []).map((h) => ({ cik: h._id, name: h._source.entity, tickers: String(h._source.tickers || '').split(/,\s*/).filter(Boolean), rank: h._source.rank || 0 }));
     if (ask === (tick || front)) { const tick = ask; const x = hits.find((h) => h.tickers.some((k) => k.replace('.', '-') === tick.replace('.', '-'))); if (x) return x; }
     const want = norm(ask); if (!want) continue;
@@ -107,9 +109,9 @@ export async function findCompany(name, { fetcher } = {}) {
     }
     // "Pepsi" is PepsiCo, not a bottler that stopped filing years ago
     if (!fit[0]?.tickers.length && /^[a-z]{5,}$/.test(want)) { const x = hits.filter((h) => h.tickers.length && norm(h.name).startsWith(want) && !norm(h.name).includes(' ') && norm(h.name).length - want.length <= 3).sort((a, b) => b.rank - a.rank)[0]; if (x) return x; }
-    if (fit.length) return { ...fit[0], shared: !fit[0].tickers.length && fit.length > 1 ? fit.length : 0 };
+    if (fit.length) { const got = { ...fit[0], shared: !fit[0].tickers.length && fit.length > 1 ? fit.length : 0 }; if (got.tickers.length && got.n === want) return got; spare = !spare || got.tickers.length && !spare.tickers.length ? got : spare; }
   }
-  return null;
+  return spare;
 }
 const SKIP = new Set('quick ticker symbol before update tracker hello hi thanks kindly has have had did does do is are was were what when which who how many the a an on for of in by at to from and or its it latest most recent new any all sec edgar form filing filings filed file report reports annual quarterly current item items company securities exchange commission please check find list show tell me give us u.s q1 q2 q3 q4 fy fiscal year quarter i need if whether could can you with about cyber cybersecurity ceo cfo eps utc est edt order them identify rank compare confirm determine retrieve provide compliance tracking verify look lookup search return state cik lei latest'.split(' '));
 export function namesIn(text) {

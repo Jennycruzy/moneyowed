@@ -88,6 +88,7 @@ What every file does, and every web address the server answers. For the question
 | [told.js](../src/told.js) | Several miners: facts told in everyday wording (ticket times, a credit per hour, approvals, two prices, checks at an interval, a stated rule and its reading), general questions, and a second try when a name or number was written loosely |
 | [figures.js](../src/figures.js) | Several miners: uptime from counts, a mean of several lengths, payments against a total, a tax rate, a discount, a statement against a ledger, an 8-K due date, plain definitions when nothing else answers |
 | [told2.js](../src/told2.js) | Several miners: tickets answered in time, split orders, lines against a total, one invoice entered twice, an 8-K filed on a date, an account in another country, a link that shows another address, private orders, the length of one incident |
+| [judged.js](../src/judged.js) | Several miners: decisions whose evidence is in the question. A supplier with its failed checks, a party beside a quoted list entry, DMARC alignment, declined card checks and test cards, an invoice already paid, a minimum charge per visit, a rate fixed in the order, void postings |
 | [orderagainst.js](../src/orderagainst.js) | 7116: an order set against its receipt and invoice, and who supplies whom from published statements |
 | [worked.js](../src/worked.js) | Several miners: answers worked out from the figures the question states (approval limits, credit bands, business hours, downtime between two times, tax inside a total, two records that differ) |
 | [statedcheck.js](../src/statedcheck.js) | 7141 and 7142: readings given in the question |
@@ -241,6 +242,7 @@ What every file does, and every web address the server answers. For the question
 | [codesminers](../test/codesminers.test.js) | the product code, credit figures and card payment risk miners |
 | [past](../test/past.test.js) | old blocks, old rates and figures over several years |
 | [told2](../test/told2.test.js) | the readers in told2.js, and questions that must not set them off |
+| [judged](../test/judged.test.js) | the readers in judged.js, company names written in full for EDGAR, several LEIs in one question, input that reaches a web request, an invoice listed twice, and questions that must not set them off |
 | [figures](../test/figures.test.js) | uptime counts, payments, tax, discounts, ledgers, published suppliers, imitated addresses, delivery dates |
 | [newminers](../test/newminers.test.js) | the seven payment miners: conversion, chain lookups, delivery windows, accounts and fraud signs |
 | [links](../test/links.test.js) | supplier links |

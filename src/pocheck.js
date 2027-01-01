@@ -8,7 +8,7 @@ import { quotedOrder, askedTotal } from './orderrecords.js';
 import { orderExtract } from './orderextract.js';
 export const US_SOURCE = { name: 'USAspending.gov award register', publisher: 'US Department of the Treasury', url: 'https://www.usaspending.gov' };
 const CONTRACTS = ['A', 'B', 'C', 'D'], VEHICLES = ['IDV_A', 'IDV_B', 'IDV_B_A', 'IDV_B_B', 'IDV_B_C', 'IDV_C', 'IDV_D', 'IDV_E'];
-const FIELDS = ['Award ID', 'Recipient Name', 'Award Amount', 'Awarding Agency', 'Awarding Sub Agency', 'Start Date', 'End Date', 'Last Date to Order', 'Description', 'generated_internal_id'];
+const FIELDS = ['Award ID', 'Recipient Name', 'Award Amount', 'Awarding Agency', 'Awarding Sub Agency', 'Start Date', 'End Date', 'Last Date to Order', 'Base Obligation Date', 'Description', 'generated_internal_id'];
 
 const LEGAL = /\b(inc|incorporated|llc|llp|lp|ltd|limited|corp|corporation|co|company|plc|gmbh|sarl|the)\b/g;
 const norm = (s) => String(s || '').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, ' ').replace(LEGAL, ' ').replace(/\s+/g, ' ').trim();
@@ -16,7 +16,7 @@ const n2 = (x) => Math.round(x * 100) / 100;
 const cash = (x, cur) => { const s = x.toLocaleString('en-US', { minimumFractionDigits: Number.isInteger(x) ? 0 : 2, maximumFractionDigits: 2 }); return `${cur || 'USD'} ${s}`; };
 
 // a US federal procurement instrument number: office code, two-digit year, instrument letter, serial
-export const awardIn = (s) => { const m = /\b([A-Z0-9]{6})-?(\d{2})-?([A-HJ-NP-Z])-?([A-Z0-9]{4,8})\b/.exec(String(s || '').toUpperCase()); return m && /[A-Z]/.test(m[1]) && /\d/.test(m[4]) ? m.slice(1).join('') : null; };
+export const awardIn = (s) => { const m = /\b([A-Z0-9]{6})-?(\d{2})-?([A-HJ-NP-Z])-?([A-Z0-9]{4,8})\b/.exec(String(s || '').toUpperCase()); return m && (/[A-Z]/.test(m[1]) || /^\d{8}$/.test(m[4]) && !/-/.test(m[0])) && /\d/.test(m[4]) ? m.slice(1).join('') : null; }; // some agencies, the Smithsonian for one, have an office code of digits only
 
 const cache = new Map();
 export async function lookupAward(id, { fetcher = fetch, now = Date.now() } = {}) {
@@ -34,7 +34,7 @@ export async function lookupAward(id, { fetcher = fetch, now = Date.now() } = {}
     if (rows.length > 1) throw new Error('more than one award carries this number');
     if (rows.length) {
       const x = rows[0];
-      award = { id, supplier: x['Recipient Name'], amount: x['Award Amount'], agency: x['Awarding Agency'], office: x['Awarding Sub Agency'], start: x['Start Date'] || null, end: x['End Date'] || x['Last Date to Order'] || null, desc: x.Description || null, url: `https://www.usaspending.gov/award/${encodeURIComponent(x.generated_internal_id)}` };
+      award = { id, supplier: x['Recipient Name'], amount: x['Award Amount'], agency: x['Awarding Agency'], office: x['Awarding Sub Agency'], start: x['Start Date'] || null, signed: x['Base Obligation Date'] || null, end: x['End Date'] || x['Last Date to Order'] || null, desc: x.Description || null, url: `https://www.usaspending.gov/award/${encodeURIComponent(x.generated_internal_id)}` };
       break;
     }
   }
@@ -371,11 +371,13 @@ export async function checkOrder({ po_number, vendor, amount, question } = {}, {
     // "is it for laptops": held against the register's own description
     const use = /\b(?:is|was) (?:it|this|the order|the award) for ([a-z][a-z -]{2,40}?)(?=[,?.;]|\s+and\b|\s+at\b)/i.exec(String(question || ''));
     if (use && a.desc) { const w = (s) => String(s).toLowerCase().split(/[^a-z]+/).filter((x) => x.length > 2).map((x) => x.replace(/s$/, '')), d = w(a.desc); checks.push({ check: 'purpose matches', ok: w(use[1]).some((x) => d.some((y) => y.startsWith(x) || x.startsWith(y))), asked: use[1].trim(), found: String(a.desc).toLowerCase().slice(0, 120) }); }
+    // "signed 2025-06-04": held against the register's own date of signing
+    const on = /\b(?:signed|awarded|obligated|issued)\s+(?:on\s+)?(20\d\d-\d\d-\d\d)\b/i.exec(String(question || ''))?.[1]; if (on && a.signed) checks.push({ check: 'date signed matches', ok: on === a.signed, asked: on, found: a.signed });
     const bad = checks.filter((k) => !k.ok), ok = !bad.length;
-    const facts = `${a.supplier}, ${cash(a.amount)}, ${[a.agency, a.office].filter((x, i, l) => x && l.indexOf(x) === i).join(' / ')}, ${a.start || 'start not given'} to ${a.end || 'end not given'}${a.desc ? `, for ${String(a.desc).toLowerCase().slice(0, 120)}` : ''}`;
-    return { ...base, po_number: id, verified: ok, status: ok ? 'published' : bad[0].check === 'supplier matches' ? 'supplier_mismatch' : bad[0].check === 'purpose matches' ? 'purpose_mismatch' : 'amount_mismatch', amount: a.amount, vendor: a.supplier, currency: 'USD', checks, source: US_SOURCE, source_url: a.url,
+    const facts = `${a.supplier}, ${cash(a.amount)}, ${[a.agency, a.office].filter((x, i, l) => x && l.indexOf(x) === i).join(' / ')}, ${a.signed ? `signed ${a.signed}, running ` : ''}${a.start || 'start not given'} to ${a.end || 'end not given'}${a.desc ? `, for ${String(a.desc).toLowerCase().slice(0, 120)}` : ''}`;
+    return { ...base, po_number: id, verified: ok, status: ok ? 'published' : bad[0].check === 'supplier matches' ? 'supplier_mismatch' : bad[0].check === 'purpose matches' ? 'purpose_mismatch' : bad[0].check === 'date signed matches' ? 'date_mismatch' : 'amount_mismatch', amount: a.amount, vendor: a.supplier, currency: 'USD', checks, source: US_SOURCE, source_url: a.url,
       answer: ok ? `VERIFIED: award ${id} is in the US federal award register: ${facts}.`
-        : `NOT VERIFIED: award ${id} exists, but ${bad.map((k) => (k.check === 'supplier matches' ? `the supplier on record is ${k.found}, not ${k.asked}` : k.check === 'purpose matches' ? `the register describes it as "${k.found}", which does not mention ${k.asked}` : `the amount on record is ${cash(k.found)}, not ${cash(k.asked)}`)).join(' and ')}. On record: ${facts}.` };
+        : `NOT VERIFIED: award ${id} exists, but ${bad.map((k) => (k.check === 'supplier matches' ? `the supplier on record is ${k.found}, not ${k.asked}` : k.check === 'date signed matches' ? `the register gives ${k.found} as the date signed, not ${k.asked}` : k.check === 'purpose matches' ? `the register describes it as "${k.found}", which does not mention ${k.asked}` : `the amount on record is ${cash(k.found)}, not ${cash(k.asked)}`)).join(' and ')}. On record: ${facts}.` };
   }
   const what = po ? `order ${po}` : 'this order';
   const head = readOrder(String(question || '').split(/\bHEADER,/)[0]), sheet = orderSheet(question, { currency: head.currency || 'USD', amount: head.money[0]?.value ?? null });
